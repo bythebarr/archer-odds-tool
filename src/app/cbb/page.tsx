@@ -46,6 +46,43 @@ function Composites({ parts }: { parts: CbbFrozenRead["awayComposites"] }) {
   );
 }
 
+/** A projected away margin as a line: the favorite and its number ("Duke −6.5"). */
+function asLine(awayMargin: number | null, away: string, home: string): string {
+  if (awayMargin === null || !Number.isFinite(awayMargin)) return "—";
+  if (Math.abs(awayMargin) < 0.05) return "Pick";
+  return awayMargin > 0 ? `${shortName(away)} −${awayMargin.toFixed(1)}` : `${shortName(home)} −${(-awayMargin).toFixed(1)}`;
+}
+
+/**
+ * The model's own lines for the game, full game and first half, beside the
+ * market's. The free feed has no first-half prices, so the 1H spread's market
+ * column is the proxy it's graded against (half the full-game spread).
+ */
+function ProjectedLines({ reads, away, home, lines }: { reads: CbbFrozenRead[]; away: string; home: string; lines: { awaySpread: number | null; total: number | null } }) {
+  const m = (key: string) => {
+    const r = reads.find((x) => x.category === key);
+    return r && Number.isFinite(r.matchup) ? r.matchup : null;
+  };
+  const marketSide = (awaySpread: number | null) => (awaySpread === null ? "—" : asLine(-awaySpread, away, home));
+  const rows: [string, string, string][] = [
+    ["Spread", asLine(m("spread"), away, home), marketSide(lines.awaySpread)],
+    ["Total", f1(m("total")), f1(lines.total)],
+    ["1st-half spread", asLine(m("h1Spread"), away, home), lines.awaySpread === null ? "—" : `${marketSide(lines.awaySpread / 2)} (½ game)`],
+    ["1st-half total", f1(m("h1Total")), "— (no 1H price)"],
+  ];
+  return (
+    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {rows.map(([label, proj, market]) => (
+        <div key={label} className="rounded-lg bg-muted/50 px-2 py-1.5">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+          <p className="font-mono text-sm font-bold tabular-nums text-foreground">{proj}</p>
+          <p className="font-mono text-[11px] tabular-nums text-muted-foreground">market {market}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function leanText(r: CbbFrozenRead, away: string, home: string): string {
   if (!r.lean) return "—";
   if (r.lean === "over" || r.lean === "under") return r.lean === "over" ? "Over" : "Under";
@@ -71,7 +108,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
         title="College basketball · matchup composite"
         description={
           <>
-            Each category compares the two teams&apos; <strong>composites</strong> — the mean of a team&apos;s season average and its home (or away)
+            Every game gets the model&apos;s own lines — spread, total, first-half spread and first-half total — beside the market&apos;s. Each category compares the two teams&apos; <strong>composites</strong> — the mean of a team&apos;s season average and its home (or away)
             average from TeamRankings — away minus home, so a positive number favors the away team. Only leans past their category&apos;s threshold
             are called. Experimental: every lean is recorded before tip and graded against the closing line and the final.
           </>
@@ -146,6 +183,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
                 <p className="text-base font-bold text-foreground">
                   {g.away} <span className="text-muted-foreground">@</span> {g.home}
                 </p>
+                <ProjectedLines reads={g.reads} away={g.away} home={g.home} lines={g.lines} />
                 {reads.length === 0 ? (
                   <p className="mt-1 text-xs text-muted-foreground">No category clears its threshold.</p>
                 ) : (
