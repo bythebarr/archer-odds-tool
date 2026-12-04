@@ -8,21 +8,57 @@
  */
 import { prisma } from "@/lib/prisma";
 import { allSportOrDefault } from "../sports";
-import { bestMatch } from "../names";
+import { bestMatch, nameSimilarity } from "../names";
 import { normalizeName } from "@/lib/tennis/archive";
 import { DEFAULT_ELO } from "@/lib/tennis/elo";
 import { rateLeague, type LeagueRatings, type RatingPrior, type Result } from "./ratings";
 
 const HISTORY_DAYS = 760; // this season and last, with room for a calendar-year league
 
-/** Pure: maps names, drops duplicates (same pairing within a day). Exported for tests. */
-export function mergeResults(feed: Result[], espn: Result[], feedNames: Iterable<string>): Result[] {
+/**
+ * ESPN names → the feed's names, ONE-TO-ONE: an exact name keeps its feed
+ * team; otherwise each ESPN name takes its best fuzzy match, best scores
+ * first, and a feed team already taken (by its own exact name or a closer
+ * match) is never handed to a second ESPN name. Without that, every Penn
+ * State branch campus a D1 team played ("Penn State Schuylkill Nittany
+ * Lions"…) and "Siena Heights" folded into Penn State and Siena — their games
+ * counted as the D1 team's in its record and its rating. Unmatched names stay
+ * their own teams. Pure; exported for tests.
+ */
+export function canonicalNames(espnNames: Iterable<string>, feedNames: Iterable<string>): Map<string, string> {
   const names = [...new Set(feedNames)];
-  const map = new Map<string, string>();
-  const canon = (n: string) => {
-    if (!map.has(n)) map.set(n, names.includes(n) ? n : bestMatch(n, names) ?? n);
-    return map.get(n)!;
-  };
+  const feedSet = new Set(names);
+  const espn = [...new Set(espnNames)];
+  const out = new Map<string, string>();
+  const taken = new Set<string>();
+  for (const n of espn)
+    if (feedSet.has(n)) {
+      out.set(n, n);
+      taken.add(n);
+    }
+  const candidates = espn
+    .filter((n) => !out.has(n))
+    .flatMap((n) => {
+      const m = bestMatch(n, names);
+      return m ? [{ n, m, score: nameSimilarity(n, m) }] : [];
+    })
+    .sort((a, b) => b.score - a.score || a.n.localeCompare(b.n));
+  for (const c of candidates) {
+    if (taken.has(c.m)) continue;
+    out.set(c.n, c.m);
+    taken.add(c.m);
+  }
+  for (const n of espn) if (!out.has(n)) out.set(n, n);
+  return out;
+}
+
+/** Pure: maps names (canonicalNames), drops duplicates (same pairing within a day). Exported for tests. */
+export function mergeResults(feed: Result[], espn: Result[], feedNames: Iterable<string>): Result[] {
+  const map = canonicalNames(
+    espn.flatMap((r) => [r.home, r.away]),
+    feedNames
+  );
+  const canon = (n: string) => map.get(n) ?? n;
   const seen = new Set<string>();
   const out: Result[] = [];
   const key = (r: Result, offsetDays: number) => `${new Date(r.date.getTime() + offsetDays * 86_400_000).toISOString().slice(0, 10)}|${r.home}|${r.away}`;

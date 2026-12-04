@@ -1,0 +1,44 @@
+name: CBB matchup composite (daily)
+
+# Once a day: pull TeamRankings' NCAAB stat pages into CbbTeamStat (public
+# pages, robots.txt crawl delay honoured — about 2.5 minutes, which is why this
+# runs here and not in a 60-second Vercel cron route), freeze each of today's
+# games' category reads before tip, and grade finished games against the
+# closing line and the final. See docs/cbb-composite.md. Free: no paid feed,
+# no Odds API credits. Pages read the stored rows; nothing is pulled per view.
+#
+# Needs the DATABASE_URL repository secret (the same one the Model lab uses).
+on:
+  schedule:
+    # 15:37 UTC = 10:37 ET in winter (11:37 in summer): after TeamRankings
+    # posts the previous night's games, before the first tips.
+    - cron: "37 15 * * *"
+  workflow_dispatch:
+    inputs:
+      args:
+        description: "Extra arguments (--force re-pulls today's snapshot)"
+        required: false
+        default: ""
+
+concurrency:
+  group: cbb-daily
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Pull, freeze, grade
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "Add a DATABASE_URL repository secret first."; exit 1; fi
+          npm run --silent cbb:daily -- ${{ inputs.args || '' }}

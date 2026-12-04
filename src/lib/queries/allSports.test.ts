@@ -11,4 +11,20 @@ describe("dropEspnTwins", () => {
     ];
     expect(dropEspnTwins(events).map((e) => e.id)).toEqual(["toa:x", "espn:2"]);
   });
+
+  it("keeps ESPN's copy instead when only it carries prices (a feed that lists fixtures but isn't priced)", () => {
+    const t = new Date("2026-12-04T23:00:00Z");
+    const line = [{}];
+    const events = [
+      { id: "toa:a", leagueId: "basketball/ncaab", startsAt: t, home: "Arkansas St Red Wolves", away: "Troy Trojans", lines: [] },
+      { id: "espn:a", leagueId: "basketball/ncaab", startsAt: t, home: "Arkansas State Red Wolves", away: "Troy Trojans", lines: line },
+      // Both priced: the feed keeps it, as before.
+      { id: "toa:b", leagueId: "basketball/ncaab", startsAt: t, home: "Duke Blue Devils", away: "Kansas Jayhawks", lines: line },
+      { id: "espn:b", leagueId: "basketball/ncaab", startsAt: t, home: "Duke Blue Devils", away: "Kansas Jayhawks", lines: line },
+      // Neither priced: the feed keeps it, as before.
+      { id: "toa:c", leagueId: "basketball/ncaab", startsAt: t, home: "UCLA Bruins", away: "USC Trojans", lines: [] },
+      { id: "espn:c", leagueId: "basketball/ncaab", startsAt: t, home: "UCLA Bruins", away: "USC Trojans", lines: [] },
+    ];
+    expect(dropEspnTwins(events).map((e) => e.id)).toEqual(["espn:a", "toa:b", "toa:c"]);
+  });
 });

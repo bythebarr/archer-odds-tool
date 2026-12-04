@@ -25,7 +25,16 @@ export interface Result {
 }
 
 export interface TeamForm {
+  /** Every rated game (this season and last): the history the ratings stand on. */
   games: number;
+  /**
+   * The record: THIS season only (the league's latest season in the results,
+   * seasonOf). The ratings read two seasons, but a record shown as a team's
+   * record is its current season's — counting both showed college teams at
+   * 28-16 four weeks into a season.
+   */
+  season: number | null;
+  seasonGames: number;
   wins: number;
   draws: number;
   losses: number;
@@ -62,22 +71,28 @@ export function seasonOf(d: Date): number {
   return d.getUTCFullYear() - (d.getUTCMonth() < 6 ? 1 : 0);
 }
 
-function formTracker() {
-  const log = new Map<string, { r: "W" | "D" | "L"; f: number; a: number }[]>();
+export function formTracker() {
+  const log = new Map<string, { r: "W" | "D" | "L"; f: number; a: number; season: number }[]>();
+  let latest: number | null = null;
   return {
-    add(team: string, f: number, a: number) {
+    add(team: string, f: number, a: number, date: Date) {
+      const season = seasonOf(date);
+      if (latest === null || season > latest) latest = season;
       const list = log.get(team) ?? [];
-      list.push({ r: f > a ? "W" : f < a ? "L" : "D", f, a });
+      list.push({ r: f > a ? "W" : f < a ? "L" : "D", f, a, season });
       log.set(team, list);
     },
     form(team: string): TeamForm {
       const list = log.get(team) ?? [];
       const last10 = list.slice(-10);
+      const current = list.filter((x) => x.season === latest);
       return {
         games: list.length,
-        wins: list.filter((x) => x.r === "W").length,
-        draws: list.filter((x) => x.r === "D").length,
-        losses: list.filter((x) => x.r === "L").length,
+        season: latest,
+        seasonGames: current.length,
+        wins: current.filter((x) => x.r === "W").length,
+        draws: current.filter((x) => x.r === "D").length,
+        losses: current.filter((x) => x.r === "L").length,
         last5: list.slice(-5).reverse().map((x) => x.r),
         scored: last10.length ? last10.reduce((s, x) => s + x.f, 0) / last10.length : null,
         allowed: last10.length ? last10.reduce((s, x) => s + x.a, 0) / last10.length : null,
@@ -126,8 +141,8 @@ function goalsRatings(results: Result[], sport: string, lr = GOALS_LR[sport] ?? 
     model.touch(r.home, season);
     model.touch(r.away, season);
     model.update(r.home, r.away, r.homeScore, r.awayScore);
-    forms.add(r.home, r.homeScore, r.awayScore);
-    forms.add(r.away, r.awayScore, r.homeScore);
+    forms.add(r.home, r.homeScore, r.awayScore, r.date);
+    forms.add(r.away, r.awayScore, r.homeScore, r.date);
   }
   return {
     family: "goals",
@@ -173,8 +188,8 @@ function pointsRatings(results: Result[], sport: string, k = POINTS_K[sport] ?? 
       n++;
     }
     model.update(r.home, r.away, r.homeScore, r.awayScore);
-    forms.add(r.home, r.homeScore, r.awayScore);
-    forms.add(r.away, r.awayScore, r.homeScore);
+    forms.add(r.home, r.homeScore, r.awayScore, r.date);
+    forms.add(r.away, r.awayScore, r.homeScore, r.date);
   }
   // Without enough history, spreads scale with the scoring level: basketball's
   // many small scores ~ 0.12× + 2, the try/touchdown codes far wider per point.
@@ -235,8 +250,8 @@ function winnerRatings(results: Result[], prior?: RatingPrior, shrink = 1): Leag
     elo.set(r.away, b - k(r.away) * (s - e));
     played.set(r.home, (played.get(r.home) ?? 0) + 1);
     played.set(r.away, (played.get(r.away) ?? 0) + 1);
-    forms.add(r.home, r.homeScore, r.awayScore);
-    forms.add(r.away, r.awayScore, r.homeScore);
+    forms.add(r.home, r.homeScore, r.awayScore, r.date);
+    forms.add(r.away, r.awayScore, r.homeScore, r.date);
   }
   return {
     family: "winner",

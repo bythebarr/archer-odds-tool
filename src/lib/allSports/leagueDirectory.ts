@@ -156,3 +156,15 @@ export function espnLeagues(): ({ id: string } & LeagueInfo)[] {
     ...Object.entries(other).map(([id, info]) => ({ id, ...info })),
   ].filter((l) => l.espn);
 }
+
+/**
+ * The `groups` query an ESPN scoreboard needs to list a college league's full
+ * slate: without it ESPN returns only featured games (2 of 21 men's
+ * basketball games on 2026-12-04). Division I men's basketball is group 50,
+ * FBS football 80. Fixtures, results and odds must all ask the same way.
+ */
+export function espnScoreboardGroups(espnPath: string): string {
+  if (espnPath.endsWith("college-football")) return "&groups=80";
+  if (espnPath.includes("college-basketball")) return "&groups=50";
+  return "";
+}

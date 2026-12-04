@@ -36,7 +36,7 @@ export function EventFaceOff({ view, when }: { view: EventPage; when: string }) 
   const r = view.ratings;
   const formOf = (side: "home" | "away") => {
     const f = r[side].form;
-    if (f.games === 0) return side === "home" ? "Home" : "Away";
+    if (f.seasonGames === 0) return side === "home" ? "Home" : "Away";
     const rec = view.sport.family === "goals" && view.sport.key !== "hockey" ? `${f.wins}-${f.draws}-${f.losses}` : `${f.wins}-${f.losses}`;
     return `${rec} · ${side === "home" ? "Home" : "Away"}`;
   };
@@ -109,12 +109,12 @@ export function EventBreakdown({ view }: { view: EventPage }) {
   const unit = r.family === "goals" ? (view.sport.key === "hockey" ? "goals" : "goals") : "pts";
   const scoreGap = r.family === "points" ? Math.max(1, r.avgScore * 0.03) : 0.15;
   const draws = r.family === "goals" && view.sport.key !== "hockey";
-  const rec = (f: typeof ra.form) => (f.games === 0 ? "—" : draws ? `${f.wins}-${f.draws}-${f.losses}` : `${f.wins}-${f.losses}`);
+  const rec = (f: typeof ra.form) => (f.seasonGames === 0 ? "—" : draws ? `${f.wins}-${f.draws}-${f.losses}` : `${f.wins}-${f.losses}`);
   const f1 = (x: number | null) => (x === null ? "—" : x.toFixed(r.family === "points" ? 1 : 2));
   const strength = (x: number) => (r.family === "winner" ? `${Math.round(x)}` : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(r.family === "points" ? 1 : 2)}`);
 
   const tape: TapeRowData[] = [
-    { label: "Record (rated games)", a: rec(ra.form), b: rec(rb.form), edge: better(ra.form.wins - ra.form.losses, rb.form.wins - rb.form.losses, 1) },
+    { label: "Record (this season)", a: rec(ra.form), b: rec(rb.form), edge: better(ra.form.wins - ra.form.losses, rb.form.wins - rb.form.losses, 1) },
     { label: "Last 5", a: ra.form.last5.join(" ") || "—", b: rb.form.last5.join(" ") || "—", edge: better(ra.form.last5.filter((x) => x === "W").length, rb.form.last5.filter((x) => x === "W").length, 1) },
     ...(r.family === "winner"
       ? []
