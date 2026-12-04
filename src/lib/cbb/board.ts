@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { etDayBoundsUtc } from "@/lib/dateEt";
 import { CBB_MODEL_KEY, type CbbFrozenRead } from "./daily";
 import { categoryRecords, type CategoryRecord, type Result } from "./grade";
+import { findCbbGame } from "./projections";
 
 export interface CbbBoardGame {
   eventId: string;
@@ -61,5 +62,33 @@ export const getCbbBoard = unstable_cache(
     return { date, games: [...byGame.values()], records, snapshot: latest ? { asOf: latest.asOf, pulledAt: latest.pulledAt.toISOString() } : null };
   },
   ["cbb-board-v1"],
+  { revalidate: 300 }
+);
+
+/**
+ * One game's frozen reads, for its breakdown page: by the event's id, else by
+ * the two teams on that ET day (the feed's copy of a game has its own id).
+ */
+export const getCbbEventReads = unstable_cache(
+  async (eventId: string, away: string, home: string, startsAtIso: string): Promise<CbbBoardGame | null> => {
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(startsAtIso));
+    const { gte, lt } = etDayBoundsUtc(day);
+    const preds = await prisma.modelPrediction.findMany({
+      where: { run: { modelKey: CBB_MODEL_KEY }, scheduledStartUtc: { gte, lt } },
+      select: { eventRef: true, scheduledStartUtc: true, featureSnapshot: true, createdAt: true },
+    });
+    const games = new Map<string, CbbBoardGame>();
+    for (const p of preds) {
+      const f = p.featureSnapshot as unknown as CbbFrozenRead;
+      const g =
+        games.get(p.eventRef) ??
+        games
+          .set(p.eventRef, { eventId: p.eventRef, startsAt: p.scheduledStartUtc.toISOString(), away: f.away, home: f.home, neutral: f.neutral, lines: f.linesAtFreeze, frozenAt: p.createdAt.toISOString(), reads: [] })
+          .get(p.eventRef)!;
+      g.reads.push(f);
+    }
+    return findCbbGame([...games.values()], { id: eventId, away, home });
+  },
+  ["cbb-event-reads-v1"],
   { revalidate: 300 }
 );

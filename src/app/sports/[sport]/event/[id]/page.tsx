@@ -7,6 +7,9 @@ import { EventBreakdown, EventFaceOff } from "@/components/allSports/EventBreakd
 import { GameMarketBoard } from "@/components/game/GameMarketBoard";
 import { SectionTitle } from "@/components/matchup/Matchup";
 import { soccerPropsLink } from "@/lib/queries/soccerProps";
+import { getCbbEventReads } from "@/lib/cbb/board";
+import { cbbProjection } from "@/lib/cbb/projections";
+import { CbbProjectedLines } from "@/components/cbb/CbbProjectedLines";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +44,8 @@ export default async function AllSportEventPage({ params }: { params: Params }) 
   const view = await load(id);
   if (!view || view.sport.key !== sport) notFound();
   const propsHref = sport === "soccer" ? await soccerPropsLink(view.id) : sport === "tennis" && view.status === "scheduled" ? `/sports/tennis/props?match=${view.id}` : null;
+  // College basketball: ARCHR's full-game and first-half lines from the matchup composite.
+  const cbb = view.league.id === "basketball/ncaab" ? await getCbbEventReads(view.id, view.away, view.home, view.startsAt.toISOString()).catch(() => null) : null;
   const teams = {
     home: { name: view.home, abbreviation: initials(view.home), logoUrl: view.homeLogo },
     away: { name: view.away, abbreviation: initials(view.away), logoUrl: view.awayLogo },
@@ -57,6 +62,18 @@ export default async function AllSportEventPage({ params }: { params: Params }) 
           <span>{sport === "tennis" ? "Player props · games, total games, aces, double faults" : "Player props · goalscorers, shots, saves, cards"}</span>
           <span aria-hidden>›</span>
         </Link>
+      )}
+      {cbb && (
+        <section className="mt-6">
+          <SectionTitle aside={<Link href={`/cbb?date=${new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(view.startsAt)}&view=model`} className="text-[11px] font-semibold text-primary hover:underline">Every category ›</Link>}>
+            ARCHR lines · full game &amp; 1st half
+          </SectionTitle>
+          <CbbProjectedLines projection={cbbProjection(cbb.reads)} away={cbb.away} home={cbb.home} market={cbb.lines} />
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            From the matchup composite: each team&apos;s season and home/away averages blended (first-half margin and scoring for the 1st half). The
+            market column is DraftKings when the reads were taken; no first-half prices in the free feed.
+          </p>
+        </section>
       )}
       <EventBreakdown view={view} />
       <section className="mt-6">

@@ -24,7 +24,11 @@ const GENERIC_LABEL_WHEN_DEEP: Record<string, { deep: string; label: string }> =
 };
 
 export async function SportCarousel({ active }: { active?: string }) {
-  const deep: Tile[] = SPORT_METAS.map((s) => ({ key: s.sport, label: s.label, href: s.href, glyph: s.sport }));
+  // College basketball sits beside the NBA with its own page (/cbb: full game, 1st half, the matchup composite).
+  const deep: Tile[] = SPORT_METAS.flatMap((s) => {
+    const tile: Tile = { key: s.sport, label: s.label, href: s.href, glyph: s.sport };
+    return s.sport === "nba" ? [tile, { key: "cbb", label: "NCAAB", href: "/cbb", glyph: "nba" }] : [tile];
+  });
   const taken = new Set(deep.map((d) => d.key));
   const more: Tile[] = (await activeAllSports().catch(() => []))
     .filter((s) => !taken.has(s.key))
