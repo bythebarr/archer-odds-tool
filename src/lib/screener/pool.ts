@@ -2,12 +2,14 @@
  * The screener's props, read from the pre-built pools (lib/pools/snapshot):
  * one pool per sport, stored as main lines and alt rungs apart, each part in
  * chunks small enough for one cache entry. A request never builds a pool: it
- * reads chunk rows (cached a minute) and, after responding, asks for a
- * rebuild of any pool that's gone stale. A chunk not built yet reads empty.
+ * reads chunk rows (cached a minute). Rebuilds run on the tick
+ * (/api/cron/warm-pools, every 55 minutes); a chunk not built yet reads
+ * empty, and a stale pool keeps serving its last good build until the tick
+ * rebuilds it.
  */
 import { unstable_cache } from "next/cache";
 import type { ScreenerProp } from "./types";
-import { chunkKey, readChunk, refreshStalePools } from "@/lib/pools/snapshot";
+import { chunkKey, readChunk } from "@/lib/pools/snapshot";
 
 export const SCREENER_SPORTS = [
   { key: "nba", label: "NBA" },
@@ -46,7 +48,6 @@ const cached = Object.fromEntries(
 /** Every sport's props, or one sport's; alt rungs only when asked for. */
 export async function getScreenerPool(sport: string | null, withAlts: boolean): Promise<ScreenerProp[]> {
   const sports = SCREENER_SPORTS.map((s) => s.key).filter((k) => !sport || k === sport);
-  await refreshStalePools(sports.map((s) => `screener:${s}`));
   const parts: Part[] = withAlts ? ["main", "alt"] : ["main"];
   const keys = sports.flatMap((s) => parts.flatMap((p) => Array.from({ length: SCREENER_CHUNKS }, (_, i) => chunkKey(`screener:${s}`, p, i))));
   const slices = await Promise.all(

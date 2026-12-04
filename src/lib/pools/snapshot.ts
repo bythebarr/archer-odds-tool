@@ -11,17 +11,22 @@
  *   - a rebuild runs off the request path (/api/cron/warm-pools), and only
  *     after an atomic claim on the pool's meta row, so however many viewers or
  *     servers ask at once, one build runs;
- *   - a pool goes stale after POOL_STALE_MS; a page view then asks for a
- *     rebuild after its response (refreshStalePools), and the hourly tick
- *     rebuilds every pool too.
+ *   - a pool goes stale after POOL_STALE_MS; the tick rebuilds every pool
+ *     (see /api/cron/warm-pools, every 55 minutes), so a stale pool keeps
+ *     serving its last good build until the tick rebuilds it. Page views
+ *     never trigger a rebuild: the pool read path is read-only.
  */
-import { after } from "next/server";
-import { headers } from "next/headers";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
-/** A pool older than this is rebuilt on the next view. */
-export const POOL_STALE_MS = 10 * 60_000;
+/**
+ * A pool older than this counts as stale (see isStale, and /api/status).
+ * 60 minutes: the tick rebuilds every pool every 55 minutes
+ * (lib/ops/schedule: warm-pools), so the tick always refreshes a pool
+ * before it goes stale — no view-triggered rebuild is needed to keep the
+ * boards fresh, and a burst of viewers can no longer queue a rebuild each.
+ */
+export const POOL_STALE_MS = 60 * 60_000;
 /** A claim older than this belongs to a build that died: free to take. Past the warm route's 60s limit. */
 export const CLAIM_TTL_MS = 3 * 60_000;
 
@@ -115,39 +120,13 @@ export function isStale(meta: { builtAt: Date | null; buildingSince: Date | null
 }
 
 /**
- * After the response, ask for a rebuild of each of these pools that's stale.
- * Each ask is its own function call to the warm route, which claims before
- * building, so a burst of viewers costs one build. Best effort: outside a
- * request (scripts, tests) or without CRON_SECRET it does nothing.
+ * Rebuilds run on the tick only (/api/cron/warm-pools, every 55 minutes).
+ * There used to be a view-triggered path here (refreshStalePools): every
+ * page that read a pool asked for a rebuild of any stale pool after its
+ * response, so a burst of viewers fired a warm-route call each — one more
+ * function invocation and one more database wake-up per view, for a rebuild
+ * the tick was about to run anyway. Deleted 2026-12-02: with POOL_STALE_MS
+ * at 60 minutes the tick always refreshes a pool before it goes stale, and
+ * the read path stays read-only. If the tick ever stops running, pools go
+ * stale but keep serving their last good build (see isStale).
  */
-export async function refreshStalePools(pools: string[]): Promise<void> {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || !pools.length) return;
-  let origin: string;
-  try {
-    const h = await headers();
-    const host = h.get("x-forwarded-host") ?? h.get("host");
-    if (!host) return;
-    origin = `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
-  } catch {
-    return;
-  }
-  after(async () => {
-    try {
-      const metas = await prisma.poolSnapshot.findMany({ where: { key: { in: pools } }, select: { key: true, builtAt: true, buildingSince: true } });
-      const byKey = new Map(metas.map((m) => [m.key, m]));
-      await Promise.all(
-        pools
-          .filter((p) => isStale(byKey.get(p)))
-          .map((p) =>
-            fetch(`${origin}/api/cron/warm-pools?pool=${encodeURIComponent(p)}`, {
-              headers: { authorization: `Bearer ${secret}` },
-              signal: AbortSignal.timeout(55_000),
-            }).catch(() => null)
-          )
-      );
-    } catch {
-      // Best effort: the hourly tick rebuilds every pool too.
-    }
-  });
-}

@@ -20,6 +20,7 @@ import { getConsensusGameLines } from "./gameLines";
 import { getCalibrationFactors, getModelWeights } from "./modelWeights";
 import { fetchNbaLineups, type TeamLineup } from "@/lib/nba/lineups";
 import { getReportedBlendVerdicts, getReportedGraded } from "./modelTrust";
+import { cachedSlate } from "./slateCache";
 import { blendGradedByStat, blendVerdictsByStat } from "@/lib/props/provenance";
 
 export interface SlateTeam {
@@ -293,8 +294,8 @@ function team(t: { abbreviation: string; name: string } | null): SlateTeam | nul
   return t ? { abbreviation: t.abbreviation, name: t.name, logoUrl: espnTeamLogoUrl("nba", t.abbreviation) } : null;
 }
 
-/** Request-cached: the lobby's top-props strip and value board read the same slate. */
-export const getNbaPropsSlate = cache(async (dateEt: string): Promise<NbaPropsSlate> => {
+/** The build itself; getNbaPropsSlate below caches it across requests. */
+async function buildNbaPropsSlate(dateEt: string): Promise<NbaPropsSlate> {
   const { gte, lt } = etDayBoundsUtc(dateEt);
   const season = NBA_LEAGUE.seasonOf(gte);
   const empty: NbaPropsSlate = {
@@ -403,9 +404,31 @@ export const getNbaPropsSlate = cache(async (dateEt: string): Promise<NbaPropsSl
   const [history, defense] = await Promise.all([
     prisma.nbaPlayerGameLog.findMany({
       // This season and all of last season: the windows, the season splits and head-to-head.
+      // Explicit columns only: the slate math reads the stat columns, the
+      // date/venue/season and the game's teams — nothing else on the row
+      // (no id, gameId, teamId or positionGroup). No take: the season,
+      // last-season, venue and head-to-head windows each read the full two
+      // seasons (see summarizeProp's windows), so a cap would change the
+      // numbers. The win here is per-row bytes; the build count is what the
+      // slate cache (lib/queries/slateCache) cuts.
       where: { nbaPlayerId: { in: Object.keys(players) }, gameDate: { lt: gte }, season: { in: [season - 1, season] } },
-    orderBy: { gameDate: "desc" },
-      include: { game: { select: { homeTeam: { select: { abbreviation: true } }, awayTeam: { select: { abbreviation: true } } } } },
+      orderBy: { gameDate: "desc" },
+      select: {
+        nbaPlayerId: true,
+        gameDate: true,
+        isHome: true,
+        season: true,
+        minutes: true,
+        points: true,
+        rebounds: true,
+        assists: true,
+        threesMade: true,
+        steals: true,
+        blocks: true,
+        turnovers: true,
+        starter: true,
+        game: { select: { homeTeam: { select: { abbreviation: true } }, awayTeam: { select: { abbreviation: true } } } },
+      },
     }),
     getNbaDefenseTable(season),
   ]);
@@ -481,7 +504,18 @@ export const getNbaPropsSlate = cache(async (dateEt: string): Promise<NbaPropsSl
     lineups,
     lastPolledAt: lastPolledAt?.toISOString() ?? null,
   };
-});
+}
+
+/**
+ * Request-cached, and shared across requests for 60 seconds
+ * (lib/queries/slateCache): the lobby's top-props strip, value board,
+ * props finder, hot page, parlays page, game pages and the pool builds all
+ * read the same slate, so a minute of viewers costs one build instead of
+ * one per view.
+ */
+export const getNbaPropsSlate = cache((dateEt: string): Promise<NbaPropsSlate> =>
+  cachedSlate(`nba:${dateEt}`, () => buildNbaPropsSlate(dateEt))
+);
 
 export interface ValueProp extends TopProp {
   /** Expected value of the best price against the rest of the market (see marketValue). */
