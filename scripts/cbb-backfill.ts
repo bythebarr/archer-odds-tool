@@ -60,9 +60,11 @@ async function cached(path: string, fetcher: () => Promise<string>, afterFetchMs
   return body;
 }
 
+/** TeamRankings gets the identifying crawler UA; ESPN's API refuses it (403), so it gets the same bare request the odds poll makes. */
 async function get(url: string, accept: string): Promise<string> {
+  const headers: Record<string, string> = url.includes("teamrankings.com") ? { "User-Agent": UA, Accept: accept } : { Accept: accept };
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url, { headers: { "User-Agent": UA, Accept: accept } }).catch(() => null);
+    const res = await fetch(url, { headers }).catch(() => null);
     if (res?.ok) return res.text();
     await sleep(5_000 * (attempt + 1));
   }
