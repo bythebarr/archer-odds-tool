@@ -27,4 +27,13 @@ describe("dropEspnTwins", () => {
     ];
     expect(dropEspnTwins(events).map((e) => e.id)).toEqual(["espn:a", "toa:b", "toa:c"]);
   });
+
+  it("matches the twin when the feed and ESPN list home and away the other way round", () => {
+    const t = new Date("2026-12-04T23:00:00Z");
+    const events = [
+      { id: "toa:g", leagueId: "basketball/ncaab", startsAt: t, home: "Grambling St Tigers", away: "Tennessee St Tigers", lines: [] },
+      { id: "espn:g", leagueId: "basketball/ncaab", startsAt: t, home: "Tennessee State Tigers", away: "Grambling Tigers", lines: [{}] },
+    ];
+    expect(dropEspnTwins(events).map((e) => e.id)).toEqual(["espn:g"]);
+  });
 });
