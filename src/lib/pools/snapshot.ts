@@ -11,8 +11,8 @@
  *   - a rebuild runs off the request path (/api/cron/warm-pools), and only
  *     after an atomic claim on the pool's meta row, so however many viewers or
  *     servers ask at once, one build runs;
- *   - a pool goes stale after POOL_STALE_MS; the tick rebuilds every pool
- *     (see /api/cron/warm-pools, every 55 minutes), so a stale pool keeps
+ *   - the tick rebuilds every pool (/api/cron/warm-pools: hourly in the
+ *     day, every two hours overnight); a pool past POOL_STALE_MS keeps
  *     serving its last good build until the tick rebuilds it. Page views
  *     never trigger a rebuild: the pool read path is read-only.
  */
@@ -21,12 +21,15 @@ import { prisma } from "@/lib/prisma";
 
 /**
  * A pool older than this counts as stale (see isStale, and /api/status).
- * 60 minutes: the tick rebuilds every pool every 55 minutes
- * (lib/ops/schedule: warm-pools), so the tick always refreshes a pool
- * before it goes stale — no view-triggered rebuild is needed to keep the
- * boards fresh, and a burst of viewers can no longer queue a rebuild each.
+ * 130 minutes: the tick rebuilds every pool (lib/ops/schedule: warm-pools,
+ * every 55), but the tick itself runs hourly only 12:00–04:00 UTC and every
+ * two hours overnight (lib/ops/schedule), and a build finishes a little after
+ * its tick. Two hours plus that margin keeps a pool the tick is still
+ * refreshing on time from reading stale — at 60 minutes every overnight gap,
+ * and the top of every daytime hour, flagged it. With no view-triggered
+ * rebuild, "stale" now means the tick has missed a rebuild.
  */
-export const POOL_STALE_MS = 60 * 60_000;
+export const POOL_STALE_MS = 130 * 60_000;
 /** A claim older than this belongs to a build that died: free to take. Past the warm route's 60s limit. */
 export const CLAIM_TTL_MS = 3 * 60_000;
 
@@ -120,13 +123,13 @@ export function isStale(meta: { builtAt: Date | null; buildingSince: Date | null
 }
 
 /**
- * Rebuilds run on the tick only (/api/cron/warm-pools, every 55 minutes).
+ * Rebuilds run on the tick only (/api/cron/warm-pools: hourly in the day, every two hours overnight).
  * There used to be a view-triggered path here (refreshStalePools): every
  * page that read a pool asked for a rebuild of any stale pool after its
  * response, so a burst of viewers fired a warm-route call each — one more
  * function invocation and one more database wake-up per view, for a rebuild
- * the tick was about to run anyway. Deleted 2026-12-02: with POOL_STALE_MS
- * at 60 minutes the tick always refreshes a pool before it goes stale, and
- * the read path stays read-only. If the tick ever stops running, pools go
- * stale but keep serving their last good build (see isStale).
+ * the tick was about to run anyway. Deleted 2026-12-02: the tick's own
+ * cadence keeps every pool inside POOL_STALE_MS, and the read path stays
+ * read-only. If the tick ever stops running, pools go stale but keep serving
+ * their last good build (see isStale).
  */

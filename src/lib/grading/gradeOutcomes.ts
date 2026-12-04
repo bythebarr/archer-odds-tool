@@ -20,6 +20,22 @@ function modePoint(rows: { point: number | null }[]): number | null {
 }
 
 /**
+ * The consensus closing line from each book's latest pre-start quote: the
+ * modal point, the average price at it, and the most recent poll. Rows may
+ * come in any order (DISTINCT ON returns them by book): they are taken
+ * newest poll first, because modePoint breaks a tie (two books at 220.5, two
+ * at 221.5) by the first point it meets — the freshest book's line wins, as
+ * when the rows were read newest first.
+ */
+export function closingConsensus(rows: { point: number | null; priceAmerican: number; polledAt: Date }[]): { point: number | null; priceAmerican: number; capturedAt: Date } {
+  const ordered = [...rows].sort((a, b) => b.polledAt.getTime() - a.polledAt.getTime());
+  const point = modePoint(ordered);
+  const matching = ordered.filter((r) => r.point === point);
+  const priceAmerican = Math.round(matching.reduce((sum, r) => sum + r.priceAmerican, 0) / matching.length);
+  return { point, priceAmerican, capturedAt: ordered[0].polledAt };
+}
+
+/**
  * Captures the consensus closing line for (game, market, side): the modal
  * point across each book's last snapshot before first pitch, and the average
  * price among books quoting that point. Upserts GameClosingLine and returns it.
@@ -46,16 +62,7 @@ async function captureClosingLine(game: Game, marketType: MarketType, side: Side
       AND "isAlternate" = false
     ORDER BY "bookKey", "polledAt" DESC`;
   if (latestPerBook.length === 0) return null;
-
-  const point = modePoint(latestPerBook);
-  const matching = latestPerBook.filter((r) => r.point === point);
-  const priceAmerican = Math.round(
-    matching.reduce((sum, r) => sum + r.priceAmerican, 0) / matching.length
-  );
-  // The old code took latestPerBook[0].polledAt with the rows ordered by
-  // polledAt desc — the most recent poll among the books. DISTINCT ON
-  // orders by book, so take the max explicitly to keep the same value.
-  const capturedAt = new Date(Math.max(...latestPerBook.map((r) => r.polledAt.getTime())));
+  const { point, priceAmerican, capturedAt } = closingConsensus(latestPerBook);
 
   return prisma.gameClosingLine.upsert({
     where: { gameId_marketType_side: { gameId: game.id, marketType, side } },

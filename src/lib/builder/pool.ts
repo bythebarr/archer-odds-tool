@@ -3,7 +3,7 @@
  * (lib/pools/snapshot): one pool per source (NBA, NFL, MLB, UFC, every other
  * league), in chunks small enough for one cache entry. A request never builds
  * a pool: it reads chunk rows (cached a minute). Rebuilds run on the tick
- * (/api/cron/warm-pools, every 55 minutes). A source not built yet reads
+ * (/api/cron/warm-pools: hourly in the day, every two hours overnight). A source not built yet reads
  * empty rather than taking the page down.
  */
 import { unstable_cache } from "next/cache";

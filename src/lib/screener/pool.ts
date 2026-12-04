@@ -3,7 +3,7 @@
  * one pool per sport, stored as main lines and alt rungs apart, each part in
  * chunks small enough for one cache entry. A request never builds a pool: it
  * reads chunk rows (cached a minute). Rebuilds run on the tick
- * (/api/cron/warm-pools, every 55 minutes); a chunk not built yet reads
+ * (/api/cron/warm-pools: hourly in the day, every two hours overnight); a chunk not built yet reads
  * empty, and a stale pool keeps serving its last good build until the tick
  * rebuilds it.
  */
