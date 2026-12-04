@@ -6,6 +6,7 @@ import type { CbbFrozenRead } from "@/lib/cbb/daily";
 import { PageShell, PageHeader } from "@/components/PageShell";
 import { DateNav } from "@/components/DateNav";
 import { EmptyState } from "@/components/EmptyState";
+import { CbbBackfill } from "@/components/cbb/CbbBackfill";
 
 /**
  * College basketball: the TeamRankings matchup composite (docs/cbb-composite.md).
@@ -116,6 +117,8 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
           prices); the first-half total is shown but not graded. Records start with the first frozen slate; a small sample says little.
         </p>
       </section>
+
+      <CbbBackfill />
 
       <div className="mt-5 flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
