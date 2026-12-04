@@ -1906,3 +1906,29 @@ model SoccerPlayerMatch {
   @@index([team, date])
   @@index([eventId])
 }
+
+/// One day's TeamRankings pull for the CBB matchup composite (lib/cbb,
+/// docs/cbb-composite.md): every Division I team's season, last-3, last-1,
+/// HOME and AWAY averages for one stat, as of `asOf` (ET date). Pulled once a
+/// day by `npm run cbb:daily` (the crawl-delayed pull runs outside the request
+/// path); pages read the stored rows, never TeamRankings.
+model CbbTeamStat {
+  id         String   @id @default(cuid())
+  /// ET date the pull was for (YYYY-MM-DD): TeamRankings' stats through the day before.
+  asOf       String
+  /// TeamRankings stat slug ("average-scoring-margin").
+  stat       String
+  /// TeamRankings team slug ("illinois-fighting-illini").
+  teamSlug   String
+  teamName   String
+  season     Float?
+  last3      Float?
+  last1      Float?
+  home       Float?
+  away       Float?
+  prevSeason Float?
+  pulledAt   DateTime @default(now())
+
+  @@unique([asOf, stat, teamSlug])
+  @@index([asOf])
+}
