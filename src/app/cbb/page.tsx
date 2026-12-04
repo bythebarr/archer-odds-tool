@@ -226,6 +226,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
                 ["4f:spread:medium", "Spread · medium confidence"],
                 ["4f:spread:low", "Spread · low confidence"],
                 ["4f:total", "Total"],
+                ["4f:flag", "Against favorites that lose the factors"],
               ].map(([key, label]) => {
                 const s = ffRecords.find((r) => r.key === key && r.surfaced);
                 const a = ffRecords.find((r) => r.key === key && !r.surfaced);

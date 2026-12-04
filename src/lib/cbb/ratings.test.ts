@@ -39,7 +39,7 @@ describe("ESPN box scores", () => {
   it("reads each side's line, the ET day, overtime and the site", () => {
     const b = parseBoxScore("401916292", SUMMARY)!;
     expect(b).toMatchObject({ eventId: "espn:401916292", day: "2026-12-03", neutral: false, periods: 2 });
-    expect(b.home).toEqual({ id: "84", location: "Indiana", name: "Indiana Hoosiers", pts: 88, fgm: 32, fga: 57, tpm: 9, fta: 20, orb: 12, drb: 25, tov: 9 });
+    expect(b.home).toEqual({ id: "84", location: "Indiana", name: "Indiana Hoosiers", pts: 88, fgm: 32, fga: 57, tpm: 9, tpa: 21, fta: 20, orb: 12, drb: 25, tov: 9 });
     expect(b.away.tov).toBe(13); // total turnovers, team turnovers included
   });
 
@@ -54,7 +54,7 @@ describe("ESPN box scores", () => {
 });
 
 // Every game has the same shape: 60 FGA, 0 OR, 10 TO, 20 FTA → 79.5 possessions.
-const line = (pts: number, o: Partial<BoxLine> = {}): BoxLine => ({ pts, fgm: 25, fga: 60, tpm: 6, fta: 20, orb: 0, drb: 30, tov: 10, ...o });
+const line = (pts: number, o: Partial<BoxLine> = {}): BoxLine => ({ pts, fgm: 25, fga: 60, tpm: 6, tpa: 20, fta: 20, orb: 0, drb: 30, tov: 10, ...o });
 let n = 0;
 const game = (home: string, hp: number, away: string, ap: number, o: { neutral?: boolean; periods?: number; h?: Partial<BoxLine>; a?: Partial<BoxLine> } = {}): CbbBox => ({
   eventId: `espn:${++n}`,
@@ -108,6 +108,7 @@ describe("ratings from box scores", () => {
     expect(r.orb).toBeCloseTo((100 * 10) / (10 + 20));
     expect(r.drb).toBeCloseTo((100 * 5) / (5 + 30));
     expect(r.ftrD).toBeCloseTo(50);
+    expect(r.opp3).toBeCloseTo(6 / 20); // B's threes against A
     expect(r.tov).toBeCloseTo((100 * 10) / ((60 - 10 + 10 + 0.475 * 20 + 60 - 5 + 10 + 0.475 * 30) / 2));
   });
 

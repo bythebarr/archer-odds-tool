@@ -301,6 +301,25 @@ function main() {
     total,
   };
   if (OUT) writeFileSync(OUT, JSON.stringify(out, null, 1));
+  // Per-game factor values, for fitting a correction on one season and testing it on another.
+  const dumpI = process.argv.indexOf("--dump");
+  if (dumpI > 0)
+    writeFileSync(
+      process.argv[dumpI + 1]!,
+      JSON.stringify(
+        rows.map((r) => ({
+          day: r.ctx.day,
+          margin: r.margin,
+          total: r.total,
+          awaySpread: r.ats === null ? null : r.ats - r.margin,
+          closeTotal: r.totRes === null ? null : r.total - r.totRes,
+          model: r.ctx.read.projection.awayMargin,
+          modelTotal: r.ctx.read.projection.total,
+          side: Object.fromEntries(SIDE.map((d) => [d.key, d.f(r.ctx)])),
+          tot: Object.fromEntries(TOTAL.map((d) => [d.key, d.f(r.ctx)])),
+        }))
+      )
+    );
   const f = (x: number, d = 3) => (x >= 0 ? " " : "") + x.toFixed(d);
   console.log(`${FROM}..${TO}: ${out.games} games, ${out.withClose} with a close. Home margin ${out.homeCourt.actual.toFixed(2)} (close ${out.homeCourt.close?.toFixed(2)}) over ${out.homeCourt.games}`);
   console.log(`Model miss toward home (projected away margin − actual): home sites ${out.modelMiss.home.toFixed(2)} over ${out.modelMiss.homeN}, neutral ${out.modelMiss.neutral.toFixed(2)} over ${out.modelMiss.neutralN}`);

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { TeamRating } from "./ratings";
-import { fourFactorsRead, HOME_COURT, leagueOf, type League } from "./fourFactors";
+import { fourFactorsRead, HOME_COURT, leagueOf, MARGIN_ADJ, TOTAL_OPP3_ADJ, type League } from "./fourFactors";
 import { fourFactorsPredictions } from "./fourFactorsDaily";
 
 const team = (team: string, o: Partial<TeamRating> = {}): TeamRating => ({
   id: team, location: team, team, games: 8, rank: 100, adjOe: 105, adjDe: 105, adjT: 68,
-  efg: 50, efgD: 50, tov: 18, tovD: 18, orb: 30, drb: 30, ftr: 35, ftrD: 35, ...o,
+  efg: 50, efgD: 50, tov: 18, tovD: 18, orb: 30, drb: 30, ftr: 35, ftrD: 35, opp3: 0.33, ...o,
 });
-const LG: League = { eff: 105, tempo: 68, mean: { efg: 50, tov: 18, orb: 30, ftr: 35 }, sd: { efg: 3, tov: 2, orb: 4, ftr: 6 } };
+const LG: League = { eff: 105, tempo: 68, opp3: 0.33, mean: { efg: 50, tov: 18, orb: 30, ftr: 35 }, sd: { efg: 3, tov: 2, orb: 4, ftr: 6 } };
 const g = (neutral = true) => ({ away: "Away U", home: "Home U", neutral });
 const none = { awaySpread: null, total: null };
 
@@ -69,6 +69,11 @@ describe("four-factors read", () => {
       ["cbb4f:spread", "margin", "away"],
       ["cbb4f:total", "total", "under"],
     ]);
+
+    // A market favorite that loses the factors adds a third call: its opponent.
+    const hollow = fourFactorsRead(g(), team("A", { adjOe: 116, efg: 47, tov: 21, orb: 26, ftr: 30 }), team("H"), LG, { awaySpread: -2, total: 140 });
+    const q = fourFactorsPredictions("espn:2", "2026-12-05T00:00:00Z", hollow);
+    expect(q.map((x) => [x.marketKey, x.feature.lean, x.feature.surfaced])).toContainEqual(["cbb4f:flag", "home", true]);
   });
 
   it("takes league averages and spreads from the whole table", () => {
@@ -76,5 +81,21 @@ describe("four-factors read", () => {
     expect(lg.eff).toBe(105);
     expect(lg.mean.efg).toBe(50);
     expect(lg.sd.efg).toBeCloseTo(Math.SQRT2 * 2);
+  });
+
+  it("adds the fitted factor correction to the margin: an offensive rebounding edge is worth more than efficiency shows", () => {
+    // Away rebounds 4 points above average (one D1 spread): the orb battle's z is +1 at the away end.
+    const r = fourFactorsRead(g(), team("A", { orb: 34 }), team("H"), LG, none);
+    expect(r.adjustments.margin.orb).toBeCloseTo(MARGIN_ADJ.orb);
+    expect(r.projection.awayMargin).toBeCloseTo(r.adjustments.base.awayMargin + MARGIN_ADJ.orb);
+    expect(r.projection.total).toBeCloseTo(r.adjustments.base.total);
+  });
+
+  it("raises the total when both defenses' opponents have shot cold from three (luck that won't last)", () => {
+    const r = fourFactorsRead(g(), team("A", { opp3: 0.3 }), team("H", { opp3: 0.31 }), LG, none);
+    expect(r.adjustments.totalOpp3).toBeCloseTo(TOTAL_OPP3_ADJ * (0.61 - 0.66));
+    expect(r.adjustments.totalOpp3).toBeGreaterThan(0);
+    expect(r.projection.total).toBeCloseTo(r.adjustments.base.total + r.adjustments.totalOpp3);
+    expect(r.projection.awayMargin).toBeCloseTo(r.adjustments.base.awayMargin);
   });
 });

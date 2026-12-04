@@ -64,6 +64,7 @@ export function FourFactorsBackfill() {
               ["4f:spread:medium", "Spread · medium confidence"],
               ["4f:spread:low", "Spread · low confidence"],
               ["4f:total", "Total"],
+              ["4f:flag", "Against favorites that lose the factors"],
             ].map(([key, label]) => {
               const s = rec(key!, true);
               const a = rec(key!, false);
@@ -86,8 +87,9 @@ export function FourFactorsBackfill() {
         {fadeCi ? ` (${pct(fadeCi[0])}–${pct(fadeCi[1])})` : ""}. Other favorites covered {pct(ctrlRate)} of {f.ctrlN - f.ctrlPushes}.
       </p>
       <p className="mt-1 text-[11px] text-muted-foreground">
-        A −110 bet needs 52.4% to break even. No row&apos;s range sits clear of 50%, and the confidence tiers don&apos;t separate yet, so these are context,
-        not picks. The forward record above is the one that counts.
+        A −110 bet needs 52.4% to break even. The confidence tiers don&apos;t separate, and the called totals&apos; run here didn&apos;t hold over all of last
+        season (50.5% of 297). Going against flagged favorites is the one read that held in both seasons (55.4% of 742 last season): now tracked
+        forward. Context, not picks; the forward record above is the one that counts.
       </p>
     </section>
   );

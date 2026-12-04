@@ -2,7 +2,7 @@
  * Team box scores from ESPN's free game summaries: the raw material for the
  * four-factors model's own efficiency ratings (ratings.ts,
  * docs/cbb-four-factors.md). One summary per final game: points, field goals,
- * threes, free-throw attempts, offensive and defensive rebounds, turnovers,
+ * threes (made and attempted), free-throw attempts, offensive and defensive rebounds, turnovers,
  * the number of periods (for overtime), and whether the site was neutral.
  * No key, no credits. Pure but for fetch.
  */
@@ -18,6 +18,8 @@ export interface BoxLine {
   fgm: number;
   fga: number;
   tpm: number;
+  /** Three-point attempts (the opponents' 3P% luck adjustment needs them). */
+  tpa: number;
   fta: number;
   orb: number;
   drb: number;
@@ -78,10 +80,10 @@ function line(t: RawTeam, pts: number): BoxLine | null {
   const pair = (k: string) => (s.get(k) ?? "").split("-").map(Number);
   const one = (k: string) => Number(s.get(k));
   const [fgm, fga] = pair("fieldGoalsMade-fieldGoalsAttempted");
-  const [tpm] = pair("threePointFieldGoalsMade-threePointFieldGoalsAttempted");
+  const [tpm, tpa] = pair("threePointFieldGoalsMade-threePointFieldGoalsAttempted");
   const [, fta] = pair("freeThrowsMade-freeThrowsAttempted");
   const tov = s.has("totalTurnovers") ? one("totalTurnovers") : one("turnovers");
-  const out = { pts, fgm, fga, tpm, fta, orb: one("offensiveRebounds"), drb: one("defensiveRebounds"), tov } as Record<keyof BoxLine, number | undefined>;
+  const out = { pts, fgm, fga, tpm, tpa, fta, orb: one("offensiveRebounds"), drb: one("defensiveRebounds"), tov } as Record<keyof BoxLine, number | undefined>;
   return Object.values(out).every((v) => typeof v === "number" && Number.isFinite(v)) && out.fga! > 0 ? (out as BoxLine) : null;
 }
 
