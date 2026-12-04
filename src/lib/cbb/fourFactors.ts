@@ -1,0 +1,203 @@
+/**
+ * The possession-based model with Dean Oliver's four factors
+ * (docs/cbb-four-factors.md). Pure.
+ *
+ * Score. Possessions = away tempo × home tempo ÷ the D1 average tempo. Each
+ * side's points per 100 = its adjusted offense × the other's adjusted defense
+ * ÷ the D1 average efficiency (T-Rank's figures are already opponent-
+ * adjusted). Home court is worth HOME_COURT points, split across the two
+ * sides, none at a neutral site. That gives a projected score, margin and total.
+ *
+ * Battles. Each factor is fought at both ends of the floor: the away offense
+ * against the home defense, and the home offense against the away defense.
+ * The expected rate in that meeting is offense + defense allowed − D1
+ * average; in units of the D1 spread (z), the offense wins the battle when
+ * it beats the average, the defense when it holds it under. Four factors ×
+ * two ends = eight battles; a team's count is the battles it wins on either
+ * end. Oliver's weights (eFG 40%, turnovers 25%, offensive rebounding 20%,
+ * free throws 15%) turn the eight into one factor edge.
+ *
+ * Lean and confidence. The lean is the projected margin against the spread
+ * (and the projected total against the total). Confidence asks whether the
+ * four factors back it up: does the lean side win most of the eight battles,
+ * and does the weighted factor edge point its way? The model also flags the
+ * game where the market's favorite does not win the matchup on the factors.
+ */
+import type { TorvikTeam } from "./torvik";
+
+/** Home-court advantage in points (the long-run Division I figure, about 3). A model constant, not fitted here. */
+export const HOME_COURT = 3;
+/** Oliver's weights. */
+export const FACTOR_WEIGHTS = { efg: 0.4, tov: 0.25, orb: 0.2, ftr: 0.15 } as const;
+export type Factor = keyof typeof FACTOR_WEIGHTS;
+export const FACTORS: { key: Factor; label: string }[] = [
+  { key: "efg", label: "Shooting (eFG%)" },
+  { key: "tov", label: "Turnovers (TO%)" },
+  { key: "orb", label: "Offensive rebounding (OR%)" },
+  { key: "ftr", label: "Free throws (FT rate)" },
+];
+/** A side lean is called at this many points off the spread, a total at this many off the total — set 2026-12-04, before any result. */
+export const SPREAD_CALL = 4;
+export const TOTAL_CALL = 6;
+
+export interface League {
+  eff: number;
+  tempo: number;
+  mean: Record<Factor, number>;
+  sd: Record<Factor, number>;
+}
+
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const sd = (xs: number[]) => {
+  const m = mean(xs);
+  return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, xs.length - 1));
+};
+
+/** Division I averages and spreads, from the whole T-Rank table. */
+export function leagueOf(teams: TorvikTeam[]): League {
+  const col = (f: (t: TorvikTeam) => number) => teams.map(f);
+  return {
+    eff: mean(col((t) => t.adjOe)),
+    tempo: mean(col((t) => t.adjT)),
+    mean: { efg: mean(col((t) => t.efg)), tov: mean(col((t) => t.tov)), orb: mean(col((t) => t.orb)), ftr: mean(col((t) => t.ftr)) },
+    sd: { efg: sd(col((t) => t.efg)), tov: sd(col((t) => t.tov)), orb: sd(col((t) => t.orb)), ftr: sd(col((t) => t.ftr)) },
+  };
+}
+
+/** What a team's offense does, and what its defense lets an opponent do, per factor. */
+function offense(t: TorvikTeam): Record<Factor, number> {
+  return { efg: t.efg, tov: t.tov, orb: t.orb, ftr: t.ftr };
+}
+function defenseAllows(t: TorvikTeam): Record<Factor, number> {
+  // T-Rank's defensive "DR%" column is the opponents' offensive rebound rate already (lower is better).
+  return { efg: t.efgD, tov: t.tovD, orb: t.drb, ftr: t.ftrD };
+}
+
+export interface Battle {
+  factor: Factor;
+  /** Which end: the away team's offense, or the home team's. */
+  end: "awayOffense" | "homeOffense";
+  offense: number;
+  defenseAllows: number;
+  /** The expected rate in this meeting. */
+  expected: number;
+  /** Offense's edge in D1 spreads: positive, the offense wins this battle; negative, the defense does. */
+  z: number;
+  winner: "away" | "home";
+}
+
+export interface FourFactorsRead {
+  version: string;
+  away: string;
+  home: string;
+  awayTeam: string;
+  homeTeam: string;
+  neutral: boolean;
+  ranks: { away: number; home: number };
+  efficiency: { away: { adjOe: number; adjDe: number; adjT: number }; home: { adjOe: number; adjDe: number; adjT: number } };
+  projection: { possessions: number; awayPts: number; homePts: number; awayMargin: number; total: number };
+  battles: Battle[];
+  wins: { away: number; home: number };
+  /** Oliver-weighted factor edge, positive favors away (in D1 spreads). */
+  factorEdge: number;
+  lines: { awaySpread: number | null; total: number | null };
+  spread: { edge: number | null; lean: "away" | "home" | null; confidence: Confidence | null; surfaced: boolean };
+  total: { edge: number | null; lean: "over" | "under" | null; surfaced: boolean };
+  /** The market's favorite (the model's, with no line) and how it fares on the factors. */
+  favorite: { side: "away" | "home"; by: "market" | "model"; wins: number; losesFactors: boolean } | null;
+  notes: string[];
+}
+
+export type Confidence = "high" | "medium" | "low";
+
+export const FOUR_FACTORS_VERSION = "cbb-4f-v1";
+
+/** Pure: the full read for one game. */
+export function fourFactorsRead(
+  g: { away: string; home: string; neutral: boolean },
+  away: TorvikTeam,
+  home: TorvikTeam,
+  lg: League,
+  lines: { awaySpread: number | null; total: number | null }
+): FourFactorsRead {
+  // Score.
+  const possessions = (away.adjT * home.adjT) / lg.tempo;
+  const hca = g.neutral ? 0 : HOME_COURT / 2;
+  const awayPts = ((away.adjOe * home.adjDe) / lg.eff) * (possessions / 100) - hca;
+  const homePts = ((home.adjOe * away.adjDe) / lg.eff) * (possessions / 100) + hca;
+  const awayMargin = awayPts - homePts;
+  const total = awayPts + homePts;
+
+  // Battles.
+  const battles: Battle[] = [];
+  for (const [end, off, def] of [
+    ["awayOffense", away, home],
+    ["homeOffense", home, away],
+  ] as const) {
+    const o = offense(off);
+    const d = defenseAllows(def);
+    for (const { key } of FACTORS) {
+      const expected = o[key] + d[key] - lg.mean[key];
+      // Turnovers: fewer is better for the offense.
+      const z = ((key === "tov" ? -1 : 1) * (expected - lg.mean[key])) / lg.sd[key];
+      const offenseSide = end === "awayOffense" ? "away" : "home";
+      const defenseSide = offenseSide === "away" ? "home" : "away";
+      battles.push({ factor: key, end, offense: o[key], defenseAllows: d[key], expected, z, winner: z > 0 ? offenseSide : defenseSide });
+    }
+  }
+  const wins = { away: battles.filter((b) => b.winner === "away").length, home: battles.filter((b) => b.winner === "home").length };
+  const zOf = (end: Battle["end"], f: Factor) => battles.find((b) => b.end === end && b.factor === f)!.z;
+  const factorEdge = FACTORS.reduce((a, { key }) => a + FACTOR_WEIGHTS[key] * (zOf("awayOffense", key) - zOf("homeOffense", key)), 0);
+
+  // Lean and confidence. A weighted factor edge under MEANINGFUL is a wash, not a direction.
+  const MEANINGFUL = 0.25;
+  const spreadEdge = lines.awaySpread === null ? null : awayMargin + lines.awaySpread;
+  const spreadLean = spreadEdge === null || spreadEdge === 0 ? null : spreadEdge > 0 ? "away" : "home";
+  let confidence: Confidence | null = null;
+  if (spreadLean) {
+    const w = wins[spreadLean];
+    const backs = spreadLean === "away" ? factorEdge > 0 : factorEdge < 0;
+    // High needs the weighted edge clearly the lean's way, not just a tilt.
+    confidence = w >= 6 && backs && Math.abs(factorEdge) >= MEANINGFUL ? "high" : w >= 4 && backs ? "medium" : "low";
+  }
+  const totalEdge = lines.total === null ? null : total - lines.total;
+  const totalLean = totalEdge === null || totalEdge === 0 ? null : totalEdge > 0 ? "over" : "under";
+
+  const favSide: "away" | "home" | null = lines.awaySpread !== null && lines.awaySpread !== 0 ? (lines.awaySpread < 0 ? "away" : "home") : awayMargin !== 0 ? (awayMargin > 0 ? "away" : "home") : null;
+  const against = (side: "away" | "home") => (side === "away" ? factorEdge <= -MEANINGFUL : factorEdge >= MEANINGFUL);
+  const favorite = favSide
+    ? {
+        side: favSide,
+        by: (lines.awaySpread !== null && lines.awaySpread !== 0 ? "market" : "model") as "market" | "model",
+        wins: wins[favSide],
+        // Loses the matchup on the factors: three or fewer of the eight, or an even split with the weighted edge clearly the other way.
+        losesFactors: wins[favSide] <= 3 || (wins[favSide] === 4 && against(favSide)),
+      }
+    : null;
+
+  const notes: string[] = [];
+  const name = (s: "away" | "home") => (s === "away" ? g.away : g.home);
+  if (favorite?.losesFactors)
+    notes.push(`${name(favorite.side)} ${favorite.by === "market" ? "is the market favorite" : "projects to win"} but wins only ${favorite.wins} of 8 four-factor battles${against(favorite.side) ? ", and the weighted factor edge goes the other way" : ""}.`);
+  if (spreadLean && confidence === "low" && spreadEdge !== null && Math.abs(spreadEdge) >= SPREAD_CALL / 2) notes.push(`The efficiency projection leans ${name(spreadLean)}, but the four factors don't back it: treat the lean with caution.`);
+
+  return {
+    version: FOUR_FACTORS_VERSION,
+    away: g.away,
+    home: g.home,
+    awayTeam: away.team,
+    homeTeam: home.team,
+    neutral: g.neutral,
+    ranks: { away: away.rank, home: home.rank },
+    efficiency: { away: { adjOe: away.adjOe, adjDe: away.adjDe, adjT: away.adjT }, home: { adjOe: home.adjOe, adjDe: home.adjDe, adjT: home.adjT } },
+    projection: { possessions, awayPts, homePts, awayMargin, total },
+    battles,
+    wins,
+    factorEdge,
+    lines,
+    spread: { edge: spreadEdge, lean: spreadLean, confidence, surfaced: spreadEdge !== null && Math.abs(spreadEdge) >= SPREAD_CALL && confidence !== "low" },
+    total: { edge: totalEdge, lean: totalLean, surfaced: totalEdge !== null && Math.abs(totalEdge) >= TOTAL_CALL },
+    favorite,
+    notes,
+  };
+}

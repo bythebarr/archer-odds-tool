@@ -220,7 +220,7 @@ describe("ESPN slate and lines", () => {
         },
       ],
     });
-    expect(g).toEqual([{ eventId: "espn:401", startsAt: "2026-12-05T00:00:00.000Z", home: "Duke Blue Devils", away: "Kansas Jayhawks", neutral: true, state: "post", completed: true, homeScore: 80, awayScore: 77, h1Home: 40, h1Away: 41 }]);
+    expect(g).toEqual([{ eventId: "espn:401", startsAt: "2026-12-05T00:00:00.000Z", home: "Duke Blue Devils", away: "Kansas Jayhawks", homeLocation: "Duke Blue Devils", awayLocation: "Kansas Jayhawks", neutral: true, state: "post", completed: true, homeScore: 80, awayScore: 77, h1Home: 40, h1Away: 41 }]);
   });
 
   it("reads the stored lines as one book's away spread and total, DraftKings first", () => {
@@ -238,7 +238,7 @@ describe("ESPN slate and lines", () => {
 
   it("freezes every category for a mapped game and skips a game it can't map, saying why", () => {
     const snap = new Map(ALL_STATS.map((s) => [s, [{ ...tr(70, 72, 68), teamSlug: "duke-blue-devils" }, { ...tr(65, 70, 60), teamSlug: "kansas-jayhawks" }]]));
-    const game = { eventId: "espn:1", startsAt: "2026-12-05T00:00:00Z", home: "Duke Blue Devils", away: "Kansas Jayhawks", neutral: false, state: "pre" as const, completed: false, homeScore: null, awayScore: null, h1Home: null, h1Away: null };
+    const game = { eventId: "espn:1", startsAt: "2026-12-05T00:00:00Z", home: "Duke Blue Devils", away: "Kansas Jayhawks", homeLocation: "Duke", awayLocation: "Kansas", neutral: false, state: "pre" as const, completed: false, homeScore: null, awayScore: null, h1Home: null, h1Away: null };
     const resolve = trResolver(["duke-blue-devils", "kansas-jayhawks"]);
     const { reads } = readsForGame(game, "2026-12-04", snap, resolve, { awaySpread: 6.5, total: 140 });
     expect(reads).toHaveLength(CATEGORIES.length);
