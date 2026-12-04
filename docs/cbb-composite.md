@@ -86,4 +86,4 @@ A team that maps to nothing is skipped and the reason logged. A non-D1 opponent 
 - **One book.** Closing lines are a single book (DraftKings via ESPN), polled about hourly, so "closing" means the last poll before tip.
 - **Raw averages.** TeamRankings figures aren't opponent-adjusted; the composite is the method as specified.
 - **Small samples.** Records start with the first frozen slate. Small samples say little, and a category earns trust only as its graded count grows.
-- **Backfill.** TeamRankings pages accept `?date=YYYY-MM-DD` for stats as of a past day (`pullStats(..., { date })`). This season's slates could be backfilled without lookahead, at about 2.5 minutes of crawl per day.
+- **Backfill.** This season (Nov 1 – Dec 3) was backfilled without lookahead: results and what they say in `docs/cbb-backfill.md`. No category beat the closing line.
