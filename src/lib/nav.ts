@@ -39,7 +39,8 @@ const SPORT_TABS: NavItem[] = SPORT_METAS.filter((m) => !m.parked).map((m) => ({
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home", icon: "home", carriesDate: false, primary: true },
-  ...SPORT_TABS,
+  // College basketball's own page sits right after the NBA tab.
+  ...SPORT_TABS.flatMap((t) => (t.href === "/nba" ? [t, { href: "/cbb", label: "NCAAB", icon: "nba" as const, carriesDate: false }] : [t])),
   // Every other sport and league, from the all-sports engine.
   { href: "/sports", label: "All Sports", icon: "all", carriesDate: false, primary: true },
   // Props opens the all-sports props hub, one door per sport. (The old MLB props

@@ -3,10 +3,16 @@ import { todayEt, isValidEtDate } from "@/lib/dateEt";
 import { getCbbBoard } from "@/lib/cbb/board";
 import { CATEGORIES } from "@/lib/cbb/categories";
 import type { CbbFrozenRead } from "@/lib/cbb/daily";
-import { PageShell, PageHeader } from "@/components/PageShell";
+import { PageShell } from "@/components/PageShell";
 import { DateNav } from "@/components/DateNav";
 import { EmptyState } from "@/components/EmptyState";
 import { CbbBackfill } from "@/components/cbb/CbbBackfill";
+import { CbbProjectedLines } from "@/components/cbb/CbbProjectedLines";
+import { CbbHalfRow } from "@/components/cbb/CbbHalfRow";
+import { SportCarousel } from "@/components/book/SportCarousel";
+import { AllSportEventRow, AllSportListHeader } from "@/components/allSports/AllSportEventRow";
+import { getSportBoard, type BoardEvent } from "@/lib/queries/allSports";
+import { cbbProjection, findCbbGame } from "@/lib/cbb/projections";
 
 /**
  * College basketball: the TeamRankings matchup composite (docs/cbb-composite.md).
@@ -16,7 +22,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 export const metadata: Metadata = {
-  title: "College basketball — matchup composite (experimental)",
+  title: "College basketball — lines, 1st half and matchup composite",
   description: "Each NCAAB matchup, category by category: both teams' season and home/away composites, the matchup number, and the leans that clear a threshold, with every category's graded record.",
 };
 
@@ -46,42 +52,6 @@ function Composites({ parts }: { parts: CbbFrozenRead["awayComposites"] }) {
   );
 }
 
-/** A projected away margin as a line: the favorite and its number ("Duke −6.5"). */
-function asLine(awayMargin: number | null, away: string, home: string): string {
-  if (awayMargin === null || !Number.isFinite(awayMargin)) return "—";
-  if (Math.abs(awayMargin) < 0.05) return "Pick";
-  return awayMargin > 0 ? `${shortName(away)} −${awayMargin.toFixed(1)}` : `${shortName(home)} −${(-awayMargin).toFixed(1)}`;
-}
-
-/**
- * The model's own lines for the game, full game and first half, beside the
- * market's. The free feed has no first-half prices, so the 1H spread's market
- * column is the proxy it's graded against (half the full-game spread).
- */
-function ProjectedLines({ reads, away, home, lines }: { reads: CbbFrozenRead[]; away: string; home: string; lines: { awaySpread: number | null; total: number | null } }) {
-  const m = (key: string) => {
-    const r = reads.find((x) => x.category === key);
-    return r && Number.isFinite(r.matchup) ? r.matchup : null;
-  };
-  const marketSide = (awaySpread: number | null) => (awaySpread === null ? "—" : asLine(-awaySpread, away, home));
-  const rows: [string, string, string][] = [
-    ["Spread", asLine(m("spread"), away, home), marketSide(lines.awaySpread)],
-    ["Total", f1(m("total")), f1(lines.total)],
-    ["1st-half spread", asLine(m("h1Spread"), away, home), lines.awaySpread === null ? "—" : `${marketSide(lines.awaySpread / 2)} (½ game)`],
-    ["1st-half total", f1(m("h1Total")), "— (no 1H price)"],
-  ];
-  return (
-    <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {rows.map(([label, proj, market]) => (
-        <div key={label} className="rounded-lg bg-muted/50 px-2 py-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-          <p className="font-mono text-sm font-bold tabular-nums text-foreground">{proj}</p>
-          <p className="font-mono text-[11px] tabular-nums text-muted-foreground">market {market}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 function leanText(r: CbbFrozenRead, away: string, home: string): string {
   if (!r.lean) return "—";
@@ -94,27 +64,102 @@ function edgeText(r: CbbFrozenRead): string {
   return r.kind === "side" ? `${signed(r.edge, 2)} z` : `${signed(r.edge)} pts`;
 }
 
-export default async function CbbPage({ searchParams }: { searchParams: Promise<{ date?: string; all?: string }> }) {
+type View = "game" | "1h" | "model";
+const VIEWS: { key: View; label: string }[] = [
+  { key: "game", label: "Full game" },
+  { key: "1h", label: "1st half" },
+  { key: "model", label: "Matchup composite" },
+];
+const etDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
+const eventHref = (id: string) => `/sports/basketball/event/${encodeURIComponent(id)}`;
+
+/**
+ * College basketball's own page. Full game: the board's lines, book vs ARCHR,
+ * the same rows as every league board. 1st half: the same layout with ARCHR's
+ * first-half lines from the matchup composite (no book in the free feed posts
+ * first-half prices). Matchup composite: every category behind the numbers.
+ */
+export default async function CbbPage({ searchParams }: { searchParams: Promise<{ date?: string; all?: string; view?: string }> }) {
   const params = await searchParams;
   const date = params.date && isValidEtDate(params.date) ? params.date : todayEt();
   const showAll = params.all === "1";
+  const view: View = params.view === "1h" || params.view === "model" ? params.view : "game";
   const board = await getCbbBoard(date);
   const surfacedCount = board.games.reduce((a, g) => a + g.reads.filter((r) => r.surfaced).length, 0);
   const rec = (key: string, surfaced: boolean) => board.records.find((r) => r.key === key && r.surfaced === surfaced);
+  const events: BoardEvent[] =
+    view === "model" ? [] : ((await getSportBoard("basketball", "ncaab").catch(() => null))?.boards[0]?.events ?? []).filter((e) => etDay(e.startsAt) === date);
+  // 1st half: every board game with its frozen read, then any frozen game the board no longer lists (started, or a past day).
+  const halfRows = events.map((e) => ({ event: e, game: findCbbGame(board.games, e) }));
+  const matched = new Set(halfRows.map((r) => r.game?.eventId).filter(Boolean));
+  const halfExtra = board.games.filter((g) => !matched.has(g.eventId));
+  const query = (v: View) => `/cbb?date=${date}${v === "game" ? "" : `&view=${v}`}`;
 
   return (
     <PageShell width="3xl">
-      <PageHeader
-        title="College basketball · matchup composite"
-        description={
-          <>
-            Every game gets the model&apos;s own lines — spread, total, first-half spread and first-half total — beside the market&apos;s. Each category compares the two teams&apos; <strong>composites</strong> — the mean of a team&apos;s season average and its home (or away)
-            average from TeamRankings — away minus home, so a positive number favors the away team. Only leans past their category&apos;s threshold
-            are called. Experimental: every lean is recorded before tip and graded against the closing line and the final.
-          </>
-        }
-      />
-      <DateNav basePath="/cbb" date={date} extraQuery={showAll ? "&all=1" : ""} />
+      <SportCarousel active="cbb" />
+      <h1 className="mt-5 font-display text-2xl font-extrabold uppercase italic leading-tight tracking-tight text-foreground">College Basketball</h1>
+      <nav className="mt-3 flex gap-1 rounded-full bg-muted p-1 text-xs font-semibold" aria-label="Lines">
+        {VIEWS.map((v) => (
+          <a
+            key={v.key}
+            href={query(v.key)}
+            aria-current={v.key === view ? "page" : undefined}
+            className={`flex-1 rounded-full px-3 py-1.5 text-center ${v.key === view ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            {v.label}
+          </a>
+        ))}
+      </nav>
+      <DateNav basePath="/cbb" date={date} extraQuery={`${view === "game" ? "" : `&view=${view}`}${showAll ? "&all=1" : ""}`} />
+
+      {view === "game" && (
+        <section className="mt-5">
+          {events.length === 0 ? (
+            <EmptyState title="No full-game lines for this day">The board lists today&apos;s and upcoming games; past days&apos; reads are under 1st half and Matchup composite.</EmptyState>
+          ) : (
+            <>
+              <AllSportListHeader threeWay={false} vs />
+              <div className="space-y-2">
+                {events.map((e) => (
+                  <AllSportEventRow key={e.id} event={e} sport="basketball" threeWay={false} vs />
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {view === "1h" && (
+        <section className="mt-5">
+          <p className="mb-3 text-[11px] text-muted-foreground">
+            First-half spread and total from ARCHR&apos;s matchup composite (each team&apos;s first-half margin and first-half scoring, season and home/away
+            blended). No book in our free feed posts first-half prices, so these are ARCHR&apos;s own lines; no first-half moneyline yet.
+          </p>
+          {halfRows.length + halfExtra.length === 0 ? (
+            <EmptyState title="No first-half lines for this day">They post each morning when the daily job reads the slate.</EmptyState>
+          ) : (
+            <>
+              <AllSportListHeader threeWay={false} vs />
+              <div className="space-y-2">
+                {halfRows.map(({ event: e, game }) => (
+                  <CbbHalfRow key={e.id} href={eventHref(e.id)} startsAt={e.startsAt.toISOString()} away={e.away} home={e.home} awayLogo={e.awayLogo} homeLogo={e.homeLogo} lines={game ? cbbProjection(game.reads).h1 : null} />
+                ))}
+                {halfExtra.map((g) => (
+                  <CbbHalfRow key={g.eventId} href={eventHref(g.eventId)} startsAt={g.startsAt} away={g.away} home={g.home} lines={cbbProjection(g.reads).h1} />
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {view === "model" && (<>
+      <p className="mt-4 text-xs text-muted-foreground">
+        Each category compares the two teams&apos; <strong>composites</strong> — the mean of a team&apos;s season average and its home (or away) average
+        from TeamRankings — away minus home, so a positive number favors the away team. Only leans past their category&apos;s threshold are called.
+        Experimental: every lean is recorded before tip and graded against the closing line and the final.
+      </p>
 
       <section className="mt-5 rounded-xl border border-border bg-card p-3">
         <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">What each category has done (graded against the closing line)</h2>
@@ -162,7 +207,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
           {board.games.length} games · {surfacedCount} called leans
           {board.snapshot ? ` · TeamRankings as of ${board.snapshot.asOf}` : ""}
         </p>
-        <a href={`/cbb?date=${date}${showAll ? "" : "&all=1"}`} className="text-xs font-semibold text-muted-foreground hover:text-foreground">
+        <a href={`/cbb?date=${date}&view=model${showAll ? "" : "&all=1"}`} className="text-xs font-semibold text-muted-foreground hover:text-foreground">
           {showAll ? "Called leans only" : "Show every category"}
         </a>
       </div>
@@ -183,7 +228,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
                 <p className="text-base font-bold text-foreground">
                   {g.away} <span className="text-muted-foreground">@</span> {g.home}
                 </p>
-                <ProjectedLines reads={g.reads} away={g.away} home={g.home} lines={g.lines} />
+                <div className="mt-2"><CbbProjectedLines projection={cbbProjection(g.reads)} away={g.away} home={g.home} market={g.lines} /></div>
                 {reads.length === 0 ? (
                   <p className="mt-1 text-xs text-muted-foreground">No category clears its threshold.</p>
                 ) : (
@@ -236,6 +281,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
         and are revisited only with graded results. The line
         shown is the one the free DraftKings feed carried when the reads were frozen. Research only; not a recommendation.
       </p>
+      </>)}
     </PageShell>
   );
 }

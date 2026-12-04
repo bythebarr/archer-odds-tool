@@ -33,7 +33,7 @@ function startLabel(d: Date, status: string): string {
   return fmt.format(d);
 }
 
-function Team({ name, logo, href, score }: { name: string; logo: string; href: string; score: number | null }) {
+export function Team({ name, logo, href, score }: { name: string; logo: string; href: string; score: number | null }) {
   return (
     <Link href={href} className="flex min-w-0 items-center gap-2 pr-1">
       <Logo sources={[logo]} alt={name} fallbackText={initials(name)} size={26} />
@@ -43,14 +43,14 @@ function Team({ name, logo, href, score }: { name: string; logo: string; href: s
   );
 }
 
-const signedLine = (x: number) => (x === 0 ? "PK" : x > 0 ? `+${x}` : `−${Math.abs(x)}`);
+export const signedLine = (x: number) => (x === 0 ? "PK" : x > 0 ? `+${x}` : `−${Math.abs(x)}`);
 const american = (x: number) => (x > 0 ? `+${x}` : `${x}`);
 
 /**
  * A price cell before any book posts: ARCHR's own number from the model,
  * dashed and labeled so it never reads as a bettable price. Taps open the breakdown.
  */
-function ArchrCell({ href, top, value }: { href: string; top?: string; value: string | null }) {
+export function ArchrCell({ href, top, value }: { href: string; top?: string; value: string | null }) {
   if (value === null) {
     return <div className="flex h-12 items-center justify-center rounded-lg bg-muted/50 text-xs text-muted-foreground/60">—</div>;
   }
@@ -67,7 +67,7 @@ export const TWO_WAY_GRID = "grid grid-cols-[minmax(0,1fr)_4.25rem_4.25rem_4.25r
 const VS_TWO_WAY_GRID = "grid grid-cols-[minmax(0,1fr)_4.75rem_4.75rem_4.75rem] gap-1.5 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem]";
 const VS_NO_SPREAD_GRID = "grid grid-cols-[minmax(0,1fr)_4.75rem_4.75rem] gap-1.5 sm:grid-cols-[minmax(0,1fr)_6rem_6rem]";
 const VS_THREE_WAY_GRID = "grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_4.5rem] gap-1.5 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem]";
-const gridOf = (threeWay: boolean, noSpread: boolean, vs: boolean) =>
+export const gridOf = (threeWay: boolean, noSpread: boolean, vs: boolean) =>
   threeWay ? (vs ? VS_THREE_WAY_GRID : THREE_WAY_GRID) : noSpread ? (vs ? VS_NO_SPREAD_GRID : NO_SPREAD_GRID) : vs ? VS_TWO_WAY_GRID : TWO_WAY_GRID;
 
 /** ARCHR's price for a side: its priced (blended) fair where the books post both sides, else the model's own. */
