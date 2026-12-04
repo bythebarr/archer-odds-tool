@@ -13,6 +13,7 @@ import { SportCarousel } from "@/components/book/SportCarousel";
 import { AllSportEventRow, AllSportListHeader } from "@/components/allSports/AllSportEventRow";
 import { getSportBoard, type BoardEvent } from "@/lib/queries/allSports";
 import { cbbProjection, findCbbGame } from "@/lib/cbb/projections";
+import { getCbbFourFactorsRecords } from "@/lib/cbb/fourFactorsBoard";
 
 /**
  * College basketball: the TeamRankings matchup composite (docs/cbb-composite.md).
@@ -85,6 +86,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
   const showAll = params.all === "1";
   const view: View = params.view === "1h" || params.view === "model" ? params.view : "game";
   const board = await getCbbBoard(date);
+  const ffRecords = view === "model" ? await getCbbFourFactorsRecords().catch(() => []) : [];
   const surfacedCount = board.games.reduce((a, g) => a + g.reads.filter((r) => r.surfaced).length, 0);
   const rec = (key: string, surfaced: boolean) => board.records.find((r) => r.key === key && r.surfaced === surfaced);
   const events: BoardEvent[] =
@@ -198,6 +200,47 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
           first-half margin is graded on the half score against a proxy line, half the closing spread (the free feed carries no first-half
           prices); the first-half total is shown but not graded. Records start with the first frozen slate; a small sample says little.
         </p>
+      </section>
+
+      <section className="mt-5 rounded-xl border border-border bg-card p-3">
+        <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Four Factors model (T-Rank efficiency + Oliver&apos;s four factors)</h2>
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Possession-based projection from Barttorvik&apos;s adjusted efficiency and tempo; confidence from how many of the eight four-factor battles the
+          lean side wins. Each game&apos;s read is in its breakdown. Graded against the closing line; the record starts with the first frozen slate.
+        </p>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[420px] text-left text-xs">
+            <thead className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="py-1 pr-2">Read</th>
+                <th className="px-2 text-right">Called</th>
+                <th className="px-2 text-right">Hit (95% range)</th>
+                <th className="px-2 text-right">ROI</th>
+                <th className="px-2 text-right">Every read</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {[
+                ["4f:spread:high", "Spread · high confidence"],
+                ["4f:spread:medium", "Spread · medium confidence"],
+                ["4f:spread:low", "Spread · low confidence"],
+                ["4f:total", "Total"],
+              ].map(([key, label]) => {
+                const s = ffRecords.find((r) => r.key === key && r.surfaced);
+                const a = ffRecords.find((r) => r.key === key && !r.surfaced);
+                return (
+                  <tr key={key}>
+                    <td className="py-1.5 pr-2 font-semibold text-foreground">{label}</td>
+                    <td className="px-2 text-right font-mono">{s?.graded ?? 0}</td>
+                    <td className="px-2 text-right font-mono">{s?.graded && s.ci ? `${pct(s.hitRate)} (${pct(s.ci[0])}–${pct(s.ci[1])})` : "—"}</td>
+                    <td className="px-2 text-right font-mono">{s?.roi == null ? "—" : `${signed(s.roi * 100)}%`}</td>
+                    <td className="px-2 text-right font-mono">{a?.graded ? `${pct(a.hitRate)} of ${a.graded}` : "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <CbbBackfill />

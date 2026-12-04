@@ -7,7 +7,9 @@
  *   2. freeze every category's read for today's games that haven't started,
  *             with the line each saw, as an append-only PredictionRun
  *             (modelKey cbb:composite) — once per game
- *   3. grade  frozen leans whose games are final, against the closing line
+ *   2b. the four-factors model (fourFactorsDaily.ts): today's T-Rank pull and
+ *             its frozen read per game, as its own run (modelKey cbb:fourfactors)
+ *   3. grade  frozen leans of both models whose games are final, against the closing line
  *             and the final (first half from the scoreboard's half scores)
  *
  * Every step is safe to re-run. Free: TeamRankings' public pages, ESPN's
@@ -19,9 +21,13 @@ import { createPredictionRunBulk, type PredictionInput } from "@/lib/predictions
 import { ALL_STATS, CATEGORIES } from "./categories";
 import { indexStats, matchupReads, statSpread, type GameLines } from "./composite";
 import { fetchCbbDay, type CbbGame } from "./espnSlate";
-import { gradeLean, type Closing } from "./grade";
+import { gradeLean } from "./grade";
 import { pullStats, type TrRow } from "./teamRankings";
 import { trResolver } from "./teams";
+import { linesFromRows } from "./lines";
+import { CBB_4F_MODEL_KEY, freezeFourFactors, pullTorvik } from "./fourFactorsDaily";
+
+export { linesFromRows };
 
 export const CBB_MODEL_KEY = "cbb:composite";
 export const CBB_VERSION = "cbb-composite-v1";
@@ -71,31 +77,6 @@ export async function pullSnapshot(asOf: string, opts: { force?: boolean } = {})
     stored += res.count;
   }
   return { stored, skipped: false, failures };
-}
-
-/** The lines the free ESPN odds poll stored on an event, read as one book's away spread and total (DraftKings first). */
-export function linesFromRows(rows: { bookKey: string; market: string; period: string; side: string; point: number; priceAmerican: number }[]): GameLines & Closing {
-  const game = rows.filter((r) => r.period === "game");
-  const books = [...new Set(game.map((r) => r.bookKey))].sort((a, b) => (a === "draftkings" ? -1 : b === "draftkings" ? 1 : a.localeCompare(b)));
-  const pick = (market: string, side: string) => {
-    for (const b of books) {
-      const r = game.find((x) => x.bookKey === b && x.market === market && x.side === side);
-      if (r) return r;
-    }
-    return null;
-  };
-  const away = pick("spread", "away");
-  const home = pick("spread", "home");
-  const over = pick("total", "over");
-  const under = pick("total", "under");
-  return {
-    awaySpread: away?.point ?? (home ? -home.point : null),
-    awaySpreadPrice: away?.priceAmerican ?? null,
-    homeSpreadPrice: home?.priceAmerican ?? null,
-    total: over?.point ?? under?.point ?? null,
-    overPrice: over?.priceAmerican ?? null,
-    underPrice: under?.priceAmerican ?? null,
-  };
 }
 
 /** Pure: the frozen reads for one game. */
@@ -186,7 +167,7 @@ export async function freezeSlate(asOf: string, now = new Date()): Promise<{ gam
 /** Step 3: grade frozen leans whose games are final. */
 export async function gradeFinals(now = new Date()): Promise<{ considered: number; graded: number; waiting: number }> {
   const pending = await prisma.modelPrediction.findMany({
-    where: { settlement: null, run: { modelKey: CBB_MODEL_KEY }, scheduledStartUtc: { lt: new Date(now.getTime() - 3 * 3_600_000) } },
+    where: { settlement: null, run: { modelKey: { in: [CBB_MODEL_KEY, CBB_4F_MODEL_KEY] } }, scheduledStartUtc: { lt: new Date(now.getTime() - 3 * 3_600_000) } },
     select: { id: true, eventRef: true, scheduledStartUtc: true, featureSnapshot: true },
     take: 5000,
   });
@@ -222,8 +203,18 @@ export async function gradeFinals(now = new Date()): Promise<{ considered: numbe
 /** All three steps, for the scheduled run. */
 export async function runCbbDaily(now = new Date(), opts: { force?: boolean } = {}) {
   const asOf = todayEt();
-  const pull = await pullSnapshot(asOf, opts);
-  const freeze = await freezeSlate(asOf, now);
+  // Each model's steps fail on their own: a TeamRankings outage doesn't stop the four-factors read, nor the reverse.
+  const settle = async <T>(f: () => Promise<T>): Promise<T | { error: string }> => {
+    try {
+      return await f();
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+  const pull = await settle(() => pullSnapshot(asOf, opts));
+  const freeze = await settle(() => freezeSlate(asOf, now));
+  const torvik = await settle(() => pullTorvik(asOf, opts));
+  const fourFactors = await settle(() => freezeFourFactors(asOf, now));
   const grade = await gradeFinals(now);
-  return { asOf, pull, freeze, grade };
+  return { asOf, pull, freeze, torvik, fourFactors, grade };
 }

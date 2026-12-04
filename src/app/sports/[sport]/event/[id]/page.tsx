@@ -10,6 +10,8 @@ import { soccerPropsLink } from "@/lib/queries/soccerProps";
 import { getCbbEventReads } from "@/lib/cbb/board";
 import { cbbProjection } from "@/lib/cbb/projections";
 import { CbbProjectedLines } from "@/components/cbb/CbbProjectedLines";
+import { FourFactorsPanel } from "@/components/cbb/FourFactorsPanel";
+import { getCbbFourFactors } from "@/lib/cbb/fourFactorsBoard";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +47,13 @@ export default async function AllSportEventPage({ params }: { params: Params }) 
   if (!view || view.sport.key !== sport) notFound();
   const propsHref = sport === "soccer" ? await soccerPropsLink(view.id) : sport === "tennis" && view.status === "scheduled" ? `/sports/tennis/props?match=${view.id}` : null;
   // College basketball: ARCHR's full-game and first-half lines from the matchup composite.
-  const cbb = view.league.id === "basketball/ncaab" ? await getCbbEventReads(view.id, view.away, view.home, view.startsAt.toISOString()).catch(() => null) : null;
+  const ncaab = view.league.id === "basketball/ncaab";
+  const [cbb, fourFactors] = ncaab
+    ? await Promise.all([
+        getCbbEventReads(view.id, view.away, view.home, view.startsAt.toISOString()).catch(() => null),
+        getCbbFourFactors(view.id, view.away, view.home, false).catch(() => null),
+      ])
+    : [null, null];
   const teams = {
     home: { name: view.home, abbreviation: initials(view.home), logoUrl: view.homeLogo },
     away: { name: view.away, abbreviation: initials(view.away), logoUrl: view.awayLogo },
@@ -62,6 +70,12 @@ export default async function AllSportEventPage({ params }: { params: Params }) 
           <span>{sport === "tennis" ? "Player props · games, total games, aces, double faults" : "Player props · goalscorers, shots, saves, cards"}</span>
           <span aria-hidden>›</span>
         </Link>
+      )}
+      {fourFactors && (
+        <section className="mt-6">
+          <SectionTitle>Four Factors matchup</SectionTitle>
+          <FourFactorsPanel read={fourFactors.read} frozen={fourFactors.frozen} asOf={fourFactors.asOf} />
+        </section>
       )}
       {cbb && (
         <section className="mt-6">

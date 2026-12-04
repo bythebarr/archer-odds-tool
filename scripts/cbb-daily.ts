@@ -1,8 +1,8 @@
 import "dotenv/config";
 
 /**
- * The CBB matchup composite's daily job (src/lib/cbb/daily.ts): pull today's
- * TeamRankings snapshot, freeze today's reads before tip, grade finished games.
+ * The CBB daily job (src/lib/cbb/daily.ts): pull today's TeamRankings and
+ * T-Rank snapshots, freeze both models' reads before tip, grade finished games.
  * Run once a day by .github/workflows/cbb-daily.yml.
  *
  *   npm run cbb:daily           the scheduled run (writes CbbTeamStat, a PredictionRun, settlements)
@@ -70,8 +70,21 @@ async function main() {
   try {
     const out = await runCbbDaily(new Date(), { force: args.has("--force") });
     console.log(`@@CBB@@${JSON.stringify(out)}`);
-    const failed = out.pull.failures.length > 0;
-    await recordPollLog("cbb-daily", `${failed ? "error" : "ok"}: ${JSON.stringify({ asOf: out.asOf, stored: out.pull.stored, failures: out.pull.failures.map((f) => f.stat), frozen: out.freeze.frozen, surfaced: out.freeze.surfaced, graded: out.grade.graded })}`);
+    const err = (x: object) => ("error" in x ? String(x.error) : null);
+    const pullFailures = "failures" in out.pull ? out.pull.failures.map((f) => f.stat) : [];
+    const errors = [err(out.pull), err(out.freeze), err(out.torvik), err(out.fourFactors)].filter(Boolean);
+    const failed = pullFailures.length > 0 || errors.length > 0;
+    await recordPollLog(
+      "cbb-daily",
+      `${failed ? "error" : "ok"}: ${JSON.stringify({
+        asOf: out.asOf,
+        failures: pullFailures,
+        errors,
+        frozen: "frozen" in out.freeze ? out.freeze.frozen : null,
+        fourFactorsFrozen: "frozen" in out.fourFactors ? out.fourFactors.frozen : null,
+        graded: out.grade.graded,
+      })}`
+    );
     if (failed) process.exitCode = 1;
   } catch (error) {
     await recordPollLog("cbb-daily", `error: ${error instanceof Error ? error.message.slice(0, 200) : String(error)}`).catch(() => undefined);
