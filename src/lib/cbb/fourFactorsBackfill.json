@@ -1,0 +1,262 @@
+{
+ "generatedAt": "2026-12-04T22:28:09.792Z",
+ "from": "2026-11-03",
+ "to": "2026-12-03",
+ "minGames": 3,
+ "coverage": {
+  "days": 31,
+  "finals": 1809,
+  "d1Games": 1320,
+  "rated": 822,
+  "withLine": 822,
+  "thin": 498
+ },
+ "accuracy": {
+  "games": 822,
+  "marginMae": {
+   "model": 10.39,
+   "close": 9.63
+  },
+  "marginRmse": {
+   "model": 13.17,
+   "close": 12
+  },
+  "totalMae": {
+   "games": 822,
+   "model": 13.58,
+   "close": 12.96
+  },
+  "byMonth": [
+   {
+    "month": "2026-11",
+    "games": 683,
+    "model": 10.49,
+    "close": 9.73
+   },
+   {
+    "month": "2026-12",
+    "games": 139,
+    "model": 9.87,
+    "close": 9.15
+   }
+  ]
+ },
+ "records": [
+  {
+   "key": "4f:spread",
+   "surfaced": false,
+   "graded": 822,
+   "hits": 428,
+   "pushes": 0,
+   "hitRate": 0.5206812652068127,
+   "ci": [
+    0.4865122787314724,
+    0.5546578439651804
+   ],
+   "roi": -0.006567256401631155,
+   "straightUp": {
+    "n": 822,
+    "wins": 291
+   }
+  },
+  {
+   "key": "4f:spread:low",
+   "surfaced": false,
+   "graded": 497,
+   "hits": 267,
+   "pushes": 0,
+   "hitRate": 0.5372233400402414,
+   "ci": [
+    0.49326831648157776,
+    0.5806073360201313
+   ],
+   "roi": 0.0243255532473182,
+   "straightUp": {
+    "n": 497,
+    "wins": 101
+   }
+  },
+  {
+   "key": "4f:total",
+   "surfaced": false,
+   "graded": 822,
+   "hits": 413,
+   "pushes": 0,
+   "hitRate": 0.5024330900243309,
+   "ci": [
+    0.4683203428077507,
+    0.5365232010389143
+   ],
+   "roi": -0.040868029160569225,
+   "straightUp": null
+  },
+  {
+   "key": "4f:total",
+   "surfaced": true,
+   "graded": 198,
+   "hits": 104,
+   "pushes": 0,
+   "hitRate": 0.5252525252525253,
+   "ci": [
+    0.45587864504600784,
+    0.5936651556373004
+   ],
+   "roi": 0.0027829077470715264,
+   "straightUp": null
+  },
+  {
+   "key": "4f:spread:medium",
+   "surfaced": false,
+   "graded": 235,
+   "hits": 113,
+   "pushes": 0,
+   "hitRate": 0.4808510638297872,
+   "ci": [
+    0.4177928863496817,
+    0.5445252357864956
+   ],
+   "roi": -0.0824081310674571,
+   "straightUp": {
+    "n": 235,
+    "wins": 122
+   }
+  },
+  {
+   "key": "4f:spread",
+   "surfaced": true,
+   "graded": 115,
+   "hits": 61,
+   "pushes": 0,
+   "hitRate": 0.5304347826086957,
+   "ci": [
+    0.43971596277968295,
+    0.6191859705500603
+   ],
+   "roi": 0.008578243698099808,
+   "straightUp": {
+    "n": 115,
+    "wins": 65
+   }
+  },
+  {
+   "key": "4f:spread:medium",
+   "surfaced": true,
+   "graded": 84,
+   "hits": 46,
+   "pushes": 0,
+   "hitRate": 0.5476190476190477,
+   "ci": [
+    0.4414284668698881,
+    0.6496445554794317
+   ],
+   "roi": 0.03872133835262205,
+   "straightUp": {
+    "n": 84,
+    "wins": 44
+   }
+  },
+  {
+   "key": "4f:spread:high",
+   "surfaced": false,
+   "graded": 90,
+   "hits": 48,
+   "pushes": 0,
+   "hitRate": 0.5333333333333333,
+   "ci": [
+    0.4310200470971506,
+    0.6329174816747373
+   ],
+   "roi": 0.020864734164382955,
+   "straightUp": {
+    "n": 90,
+    "wins": 68
+   }
+  },
+  {
+   "key": "4f:spread:high",
+   "surfaced": true,
+   "graded": 31,
+   "hits": 15,
+   "pushes": 0,
+   "hitRate": 0.4838709677419355,
+   "ci": [
+    0.3196998603127883,
+    0.6515988171302682
+   ],
+   "roi": -0.07309981923673468,
+   "straightUp": {
+    "n": 31,
+    "wins": 21
+   }
+  }
+ ],
+ "bands": {
+  "spread": [
+   {
+    "lo": 0,
+    "hi": 2,
+    "n": 248,
+    "hits": 132
+   },
+   {
+    "lo": 2,
+    "hi": 4,
+    "n": 226,
+    "hits": 114
+   },
+   {
+    "lo": 4,
+    "hi": 6,
+    "n": 136,
+    "hits": 75
+   },
+   {
+    "lo": 6,
+    "hi": 8,
+    "n": 87,
+    "hits": 42
+   },
+   {
+    "lo": 8,
+    "hi": 99,
+    "n": 125,
+    "hits": 65
+   }
+  ],
+  "total": [
+   {
+    "lo": 0,
+    "hi": 3,
+    "n": 366,
+    "hits": 175
+   },
+   {
+    "lo": 3,
+    "hi": 6,
+    "n": 258,
+    "hits": 134
+   },
+   {
+    "lo": 6,
+    "hi": 9,
+    "n": 125,
+    "hits": 62
+   },
+   {
+    "lo": 9,
+    "hi": 99,
+    "n": 73,
+    "hits": 42
+   }
+  ]
+ },
+ "favoriteLosesFactors": {
+  "n": 137,
+  "covers": 59,
+  "pushes": 0,
+  "wins": 73,
+  "ctrlN": 685,
+  "ctrlCovers": 316,
+  "ctrlPushes": 0
+ }
+}

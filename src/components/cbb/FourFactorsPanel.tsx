@@ -102,7 +102,7 @@ export function FourFactorsPanel({ read, frozen, asOf }: { read: FourFactorsRead
         <thead className="text-[10px] uppercase tracking-wide text-muted-foreground">
           <tr>
             <th className="py-1 pr-2" />
-            <th className="px-2 text-right">T-Rank</th>
+            <th className="px-2 text-right">Rank</th>
             <th className="px-2 text-right">Adj. off</th>
             <th className="px-2 text-right">Adj. def</th>
             <th className="px-2 text-right">Tempo</th>
@@ -166,7 +166,7 @@ export function FourFactorsPanel({ read, frozen, asOf }: { read: FourFactorsRead
         </ul>
       )}
       <p className="mt-2 text-[10px] text-muted-foreground">
-        Barttorvik T-Rank as of {asOf || "today"}. {frozen ? "Recorded before tip and graded against the closing line." : "Computed from the latest numbers; the graded read is the one recorded before tip."} A
+        Ratings from Division I box scores through {asOf || "yesterday"}, adjusted for opponents and home court. {frozen ? "Recorded before tip and graded against the closing line." : "Computed from the latest numbers; the graded read is the one recorded before tip."} A
         side lean is called at {SPREAD_CALL}+ pts off the spread unless the factors don&apos;t back it; a total at {TOTAL_CALL}+. Experimental and
         ungraded so far.
       </p>

@@ -7,13 +7,14 @@
  *   2. freeze every category's read for today's games that haven't started,
  *             with the line each saw, as an append-only PredictionRun
  *             (modelKey cbb:composite) — once per game
- *   2b. the four-factors model (fourFactorsDaily.ts): today's T-Rank pull and
- *             its frozen read per game, as its own run (modelKey cbb:fourfactors)
+ *   2b. the four-factors model (fourFactorsDaily.ts): the ESPN box scores of
+ *             games since the last run, the ratings built from them, and its
+ *             frozen read per game, as its own run (modelKey cbb:fourfactors)
  *   3. grade  frozen leans of both models whose games are final, against the closing line
  *             and the final (first half from the scoreboard's half scores)
  *
  * Every step is safe to re-run. Free: TeamRankings' public pages, ESPN's
- * scoreboard, and the lines the free ESPN odds poll already stores.
+ * scoreboard and game summaries, and the lines the free ESPN odds poll already stores.
  */
 import { prisma } from "@/lib/prisma";
 import { todayEt, etDateOf } from "@/lib/dateEt";
@@ -25,7 +26,7 @@ import { gradeLean } from "./grade";
 import { pullStats, type TrRow } from "./teamRankings";
 import { trResolver } from "./teams";
 import { linesFromRows } from "./lines";
-import { CBB_4F_MODEL_KEY, freezeFourFactors, pullTorvik } from "./fourFactorsDaily";
+import { CBB_4F_MODEL_KEY, freezeFourFactors, pullBoxScores } from "./fourFactorsDaily";
 
 export { linesFromRows };
 
@@ -213,8 +214,8 @@ export async function runCbbDaily(now = new Date(), opts: { force?: boolean } = 
   };
   const pull = await settle(() => pullSnapshot(asOf, opts));
   const freeze = await settle(() => freezeSlate(asOf, now));
-  const torvik = await settle(() => pullTorvik(asOf, opts));
+  const boxes = await settle(() => pullBoxScores(asOf));
   const fourFactors = await settle(() => freezeFourFactors(asOf, now));
   const grade = await gradeFinals(now);
-  return { asOf, pull, freeze, torvik, fourFactors, grade };
+  return { asOf, pull, freeze, boxes, fourFactors, grade };
 }

@@ -1,10 +1,13 @@
 /**
  * The four-factors model's share of the daily CBB job (docs/cbb-four-factors.md):
  *
- *   1. pull    today's two T-Rank files into CbbTeamStat (stat "torvik:<field>",
- *              teamSlug = the T-Rank name), once per ET day
+ *   1. boxes   every final Division I game's ESPN box score into CbbGameBox,
+ *              once per game: the whole season on the first run, then the
+ *              days since the last stored game (the last three days are
+ *              rechecked for late finals)
  *   2. freeze  every game today that hasn't started: the full read (projection,
- *              eight battles, lean, confidence) with the line it saw, as an
+ *              eight battles, lean, confidence) from ratings built on the box
+ *              scores before today (ratings.ts), with the line it saw, as an
  *              append-only PredictionRun (modelKey cbb:fourfactors) — a spread
  *              read and a total read per game, once each
  *
@@ -13,15 +16,26 @@
 import { prisma } from "@/lib/prisma";
 import { createPredictionRunBulk, type PredictionInput } from "@/lib/predictions";
 import { fetchCbbDay } from "./espnSlate";
+import { fetchBoxScore, fetchD1Teams, type BoxSide, type CbbBox } from "./boxScores";
 import { FOUR_FACTORS_VERSION, fourFactorsRead, leagueOf, type FourFactorsRead } from "./fourFactors";
-import { fetchTorvik, torvikResolver, torvikSeason, type TorvikTeam } from "./torvik";
+import { computeRatings, MIN_GAMES, type TeamRating } from "./ratings";
 import { linesFromRows } from "./lines";
 
 export const CBB_4F_MODEL_KEY = "cbb:fourfactors";
 
-const FIELDS = ["rank", "adjOe", "adjDe", "adjT", "barthag", "efg", "efgD", "tov", "tovD", "orb", "drb", "ftr", "ftrD"] as const;
-type Field = (typeof FIELDS)[number];
-const statOf = (f: Field) => `torvik:${f}`;
+/** The year a season ends: 2026-27 is 2027. */
+export const cbbSeason = (etDate: string) => {
+  const [y, m] = etDate.split("-").map(Number) as [number, number];
+  return m >= 7 ? y + 1 : y;
+};
+/** Division I seasons open in early November. */
+export const seasonStart = (season: number) => `${season - 1}-11-01`;
+
+export const addDays = (day: string, n: number) => {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 
 /** What each frozen four-factors prediction carries (ModelPrediction.featureSnapshot). */
 export interface Cbb4fFrozen {
@@ -35,29 +49,74 @@ export interface Cbb4fFrozen {
   read: FourFactorsRead;
 }
 
-/** Step 1: today's T-Rank pull, once. */
-export async function pullTorvik(asOf: string, opts: { force?: boolean; fetcher?: typeof fetch } = {}): Promise<{ stored: number; skipped: boolean; teams: number }> {
-  const have = await prisma.cbbTeamStat.count({ where: { asOf, stat: statOf("adjOe") } });
-  if (have && !opts.force) return { stored: 0, skipped: true, teams: have };
-  const teams = await fetchTorvik(torvikSeason(asOf), { fetcher: opts.fetcher });
-  if (teams.length < 300) throw new Error(`T-Rank returned ${teams.length} teams; expected all of Division I`);
-  const data = teams.flatMap((t) => FIELDS.map((f) => ({ asOf, stat: statOf(f), teamSlug: t.team, teamName: t.team, season: t[f] })));
-  const res = await prisma.cbbTeamStat.createMany({ data, skipDuplicates: true });
-  return { stored: res.count, skipped: false, teams: teams.length };
+/** Run `fn` over `items`, `limit` at a time. */
+async function pool<T>(items: T[], limit: number, fn: (x: T) => Promise<void>): Promise<void> {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (i < items.length) await fn(items[i++]!);
+  }));
 }
 
-/** A day's stored T-Rank table, or the latest before it when that day has none. */
-export async function loadTorvik(asOf: string): Promise<{ asOf: string; teams: TorvikTeam[] } | null> {
-  const latest = await prisma.cbbTeamStat.findFirst({ where: { stat: statOf("adjOe"), asOf: { lte: asOf } }, orderBy: { asOf: "desc" }, select: { asOf: true } });
-  if (!latest) return null;
-  const rows = await prisma.cbbTeamStat.findMany({ where: { asOf: latest.asOf, stat: { startsWith: "torvik:" } }, select: { stat: true, teamSlug: true, season: true } });
-  const byTeam = new Map<string, Partial<TorvikTeam>>();
-  for (const r of rows) {
-    const t = byTeam.get(r.teamSlug) ?? byTeam.set(r.teamSlug, { team: r.teamSlug }).get(r.teamSlug)!;
-    (t as Record<string, unknown>)[r.stat.slice("torvik:".length)] = r.season;
+/** Step 1: store the box score of every final game not yet stored, from the season's start (or the last stored day − 3) through yesterday. */
+export async function pullBoxScores(
+  asOf: string,
+  opts: { maxGames?: number; concurrency?: number; fetcher?: typeof fetch } = {}
+): Promise<{ days: number; found: number; stored: number; failures: string[] }> {
+  const season = cbbSeason(asOf);
+  const last = await prisma.cbbGameBox.findFirst({ where: { season }, orderBy: { day: "desc" }, select: { day: true } });
+  let day = last ? addDays(last.day, -3) : seasonStart(season);
+  if (day < seasonStart(season)) day = seasonStart(season);
+  const d1 = await fetchD1Teams(opts.fetcher);
+  const failures: string[] = [];
+  const finals: string[] = [];
+  let days = 0;
+  for (; day < asOf; day = addDays(day, 1), days++) {
+    try {
+      for (const g of await fetchCbbDay(day)) if (g.completed) finals.push(g.eventId);
+    } catch (e) {
+      failures.push(`${day}: ${(e as Error).message}`);
+    }
   }
-  const teams = [...byTeam.values()].filter((t): t is TorvikTeam => FIELDS.every((f) => typeof t[f] === "number"));
-  return { asOf: latest.asOf, teams };
+  const have = new Set((await prisma.cbbGameBox.findMany({ where: { eventId: { in: finals } }, select: { eventId: true } })).map((b) => b.eventId));
+  const todo = [...new Set(finals)].filter((id) => !have.has(id)).slice(0, opts.maxGames ?? 4000);
+  const boxes: CbbBox[] = [];
+  await pool(todo, opts.concurrency ?? 4, async (eventId) => {
+    try {
+      const { box } = await fetchBoxScore(eventId.replace(/^espn:/, ""), opts.fetcher);
+      if (box) boxes.push(box);
+      else failures.push(`${eventId}: no complete box score`);
+    } catch (e) {
+      failures.push(`${eventId}: ${(e as Error).message}`);
+    }
+  });
+  const res = await prisma.cbbGameBox.createMany({
+    data: boxes.map((b) => ({
+      eventId: b.eventId,
+      day: b.day,
+      season: cbbSeason(b.day),
+      neutral: b.neutral,
+      periods: b.periods,
+      homeId: b.home.id,
+      awayId: b.away.id,
+      homeD1: d1.has(b.home.id),
+      awayD1: d1.has(b.away.id),
+      home: JSON.parse(JSON.stringify(b.home)),
+      away: JSON.parse(JSON.stringify(b.away)),
+    })),
+    skipDuplicates: true,
+  });
+  return { days, found: todo.length, stored: res.count, failures: failures.slice(0, 20) };
+}
+
+/** Ratings from the season's stored Division I box scores before `asOf` (no lookahead). */
+export async function loadRatings(asOf: string): Promise<{ through: string; games: number; teams: TeamRating[] } | null> {
+  const rows = await prisma.cbbGameBox.findMany({
+    where: { season: cbbSeason(asOf), day: { lt: asOf }, homeD1: true, awayD1: true },
+    select: { eventId: true, day: true, neutral: true, periods: true, home: true, away: true },
+  });
+  if (!rows.length) return null;
+  const boxes: CbbBox[] = rows.map((r) => ({ eventId: r.eventId, day: r.day, neutral: r.neutral, periods: r.periods, home: r.home as unknown as BoxSide, away: r.away as unknown as BoxSide }));
+  return { through: rows.reduce((a, r) => (r.day > a ? r.day : a), ""), games: rows.length, teams: computeRatings(boxes) };
 }
 
 /** Pure: the frozen predictions for one read. */
@@ -70,10 +129,9 @@ export function fourFactorsPredictions(eventRef: string, startsAt: string, read:
 
 /** Step 2: freeze today's not-yet-started games, once each. */
 export async function freezeFourFactors(asOf: string, now = new Date()): Promise<{ games: number; frozen: number; surfaced: number; skipped: string[] }> {
-  const table = await loadTorvik(asOf);
-  if (!table || table.asOf !== asOf) return { games: 0, frozen: 0, surfaced: 0, skipped: ["no T-Rank pull for today"] };
-  const byName = new Map(table.teams.map((t) => [t.team, t]));
-  const resolve = torvikResolver(byName.keys());
+  const table = await loadRatings(asOf);
+  if (!table) return { games: 0, frozen: 0, surfaced: 0, skipped: ["no box scores stored for this season yet"] };
+  const byId = new Map(table.teams.map((t) => [t.id, t]));
   const lg = leagueOf(table.teams);
   const games = (await fetchCbbDay(asOf)).filter((g) => g.state === "pre" && new Date(g.startsAt) > now);
   const done = new Set(
@@ -85,14 +143,16 @@ export async function freezeFourFactors(asOf: string, now = new Date()): Promise
   let surfaced = 0;
   for (const g of games) {
     if (done.has(g.eventId)) continue;
-    const a = resolve(g.awayLocation);
-    const h = resolve(g.homeLocation);
-    if (!a || !h) {
-      skipped.push(`${g.away} @ ${g.home}: no T-Rank team for ${!a ? g.away : g.home}`);
+    const a = byId.get(g.awayId);
+    const h = byId.get(g.homeId);
+    const thin = [a, h].find((t) => t && t.games < MIN_GAMES);
+    if (!a || !h || thin) {
+      const who = !a ? g.away : !h ? g.home : thin!.team;
+      skipped.push(`${g.away} @ ${g.home}: ${!a || !h ? `no Division I games rated for ${who}` : `${who} has ${thin!.games} rated games (needs ${MIN_GAMES})`}`);
       continue;
     }
     const lines = linesFromRows(lineRows.filter((l) => l.eventId === g.eventId));
-    const read = fourFactorsRead(g, byName.get(a)!, byName.get(h)!, lg, { awaySpread: lines.awaySpread, total: lines.total });
+    const read = fourFactorsRead(g, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total });
     for (const { feature, marketKey } of fourFactorsPredictions(g.eventId, g.startsAt, read)) {
       if (feature.surfaced) surfaced++;
       preds.push({
@@ -116,7 +176,7 @@ export async function freezeFourFactors(asOf: string, now = new Date()): Promise
       generatedAt: now,
       dataAsOfUtc: now,
       featureSchemaVersion: FOUR_FACTORS_VERSION,
-      runMetadata: { asOf, torvikAsOf: table.asOf, games: new Set(preds.map((p) => p.eventRef)).size },
+      runMetadata: { asOf, ratingsThrough: table.through, ratedGames: table.games, games: new Set(preds.map((p) => p.eventRef)).size },
       predictions: preds,
     });
   return { games: games.length, frozen: new Set(preds.map((p) => p.eventRef)).size, surfaced, skipped };

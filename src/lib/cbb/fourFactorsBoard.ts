@@ -1,15 +1,16 @@
 /**
  * The four-factors read for a game's breakdown page. The read the daily job
  * froze before tip when there is one; otherwise (a game on a later day, or one
- * the job didn't freeze) computed from the latest stored T-Rank table and the
- * lines on file — a read of stored rows, cached five minutes. Server-only.
+ * the job didn't freeze) computed from ratings built on the stored box scores
+ * (cached an hour per day) and the lines on file — a read of stored rows,
+ * cached five minutes. Server-only.
  */
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { todayEt } from "@/lib/dateEt";
-import { CBB_4F_MODEL_KEY, loadTorvik, type Cbb4fFrozen } from "./fourFactorsDaily";
+import { CBB_4F_MODEL_KEY, loadRatings, type Cbb4fFrozen } from "./fourFactorsDaily";
 import { fourFactorsRead, leagueOf, type FourFactorsRead } from "./fourFactors";
-import { torvikByDisplayName } from "./torvik";
+import { MIN_GAMES, ratingByDisplayName } from "./ratings";
 import { linesFromRows } from "./lines";
 import { categoryRecords, type CategoryRecord, type Result } from "./grade";
 
@@ -17,9 +18,12 @@ export interface Cbb4fView {
   read: FourFactorsRead;
   /** Frozen before tip by the daily job (graded), or computed for the page. */
   frozen: boolean;
-  /** The T-Rank table's date. */
+  /** The last day of games the ratings include. */
   asOf: string;
 }
+
+/** The day's ratings, built once an hour at most rather than per page view. */
+const cachedRatings = unstable_cache(async (day: string) => loadRatings(day), ["cbb-4f-ratings-v1"], { revalidate: 3600 });
 
 export const getCbbFourFactors = unstable_cache(
   async (eventId: string, away: string, home: string, neutral: boolean): Promise<Cbb4fView | null> => {
@@ -30,21 +34,20 @@ export const getCbbFourFactors = unstable_cache(
     });
     if (frozen) {
       const f = frozen.featureSnapshot as unknown as Cbb4fFrozen;
-      const meta = frozen.run.runMetadata as { torvikAsOf?: string } | null;
-      return { read: f.read, frozen: true, asOf: meta?.torvikAsOf ?? "" };
+      const meta = frozen.run.runMetadata as { ratingsThrough?: string } | null;
+      return { read: f.read, frozen: true, asOf: meta?.ratingsThrough ?? "" };
     }
-    const table = await loadTorvik(todayEt());
+    const table = await cachedRatings(todayEt());
     if (!table) return null;
-    const byName = new Map(table.teams.map((t) => [t.team, t]));
-    const resolve = torvikByDisplayName(byName.keys());
+    const resolve = ratingByDisplayName(table.teams);
     const a = resolve(away);
     const h = resolve(home);
-    if (!a || !h) return null;
+    if (!a || !h || a.games < MIN_GAMES || h.games < MIN_GAMES) return null;
     const rows = await prisma.sportEventLine.findMany({ where: { eventId } });
     const lines = linesFromRows(rows);
-    return { read: fourFactorsRead({ away, home, neutral }, byName.get(a)!, byName.get(h)!, leagueOf(table.teams), { awaySpread: lines.awaySpread, total: lines.total }), frozen: false, asOf: table.asOf };
+    return { read: fourFactorsRead({ away, home, neutral }, a, h, leagueOf(table.teams), { awaySpread: lines.awaySpread, total: lines.total }), frozen: false, asOf: table.through };
   },
-  ["cbb-4f-event-v1"],
+  ["cbb-4f-event-v2"],
   { revalidate: 300 }
 );
 

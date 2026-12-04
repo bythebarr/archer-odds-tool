@@ -55,7 +55,7 @@ Totals and the side categories are just as flat.
 - **The 12-point spread bar called 550 of 1,438 games (38%).** Early-season TeamRankings composites sit far from the market. That disagreement is noise, not signal: at 12+ points off, the lean hits 48%.
 - **Some categories run below 50%.** Defensive efficiency's whole range sits under 50% (38.6–48.7%); defensive eFG% and own turnover rate reach just past it. With 11 categories tested, one landing this far down by chance isn't surprising, so fading it isn't a validated play either. Watch it in the forward record.
 
-**Bottom line:** the raw TeamRankings composite (season and venue averages, not opponent-adjusted) has shown no edge against the closing line this season. Its live leans should be read as context, not picks. This is part of why the opponent-adjusted four-factors model (`docs/cbb-four-factors.md`) exists. That model can only be graded going forward.
+**Bottom line:** the raw TeamRankings composite (season and venue averages, not opponent-adjusted) has shown no edge against the closing line this season. Its live leans should be read as context, not picks. This is part of why the opponent-adjusted four-factors model (`docs/cbb-four-factors.md`) exists. Its own season backfill is in that doc.
 
 ## Caveats
 

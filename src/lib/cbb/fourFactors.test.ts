@@ -1,54 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseTorvik, torvikByDisplayName, torvikResolver, torvikSeason, type TorvikTeam } from "./torvik";
+import type { TeamRating } from "./ratings";
 import { fourFactorsRead, HOME_COURT, leagueOf, type League } from "./fourFactors";
 import { fourFactorsPredictions } from "./fourFactorsDaily";
 
-const RESULTS = `rank,team,conf,record,adjoe,oe Rank,adjde,de Rank,barthag,rank,adjt
-1,Houston,B12,9-0,125.7,2,91.9,1,0.97,1,66.5
-2,McNeese St.,SB,5-2,110.0,50,100.0,80,0.75,2,70.1`;
-const FACTORS = `TeamName,eFG%,Rk,eFG% Def,Rk,FTR,Rk,FTR Def,Rk,OR%,Rk,DR%,Rk,TO%,Rk,TO% Def.,Rk
-Houston,55.1,10,44.0,1,35.0,100,28.0,20,38.0,10,25.0,30,15.0,20,22.0,5
-McNeese St.,51.9,153,50.0,151,31.9,259,56.2,357,39.2,34,46.0,364,18.8,240,22.9,34`;
-
-describe("T-Rank files", () => {
-  it("reads both files by column name into one row per team", () => {
-    const t = parseTorvik(RESULTS, FACTORS);
-    expect(t).toHaveLength(2);
-    expect(t[1]).toEqual({ team: "McNeese St.", rank: 2, adjOe: 110, adjDe: 100, adjT: 70.1, barthag: 0.75, efg: 51.9, efgD: 50, tov: 18.8, tovD: 22.9, orb: 39.2, drb: 46, ftr: 31.9, ftrD: 56.2 });
-  });
-
-  it("refuses a file whose layout changed rather than read the wrong column", () => {
-    expect(() => parseTorvik(RESULTS.replace("adjde", "adj_de"), FACTORS)).toThrow(/adjde/);
-  });
-
-  it("names the season by the year it ends", () => {
-    expect(torvikSeason("2026-12-04")).toBe(2027);
-    expect(torvikSeason("2027-03-15")).toBe(2027);
-  });
-
-  it("matches ESPN schools exactly, after St./State, or by alias, and never guesses", () => {
-    const r = torvikResolver(["Houston", "McNeese St.", "Mississippi St.", "Miami FL", "Miami OH", "Connecticut"]);
-    expect(r("Houston")).toBe("Houston");
-    expect(r("Mississippi State")).toBe("Mississippi St.");
-    expect(r("McNeese")).toBe("McNeese St.");
-    expect(r("Miami")).toBe("Miami FL");
-    expect(r("UConn")).toBe("Connecticut");
-    expect(r("Wartburg")).toBeNull();
-  });
-
-  it("finds the team from an ESPN display name, the longest school name first", () => {
-    const r = torvikByDisplayName(["Texas", "Texas A&M", "Miami FL", "Miami OH", "Connecticut"]);
-    expect(r("Texas A&M Aggies")).toBe("Texas A&M");
-    expect(r("Texas Longhorns")).toBe("Texas");
-    expect(r("Miami (OH) RedHawks")).toBe("Miami OH");
-    expect(r("Miami Hurricanes")).toBe("Miami FL");
-    expect(r("UConn Huskies")).toBe("Connecticut");
-    expect(r("Jarvis Christian Bulldogs")).toBeNull();
-  });
-});
-
-const team = (team: string, o: Partial<TorvikTeam> = {}): TorvikTeam => ({
-  team, rank: 100, adjOe: 105, adjDe: 105, adjT: 68, barthag: 0.5,
+const team = (team: string, o: Partial<TeamRating> = {}): TeamRating => ({
+  id: team, location: team, team, games: 8, rank: 100, adjOe: 105, adjDe: 105, adjT: 68,
   efg: 50, efgD: 50, tov: 18, tovD: 18, orb: 30, drb: 30, ftr: 35, ftrD: 35, ...o,
 });
 const LG: League = { eff: 105, tempo: 68, mean: { efg: 50, tov: 18, orb: 30, ftr: 35 }, sd: { efg: 3, tov: 2, orb: 4, ftr: 6 } };

@@ -7,6 +7,7 @@ import { PageShell } from "@/components/PageShell";
 import { DateNav } from "@/components/DateNav";
 import { EmptyState } from "@/components/EmptyState";
 import { CbbBackfill } from "@/components/cbb/CbbBackfill";
+import { FourFactorsBackfill } from "@/components/cbb/FourFactorsBackfill";
 import { CbbProjectedLines } from "@/components/cbb/CbbProjectedLines";
 import { CbbHalfRow } from "@/components/cbb/CbbHalfRow";
 import { SportCarousel } from "@/components/book/SportCarousel";
@@ -203,9 +204,9 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
       </section>
 
       <section className="mt-5 rounded-xl border border-border bg-card p-3">
-        <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Four Factors model (T-Rank efficiency + Oliver&apos;s four factors)</h2>
+        <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Four Factors model (adjusted efficiency + Oliver&apos;s four factors)</h2>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          Possession-based projection from Barttorvik&apos;s adjusted efficiency and tempo; confidence from how many of the eight four-factor battles the
+          Possession-based projection from our own opponent-adjusted efficiency and tempo, built from every Division I box score this season; confidence from how many of the eight four-factor battles the
           lean side wins. Each game&apos;s read is in its breakdown. Graded against the closing line; the record starts with the first frozen slate.
         </p>
         <div className="mt-2 overflow-x-auto">
@@ -242,6 +243,8 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
           </table>
         </div>
       </section>
+
+      <FourFactorsBackfill />
 
       <CbbBackfill />
 
