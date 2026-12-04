@@ -13,9 +13,12 @@ export interface CbbGame {
   startsAt: string;
   home: string;
   away: string;
-  /** ESPN's school name without the mascot ("McNeese"), for matching T-Rank. */
+  /** ESPN's school name without the mascot ("McNeese"). */
   homeLocation: string;
   awayLocation: string;
+  /** ESPN team ids, the keys of the four-factors ratings. */
+  homeId: string;
+  awayId: string;
   neutral: boolean;
   state: "pre" | "in" | "post";
   completed: boolean;
@@ -32,7 +35,7 @@ interface Raw {
     competitions: {
       neutralSite?: boolean;
       status: { type: { state: string; completed: boolean } };
-      competitors: { homeAway: "home" | "away"; score?: string; linescores?: { value?: number }[]; team: { displayName: string; location?: string } }[];
+      competitors: { homeAway: "home" | "away"; score?: string; linescores?: { value?: number }[]; team: { id?: string; displayName: string; location?: string } }[];
     }[];
   }[];
 }
@@ -58,6 +61,8 @@ export function parseCbbScoreboard(data: Raw | null): CbbGame[] {
         away: away.team.displayName,
         homeLocation: home.team.location ?? home.team.displayName,
         awayLocation: away.team.location ?? away.team.displayName,
+        homeId: home.team.id ?? "",
+        awayId: away.team.id ?? "",
         neutral: c.neutralSite === true,
         state,
         completed: c.status.type.completed,

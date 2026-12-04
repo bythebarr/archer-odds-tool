@@ -77,6 +77,7 @@
     "diagnose:cbb": "tsx scripts/diagnose-cbb.ts",
     "cbb:daily": "tsx scripts/cbb-daily.ts",
     "cbb:backfill": "tsx scripts/cbb-backfill.ts",
+    "cbb:4f-backfill": "tsx scripts/cbb-4f-backfill.ts",
     "poll:espn-props": "tsx scripts/poll-espn-props.ts",
     "poll:espn-odds": "tsx scripts/poll-espn-odds.ts",
     "fix:ufc-duplicates:apply": "APPLY=1 tsx scripts/fix-ufc-duplicates.ts",

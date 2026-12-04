@@ -1932,3 +1932,31 @@ model CbbTeamStat {
   @@unique([asOf, stat, teamSlug])
   @@index([asOf])
 }
+
+/// One final men's college basketball game's team box scores, from ESPN's free
+/// game summary (lib/cbb/boxScores.ts): the raw material the four-factors
+/// model builds its own opponent-adjusted ratings from (lib/cbb/ratings.ts,
+/// docs/cbb-four-factors.md). Stored once per game by `npm run cbb:daily`;
+/// pages compute ratings from these rows, never from ESPN.
+model CbbGameBox {
+  /// "espn:<id>", the all-sports event id.
+  eventId  String   @id
+  /// ET day played (YYYY-MM-DD).
+  day      String
+  /// The year the season ends (2026-27 is 2027).
+  season   Int
+  neutral  Boolean
+  /// 2, or more with overtime.
+  periods  Int
+  homeId   String
+  awayId   String
+  /// Whether each side is in ESPN's Division I list; ratings use D1-vs-D1 games only.
+  homeD1   Boolean
+  awayD1   Boolean
+  /// BoxSide: id, location, name, pts, fgm, fga, tpm, fta, orb, drb, tov.
+  home     Json
+  away     Json
+  pulledAt DateTime @default(now())
+
+  @@index([season, day])
+}

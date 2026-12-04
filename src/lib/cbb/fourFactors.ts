@@ -4,8 +4,8 @@
  *
  * Score. Possessions = away tempo × home tempo ÷ the D1 average tempo. Each
  * side's points per 100 = its adjusted offense × the other's adjusted defense
- * ÷ the D1 average efficiency (T-Rank's figures are already opponent-
- * adjusted). Home court is worth HOME_COURT points, split across the two
+ * ÷ the D1 average efficiency (the ratings are already opponent-adjusted:
+ * ratings.ts builds them from ESPN box scores). Home court is worth HOME_COURT points, split across the two
  * sides, none at a neutral site. That gives a projected score, margin and total.
  *
  * Battles. Each factor is fought at both ends of the floor: the away offense
@@ -23,7 +23,7 @@
  * and does the weighted factor edge point its way? The model also flags the
  * game where the market's favorite does not win the matchup on the factors.
  */
-import type { TorvikTeam } from "./torvik";
+import type { TeamRating } from "./ratings";
 
 /** Home-court advantage in points (the long-run Division I figure, about 3). A model constant, not fitted here. */
 export const HOME_COURT = 3;
@@ -53,9 +53,9 @@ const sd = (xs: number[]) => {
   return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, xs.length - 1));
 };
 
-/** Division I averages and spreads, from the whole T-Rank table. */
-export function leagueOf(teams: TorvikTeam[]): League {
-  const col = (f: (t: TorvikTeam) => number) => teams.map(f);
+/** Division I averages and spreads, from the whole ratings table. */
+export function leagueOf(teams: TeamRating[]): League {
+  const col = (f: (t: TeamRating) => number) => teams.map(f);
   return {
     eff: mean(col((t) => t.adjOe)),
     tempo: mean(col((t) => t.adjT)),
@@ -65,11 +65,11 @@ export function leagueOf(teams: TorvikTeam[]): League {
 }
 
 /** What a team's offense does, and what its defense lets an opponent do, per factor. */
-function offense(t: TorvikTeam): Record<Factor, number> {
+function offense(t: TeamRating): Record<Factor, number> {
   return { efg: t.efg, tov: t.tov, orb: t.orb, ftr: t.ftr };
 }
-function defenseAllows(t: TorvikTeam): Record<Factor, number> {
-  // T-Rank's defensive "DR%" column is the opponents' offensive rebound rate already (lower is better).
+function defenseAllows(t: TeamRating): Record<Factor, number> {
+  // drb is the offensive rebound rate the defense allows (lower is better).
   return { efg: t.efgD, tov: t.tovD, orb: t.drb, ftr: t.ftrD };
 }
 
@@ -110,13 +110,14 @@ export interface FourFactorsRead {
 
 export type Confidence = "high" | "medium" | "low";
 
-export const FOUR_FACTORS_VERSION = "cbb-4f-v1";
+/** v2: ratings built from ESPN box scores (v1 read T-Rank's). */
+export const FOUR_FACTORS_VERSION = "cbb-4f-v2";
 
 /** Pure: the full read for one game. */
 export function fourFactorsRead(
   g: { away: string; home: string; neutral: boolean },
-  away: TorvikTeam,
-  home: TorvikTeam,
+  away: TeamRating,
+  home: TeamRating,
   lg: League,
   lines: { awaySpread: number | null; total: number | null }
 ): FourFactorsRead {

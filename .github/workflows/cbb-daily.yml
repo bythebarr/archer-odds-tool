@@ -2,10 +2,13 @@ name: CBB matchup composite (daily)
 
 # Once a day: pull TeamRankings' NCAAB stat pages into CbbTeamStat (public
 # pages, robots.txt crawl delay honoured — about 2.5 minutes, which is why this
-# runs here and not in a 60-second Vercel cron route), freeze each of today's
-# games' category reads before tip, and grade finished games against the
-# closing line and the final. See docs/cbb-composite.md. Free: no paid feed,
-# no Odds API credits. Pages read the stored rows; nothing is pulled per view.
+# runs here and not in a 60-second Vercel cron route), store the ESPN box
+# scores of games since the last run for the four-factors model's ratings
+# (the first run stores the season so far, a few minutes), freeze each of
+# today's games' reads before tip, and grade finished games against the
+# closing line and the final. See docs/cbb-composite.md and
+# docs/cbb-four-factors.md. Free: no paid feed, no Odds API credits. Pages
+# read the stored rows; nothing is pulled per view.
 #
 # Needs the DATABASE_URL repository secret (the same one the Model lab uses).
 on:
@@ -27,7 +30,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:

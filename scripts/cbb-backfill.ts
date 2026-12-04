@@ -31,7 +31,8 @@ import { CRAWL_DELAY_MS, parseStatPage, statUrl, type TrRow } from "@/lib/cbb/te
 import { trResolver } from "@/lib/cbb/teams";
 import { ESPN_CBB, parseCbbScoreboard } from "@/lib/cbb/espnSlate";
 import { readsForGame } from "@/lib/cbb/daily";
-import { categoryRecords, gradeLean, type Closing, type Result } from "@/lib/cbb/grade";
+import { categoryRecords, gradeLean, type Result } from "@/lib/cbb/grade";
+import { closingOf, type RawSummary } from "@/lib/cbb/boxScores";
 
 const arg = (name: string, d: string) => {
   const i = process.argv.indexOf(name);
@@ -69,32 +70,6 @@ async function get(url: string, accept: string): Promise<string> {
     await sleep(5_000 * (attempt + 1));
   }
   throw new Error(`failed: ${url}`);
-}
-
-interface Pick {
-  spread?: number;
-  overUnder?: number;
-  overOdds?: number;
-  underOdds?: number;
-  awayTeamOdds?: { spreadOdds?: number };
-  homeTeamOdds?: { spreadOdds?: number };
-}
-
-/** The game's DraftKings close from ESPN's summary (pickcenter `spread` is the home team's number). */
-function closingOf(summary: { pickcenter?: Pick[] } | null): Closing | null {
-  const p = summary?.pickcenter?.[0];
-  if (!p) return null;
-  const spread = typeof p.spread === "number" ? p.spread : null;
-  const total = typeof p.overUnder === "number" ? p.overUnder : null;
-  if (spread === null && total === null) return null;
-  return {
-    awaySpread: spread === null ? null : -spread,
-    awaySpreadPrice: p.awayTeamOdds?.spreadOdds ?? null,
-    homeSpreadPrice: p.homeTeamOdds?.spreadOdds ?? null,
-    total,
-    overPrice: p.overOdds ?? null,
-    underPrice: p.underOdds ?? null,
-  };
 }
 
 interface Row {
@@ -137,7 +112,7 @@ async function main() {
       }
       coverage.mapped++;
       const id = g.eventId.slice(5);
-      const summary = JSON.parse(await cached(`espn/summary/${id}.json`, () => get(`${ESPN_CBB.replace("/scoreboard", "/summary")}?event=${id}`, "application/json"), 150)) as { pickcenter?: Pick[] };
+      const summary = JSON.parse(await cached(`espn/summary/${id}.json`, () => get(`${ESPN_CBB.replace("/scoreboard", "/summary")}?event=${id}`, "application/json"), 150)) as RawSummary;
       const close = closingOf(summary);
       if (!close) continue;
       coverage.withLine++;

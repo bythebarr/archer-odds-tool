@@ -1,11 +1,12 @@
 import "dotenv/config";
 
 /**
- * The CBB daily job (src/lib/cbb/daily.ts): pull today's TeamRankings and
- * T-Rank snapshots, freeze both models' reads before tip, grade finished games.
+ * The CBB daily job (src/lib/cbb/daily.ts): pull today's TeamRankings
+ * snapshot and the new ESPN box scores, freeze both models' reads before tip,
+ * grade finished games.
  * Run once a day by .github/workflows/cbb-daily.yml.
  *
- *   npm run cbb:daily           the scheduled run (writes CbbTeamStat, a PredictionRun, settlements)
+ *   npm run cbb:daily           the scheduled run (writes CbbTeamStat, CbbGameBox, PredictionRuns, settlements)
  *   npm run cbb:daily -- --force   re-pull today's snapshot even if stored
  *   npm run cbb:daily -- --dry     no database: pull TeamRankings live, read
  *                                  today's ESPN slate and its free odds, print
@@ -72,7 +73,7 @@ async function main() {
     console.log(`@@CBB@@${JSON.stringify(out)}`);
     const err = (x: object) => ("error" in x ? String(x.error) : null);
     const pullFailures = "failures" in out.pull ? out.pull.failures.map((f) => f.stat) : [];
-    const errors = [err(out.pull), err(out.freeze), err(out.torvik), err(out.fourFactors)].filter(Boolean);
+    const errors = [err(out.pull), err(out.freeze), err(out.boxes), err(out.fourFactors)].filter(Boolean);
     const failed = pullFailures.length > 0 || errors.length > 0;
     await recordPollLog(
       "cbb-daily",
@@ -81,6 +82,7 @@ async function main() {
         failures: pullFailures,
         errors,
         frozen: "frozen" in out.freeze ? out.freeze.frozen : null,
+        boxScoresStored: "stored" in out.boxes ? out.boxes.stored : null,
         fourFactorsFrozen: "frozen" in out.fourFactors ? out.fourFactors.frozen : null,
         graded: out.grade.graded,
       })}`
