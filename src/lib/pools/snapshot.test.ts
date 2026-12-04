@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
-vi.mock("next/server", () => ({ after: () => undefined }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 const { chunkKey, chunkRows, isStale, oversizeChunks, cacheEntrySize, CHUNK_WARN_BYTES, CLAIM_TTL_MS, POOL_STALE_MS } = await import("./snapshot");
 

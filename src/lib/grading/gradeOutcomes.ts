@@ -20,6 +20,22 @@ function modePoint(rows: { point: number | null }[]): number | null {
 }
 
 /**
+ * The consensus closing line from each book's latest pre-start quote: the
+ * modal point, the average price at it, and the most recent poll. Rows may
+ * come in any order (DISTINCT ON returns them by book): they are taken
+ * newest poll first, because modePoint breaks a tie (two books at 220.5, two
+ * at 221.5) by the first point it meets — the freshest book's line wins, as
+ * when the rows were read newest first.
+ */
+export function closingConsensus(rows: { point: number | null; priceAmerican: number; polledAt: Date }[]): { point: number | null; priceAmerican: number; capturedAt: Date } {
+  const ordered = [...rows].sort((a, b) => b.polledAt.getTime() - a.polledAt.getTime());
+  const point = modePoint(ordered);
+  const matching = ordered.filter((r) => r.point === point);
+  const priceAmerican = Math.round(matching.reduce((sum, r) => sum + r.priceAmerican, 0) / matching.length);
+  return { point, priceAmerican, capturedAt: ordered[0].polledAt };
+}
+
+/**
  * Captures the consensus closing line for (game, market, side): the modal
  * point across each book's last snapshot before first pitch, and the average
  * price among books quoting that point. Upserts GameClosingLine and returns it.
@@ -28,38 +44,30 @@ async function captureClosingLine(game: Game, marketType: MarketType, side: Side
   // isAlternate: false is required, not optional, once alt lines exist — a
   // single poll now writes multiple OddsSnapshot rows per book (one per
   // point) at the same polledAt, and without this filter the per-book
-  // "latest" dedup below could arbitrarily grab an alt-line row instead of
+  // "latest" pick below could arbitrarily grab an alt-line row instead of
   // the main line, corrupting the modePoint() consensus grading depends on.
-  const snapshots = await prisma.oddsSnapshot.findMany({
-    where: {
-      gameId: game.id,
-      marketType,
-      side,
-      polledAt: { lt: game.scheduledStartUtc },
-      isAlternate: false,
-    },
-    orderBy: { polledAt: "desc" },
-  });
-
-  const seenBooks = new Set<string>();
-  const latestPerBook: typeof snapshots = [];
-  for (const s of snapshots) {
-    if (seenBooks.has(s.bookKey)) continue;
-    seenBooks.add(s.bookKey);
-    latestPerBook.push(s);
-  }
+  //
+  // Only the latest snapshot per book is ever used, so ask Postgres for
+  // exactly those rows: DISTINCT ON keeps one row per book — the most
+  // recently polled — and only the four columns the consensus reads. The
+  // old code pulled every snapshot for the game/market/side (thousands of
+  // rows on a busy night) and threw all but ~10 away in JS.
+  const latestPerBook = await prisma.$queryRaw<{ bookKey: string; point: number | null; priceAmerican: number; polledAt: Date }[]>`
+    SELECT DISTINCT ON ("bookKey") "bookKey", "point", "priceAmerican", "polledAt"
+    FROM "OddsSnapshot"
+    WHERE "gameId" = ${game.id}
+      AND "marketType" = ${marketType}::"MarketType"
+      AND "side" = ${side}::"Side"
+      AND "polledAt" < ${game.scheduledStartUtc}
+      AND "isAlternate" = false
+    ORDER BY "bookKey", "polledAt" DESC`;
   if (latestPerBook.length === 0) return null;
-
-  const point = modePoint(latestPerBook);
-  const matching = latestPerBook.filter((r) => r.point === point);
-  const priceAmerican = Math.round(
-    matching.reduce((sum, r) => sum + r.priceAmerican, 0) / matching.length
-  );
+  const { point, priceAmerican, capturedAt } = closingConsensus(latestPerBook);
 
   return prisma.gameClosingLine.upsert({
     where: { gameId_marketType_side: { gameId: game.id, marketType, side } },
-    create: { gameId: game.id, marketType, side, point, priceAmerican, capturedAt: latestPerBook[0].polledAt },
-    update: { point, priceAmerican, capturedAt: latestPerBook[0].polledAt },
+    create: { gameId: game.id, marketType, side, point, priceAmerican, capturedAt },
+    update: { point, priceAmerican, capturedAt },
   });
 }
 

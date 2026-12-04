@@ -28,6 +28,7 @@ import type { NflPropStat } from "@/generated/prisma/client";
 import { getConsensusGameLines } from "./gameLines";
 import { getNflModelTotals } from "./gameModel";
 import { getCalibrationFactors, getModelWeights } from "./modelWeights";
+import { cachedSlate } from "./slateCache";
 import { getReportedBlendVerdicts, getReportedGraded } from "./modelTrust";
 import { blendGradedByStat, blendVerdictsByStat } from "@/lib/props/provenance";
 import { eventPropBoard, eventPropPostedLines, type PostedLine } from "./eventPropLines";
@@ -381,8 +382,8 @@ function dedupeGames<G extends { id: string; homeTeamId: string | null; awayTeam
   return games.filter((g) => keep.has(g.id));
 }
 
-/** The coming week's NFL props (games starting from three hours ago through seven days out). */
-export const getNflPropsSlate = cache(async (now: Date = new Date()): Promise<NflPropsSlate> => {
+/** The build itself; getNflPropsSlate below caches it across requests. */
+async function buildNflPropsSlate(now: Date): Promise<NflPropsSlate> {
   const season = NFL_LEAGUE.seasonOf(now);
   const listed = await prisma.game.findMany({
     where: {
@@ -492,9 +493,68 @@ export const getNflPropsSlate = cache(async (now: Date = new Date()): Promise<Nf
 
   const [history, defense] = await Promise.all([
     prisma.nflPlayerGameLog.findMany({
+      // Explicit columns only: the slate math reads the stat columns
+      // (NFL_LOG_COLUMNS + NFL_EXTRA_COLUMNS), the date/venue/season and
+      // the game/team ids the volume lookup keys on — nothing else on the
+      // row (no id or position). No take: the season, last-season, venue
+      // and head-to-head windows each read the full two seasons (see
+      // summarizeNflProp's windows — venue isn't even sliced), so a cap
+      // would change the numbers. The win here is per-row bytes; the build
+      // count is what the slate cache (lib/queries/slateCache) cuts.
       where: { nflPlayerId: { in: Object.keys(players) }, gameDate: { lt: now }, season: { in: [season - 1, season] } },
       orderBy: { gameDate: "desc" },
-      include: { game: { select: { homeTeam: { select: { abbreviation: true } }, awayTeam: { select: { abbreviation: true } } } } },
+      select: {
+        nflPlayerId: true,
+        gameId: true,
+        teamId: true,
+        gameDate: true,
+        isHome: true,
+        season: true,
+        passAttempts: true,
+        passCompletions: true,
+        passYards: true,
+        passTds: true,
+        interceptions: true,
+        rushAttempts: true,
+        rushYards: true,
+        rushTds: true,
+        receptions: true,
+        targets: true,
+        recYards: true,
+        recTds: true,
+        rushLongest: true,
+        recLongest: true,
+        fieldGoalsMade: true,
+        extraPointsMade: true,
+        kickingPoints: true,
+        tackles: true,
+        soloTackles: true,
+        sacks: true,
+        offenseSnaps: true,
+        snapPct: true,
+        targetShare: true,
+        airYardsShare: true,
+        airYards: true,
+        yac: true,
+        recFirstDowns: true,
+        recEpa: true,
+        rushFirstDowns: true,
+        rushEpa: true,
+        dropbacks: true,
+        passAirYards: true,
+        passEpa: true,
+        cpoe: true,
+        sacksTaken: true,
+        scrambles: true,
+        deepAttempts: true,
+        rzTargets: true,
+        rzCarries: true,
+        glCarries: true,
+        ezTargets: true,
+        deepTargets: true,
+        rzPassAttempts: true,
+        game: { select: { homeTeam: { select: { abbreviation: true } }, awayTeam: { select: { abbreviation: true } } } },
+      },
     }),
     getNflDefenseTable(season),
   ]);
@@ -611,7 +671,19 @@ export const getNflPropsSlate = cache(async (now: Date = new Date()): Promise<Nf
     teams,
     lastPolledAt: lastPolledAt?.toISOString() ?? null,
   };
-});
+}
+
+/**
+ * Request-cached, and shared across requests for 60 seconds
+ * (lib/queries/slateCache): the props finder, parlays page, game pages,
+ * value board and the pool builds all read the same slate, so a minute of
+ * viewers costs one build instead of one per view. Keyed by ET date: the
+ * slate covers the week ahead from `now`, and within a day the window
+ * moves slower than the 60-second TTL.
+ */
+export const getNflPropsSlate = cache((now: Date = new Date()): Promise<NflPropsSlate> =>
+  cachedSlate(`nfl:${etDateOf(now)}`, () => buildNflPropsSlate(now))
+);
 
 /** The week's NFL props whose best price beats the market's fair price, biggest edge first, one per player — for the lobby's value board. */
 export async function getValueNflProps(limit = 6) {

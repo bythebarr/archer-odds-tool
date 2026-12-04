@@ -2,8 +2,8 @@
  * The parlay builder's leg pool, read from the pre-built pools
  * (lib/pools/snapshot): one pool per source (NBA, NFL, MLB, UFC, every other
  * league), in chunks small enough for one cache entry. A request never builds
- * a pool: it reads chunk rows (cached a minute) and, after responding, asks
- * for a rebuild of any pool that's gone stale. A source not built yet reads
+ * a pool: it reads chunk rows (cached a minute). Rebuilds run on the tick
+ * (/api/cron/warm-pools: hourly in the day, every two hours overnight). A source not built yet reads
  * empty rather than taking the page down.
  */
 import { unstable_cache } from "next/cache";
@@ -12,7 +12,7 @@ import { teamLeagueLegs } from "./sources/teamLeague";
 import { allSportsLegs } from "./sources/allSports";
 import { ufcLegs } from "./sources/ufc";
 import { mlbLegs } from "./sources/mlb";
-import { chunkKey, readChunk, refreshStalePools } from "@/lib/pools/snapshot";
+import { chunkKey, readChunk } from "@/lib/pools/snapshot";
 
 export type PoolSource = "nba" | "nfl" | "mlb" | "ufc" | "all";
 export const POOL_SOURCES: PoolSource[] = ["nba", "nfl", "mlb", "ufc", "all"];
@@ -45,7 +45,6 @@ const cached = Object.fromEntries(
 
 /** The legs from these sources (every source when empty). */
 export async function getBuilderPool(sources: PoolSource[] = POOL_SOURCES): Promise<BuilderLeg[]> {
-  await refreshStalePools(sources.map((s) => `builder:${s}`));
   const keys = sources.flatMap((s) => Array.from({ length: BUILDER_CHUNKS }, (_, i) => chunkKey(`builder:${s}`, "all", i)));
   const slices = await Promise.all(
     keys.map((k) =>

@@ -27,7 +27,7 @@ describe("poolHealth", () => {
     const [a, b] = poolHealth(
       [
         { key: "builder:all", builtAt: null, buildingSince: ago(1), error: null, rows: 0 },
-        { key: "builder:nba", builtAt: ago(30), buildingSince: ago(5), error: null, rows: 1 },
+        { key: "builder:nba", builtAt: ago(150), buildingSince: ago(5), error: null, rows: 1 },
       ],
       now
     );
