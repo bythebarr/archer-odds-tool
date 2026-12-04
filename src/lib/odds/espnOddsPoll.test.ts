@@ -54,6 +54,18 @@ describe("fetchScoreboard failure visibility", () => {
     expect(r.events).toEqual([]);
   });
 
+  it("asks for the full Division I slate on college leagues (ESPN lists only featured games otherwise), and nothing extra elsewhere", async () => {
+    const f = vi.fn(async () => okJson({ events: [] }));
+    vi.stubGlobal("fetch", f);
+    await fetchScoreboard("basketball/mens-college-basketball", "20261204");
+    await fetchScoreboard("football/college-football", "20261204");
+    await fetchScoreboard("basketball/nba", "20261204");
+    const urls = (f.mock.calls as unknown as [string][]).map((c) => c[0]);
+    expect(urls[0]).toContain("&groups=50");
+    expect(urls[1]).toContain("&groups=80");
+    expect(urls[2]).not.toContain("groups=");
+  });
+
   it("parses events from a successful fetch", async () => {
     const ev = { id: "1", date: "2026-11-08T18:00Z", competitions: [] };
     vi.stubGlobal("fetch", vi.fn(async () => okJson({ events: [ev] })));

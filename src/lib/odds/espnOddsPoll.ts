@@ -13,6 +13,7 @@
  * DraftKings at JAX -10). Their history stays in OddsSnapshot.
  */
 import { prisma } from "@/lib/prisma";
+import { espnScoreboardGroups } from "@/lib/allSports/leagueDirectory";
 import { etDayBoundsUtc, etDateOf } from "@/lib/dateEt";
 import type { Sport } from "@/generated/prisma/client";
 import type { TeamLeague } from "@/lib/teamLeague/league";
@@ -47,7 +48,7 @@ export interface ScoreboardFetch {
 /** One scoreboard fetch, with failure kept visible instead of flattened to []. */
 export async function fetchScoreboard(path: string, day: string): Promise<ScoreboardFetch> {
   try {
-    const res = await fetch(`${BASE}/${path}/scoreboard?dates=${day}&limit=500`, { headers: { Accept: "application/json" } });
+    const res = await fetch(`${BASE}/${path}/scoreboard?dates=${day}&limit=500${espnScoreboardGroups(path)}`, { headers: { Accept: "application/json" } });
     if (!res.ok) return { events: [], failed: true, status: res.status };
     return { events: ((await res.json()) as { events?: ScoreboardEvent[] }).events ?? [], failed: false };
   } catch {

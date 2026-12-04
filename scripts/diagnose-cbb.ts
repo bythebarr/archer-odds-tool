@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { prisma } from "@/lib/prisma";
-import { leagueRatings, mergeResults } from "@/lib/allSports/model/history";
+import { canonicalNames, leagueRatings } from "@/lib/allSports/model/history";
 import { seasonOf } from "@/lib/allSports/model/ratings";
 
 /**
@@ -61,13 +61,8 @@ async function main() {
   const ratings = await leagueRatings(league.id, league.sport, now);
   const feedNames = [...new Set(events.filter((e) => !e.id.startsWith("espn:")).flatMap((e) => [e.home, e.away]))];
   // Which ESPN names the merge maps onto a different feed name, and which feed names absorb several ESPN names.
-  const toResult = (e: (typeof finals)[number]) => ({ date: e.startsAt, home: e.home, away: e.away, homeScore: e.homeScore!, awayScore: e.awayScore! });
   const espnNames = [...new Set(finals.filter((e) => e.id.startsWith("espn:")).flatMap((e) => [e.home, e.away]))];
-  const mapped = new Map<string, string>();
-  for (const n of espnNames) {
-    const r = mergeResults([], [{ date: now, home: n, away: "__none__", homeScore: 1, awayScore: 0 }], feedNames)[0];
-    if (r && r.home !== n) mapped.set(n, r.home);
-  }
+  const mapped = new Map([...canonicalNames(espnNames, feedNames)].filter(([from, to]) => from !== to));
   const absorbed = new Map<string, string[]>();
   for (const [from, to] of mapped) absorbed.set(to, [...(absorbed.get(to) ?? []), from]);
   emit("NAMEMAP", {
@@ -77,14 +72,13 @@ async function main() {
     collisions: [...absorbed].filter(([to, from]) => from.length > 1 || espnNames.includes(to)).map(([to, from]) => ({ to, from })).slice(0, 60),
     sample: [...mapped].slice(0, 40),
   });
-  void toResult;
 
   const teams = [...espnThisSeason.keys()];
   const diffs = teams
     .map((t) => {
       const f = ratings.form(mapped.get(t) ?? t);
       const e = espnThisSeason.get(t)!;
-      return { team: t, shown: `${f.wins}-${f.losses}`, shownGames: f.games, espnThisSeason: `${e.w}-${e.l}` };
+      return { team: t, shown: `${f.wins}-${f.losses}`, shownSeasonGames: f.seasonGames, espnThisSeason: `${e.w}-${e.l}` };
     })
     .filter((d) => d.shown !== d.espnThisSeason);
   emit("RECORDS", { teams: teams.length, differ: diffs.length, sample: diffs.slice(0, 40) });

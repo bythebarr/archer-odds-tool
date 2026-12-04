@@ -91,19 +91,33 @@ export interface BoardEvent {
  * An ESPN fixture and the odds feed's copy of the same game (different ids):
  * the feed's, with the prices, wins. Same league, within 3 hours, both names matching.
  */
-export function dropEspnTwins<E extends { id: string; leagueId: string; startsAt: Date; home: string; away: string }>(events: E[]): E[] {
+/**
+ * One copy of each game when the feed and ESPN both list it (same league,
+ * within three hours, both names alike). The feed's copy wins — unless it has
+ * no prices and ESPN's does: a league whose feed lists fixtures for free but
+ * isn't priced (men's college basketball: The Odds API's schedule, no odds
+ * polled) would otherwise hide ESPN's free lines on exactly those games.
+ */
+export function dropEspnTwins<E extends { id: string; leagueId: string; startsAt: Date; home: string; away: string; lines?: unknown[] }>(events: E[]): E[] {
+  const priced = (e: E) => (e.lines?.length ?? 0) > 0;
+  const twinOf = (e: E, pool: E[]) =>
+    pool.find(
+      (f) =>
+        f.leagueId === e.leagueId &&
+        Math.abs(f.startsAt.getTime() - e.startsAt.getTime()) <= 3 * 3_600_000 &&
+        nameSimilarity(f.home, e.home) >= 0.75 &&
+        nameSimilarity(f.away, e.away) >= 0.75
+    );
   const feed = events.filter((e) => !e.id.startsWith("espn:"));
-  return events.filter(
-    (e) =>
-      !e.id.startsWith("espn:") ||
-      !feed.some(
-        (f) =>
-          f.leagueId === e.leagueId &&
-          Math.abs(f.startsAt.getTime() - e.startsAt.getTime()) <= 3 * 3_600_000 &&
-          nameSimilarity(f.home, e.home) >= 0.75 &&
-          nameSimilarity(f.away, e.away) >= 0.75
-      )
-  );
+  const espn = events.filter((e) => e.id.startsWith("espn:"));
+  return events.filter((e) => {
+    if (e.id.startsWith("espn:")) {
+      const f = twinOf(e, feed);
+      return !f || (!priced(f) && priced(e));
+    }
+    const twin = twinOf(e, espn);
+    return !twin || priced(e) || !priced(twin);
+  });
 }
 
 export interface LeagueBoard {

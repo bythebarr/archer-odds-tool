@@ -10,7 +10,7 @@
  */
 import { prisma } from "@/lib/prisma";
 import { teamKey } from "./names";
-import { espnLeagues } from "./leagueDirectory";
+import { espnLeagues, espnScoreboardGroups } from "./leagueDirectory";
 
 const BASE = "https://site.api.espn.com/apis/site/v2/sports";
 
@@ -78,7 +78,6 @@ function parseScoreboard(data: EspnScoreboard | null) {
 export async function fetchEspnMonth(espnPath: string, yyyymm: string) {
   const college = espnPath.includes("college");
   if (!college) return parseScoreboard(await espnJson<EspnScoreboard>(`${BASE}/${espnPath}/scoreboard?dates=${yyyymm}&limit=1000`));
-  const groups = espnPath.endsWith("college-football") ? 80 : 50;
   const year = Number(yyyymm.slice(0, 4));
   const month = Number(yyyymm.slice(4)) - 1;
   const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
@@ -86,7 +85,7 @@ export async function fetchEspnMonth(espnPath: string, yyyymm: string) {
   const results: ReturnType<typeof parseScoreboard>["results"] = [];
   for (let d = 1; d <= days; d++) {
     const day = `${yyyymm}${String(d).padStart(2, "0")}`;
-    const page = parseScoreboard(await espnJson<EspnScoreboard>(`${BASE}/${espnPath}/scoreboard?dates=${day}&limit=500&groups=${groups}`));
+    const page = parseScoreboard(await espnJson<EspnScoreboard>(`${BASE}/${espnPath}/scoreboard?dates=${day}&limit=500${espnScoreboardGroups(espnPath)}`));
     logo = logo ?? page.logo;
     results.push(...page.results);
   }
@@ -154,7 +153,7 @@ interface ScheduledEvent {
  * ("espn:<id>" — the same id the result lands on later). Returns how many.
  */
 export async function syncEspnFixtures(leagueId: string, espnPath: string, days: number, now = new Date()): Promise<number> {
-  const groups = espnPath.endsWith("college-football") ? "&groups=80" : espnPath.includes("college-basketball") ? "&groups=50" : "";
+  const groups = espnScoreboardGroups(espnPath);
   let n = 0;
   for (let d = 0; d < days; d++) {
     const day = new Date(now.getTime() + d * 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
