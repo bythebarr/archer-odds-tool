@@ -36,6 +36,25 @@ export const FACTORS: { key: Factor; label: string }[] = [
   { key: "orb", label: "Offensive rebounding (OR%)" },
   { key: "ftr", label: "Free throws (FT rate)" },
 ];
+/**
+ * Corrections fitted on the 2025-26 season (5,113 games) and checked on
+ * 2026-27 games the fit never saw (docs/cbb-factor-study.md). Each is in
+ * points.
+ *
+ * Margin: per D1 spread of each battle (away offense's edge − home
+ * offense's). Efficiency already counts shooting, so the shooting battle is
+ * trimmed; offensive rebounding, turnovers and free throws decide more than
+ * efficiency alone shows. Out of sample: the margin miss fell 10.39 → 10.20.
+ *
+ * Total: opponents' 3P% is mostly luck (KenPom's finding, and this data's),
+ * so a matchup of two defenses whose opponents have shot cold scores more
+ * than their efficiency says; the combined shooting battles are trimmed the
+ * same way as above. Out of sample: the total miss fell 13.58 → 13.32.
+ */
+export const MARGIN_ADJ: Record<Factor, number> = { efg: -0.431, tov: 0.35, orb: 0.768, ftr: 0.257 };
+export const TOTAL_OPP3_ADJ = -23.44;
+export const TOTAL_EFG_ADJ = -1.148;
+
 /** A side lean is called at this many points off the spread, a total at this many off the total — set 2026-12-04, before any result. */
 export const SPREAD_CALL = 4;
 export const TOTAL_CALL = 6;
@@ -43,6 +62,8 @@ export const TOTAL_CALL = 6;
 export interface League {
   eff: number;
   tempo: number;
+  /** Mean opponents' 3P%. */
+  opp3: number;
   mean: Record<Factor, number>;
   sd: Record<Factor, number>;
 }
@@ -59,6 +80,7 @@ export function leagueOf(teams: TeamRating[]): League {
   return {
     eff: mean(col((t) => t.adjOe)),
     tempo: mean(col((t) => t.adjT)),
+    opp3: mean(col((t) => t.opp3)),
     mean: { efg: mean(col((t) => t.efg)), tov: mean(col((t) => t.tov)), orb: mean(col((t) => t.orb)), ftr: mean(col((t) => t.ftr)) },
     sd: { efg: sd(col((t) => t.efg)), tov: sd(col((t) => t.tov)), orb: sd(col((t) => t.orb)), ftr: sd(col((t) => t.ftr)) },
   };
@@ -95,7 +117,16 @@ export interface FourFactorsRead {
   neutral: boolean;
   ranks: { away: number; home: number };
   efficiency: { away: { adjOe: number; adjDe: number; adjT: number }; home: { adjOe: number; adjDe: number; adjT: number } };
+  /** The projection after the fitted corrections; `base` is efficiency alone. */
   projection: { possessions: number; awayPts: number; homePts: number; awayMargin: number; total: number };
+  adjustments: {
+    base: { awayMargin: number; total: number };
+    /** Points added to the away margin, by factor. */
+    margin: Record<Factor, number>;
+    /** Points added to the total: opponents' 3-point luck, and the shooting trim. */
+    totalOpp3: number;
+    totalShooting: number;
+  };
   battles: Battle[];
   wins: { away: number; home: number };
   /** Oliver-weighted factor edge, positive favors away (in D1 spreads). */
@@ -110,8 +141,8 @@ export interface FourFactorsRead {
 
 export type Confidence = "high" | "medium" | "low";
 
-/** v2: ratings built from ESPN box scores (v1 read T-Rank's). */
-export const FOUR_FACTORS_VERSION = "cbb-4f-v2";
+/** v3: fitted factor and 3-point-luck corrections. v2: ratings built from ESPN box scores (v1 read T-Rank's). */
+export const FOUR_FACTORS_VERSION = "cbb-4f-v3";
 
 /** Pure: the full read for one game. */
 export function fourFactorsRead(
@@ -121,13 +152,11 @@ export function fourFactorsRead(
   lg: League,
   lines: { awaySpread: number | null; total: number | null }
 ): FourFactorsRead {
-  // Score.
+  // Score, from efficiency alone (corrected below, once the battles are known).
   const possessions = (away.adjT * home.adjT) / lg.tempo;
   const hca = g.neutral ? 0 : HOME_COURT / 2;
-  const awayPts = ((away.adjOe * home.adjDe) / lg.eff) * (possessions / 100) - hca;
-  const homePts = ((home.adjOe * away.adjDe) / lg.eff) * (possessions / 100) + hca;
-  const awayMargin = awayPts - homePts;
-  const total = awayPts + homePts;
+  const baseAway = ((away.adjOe * home.adjDe) / lg.eff) * (possessions / 100) - hca;
+  const baseHome = ((home.adjOe * away.adjDe) / lg.eff) * (possessions / 100) + hca;
 
   // Battles.
   const battles: Battle[] = [];
@@ -149,6 +178,17 @@ export function fourFactorsRead(
   const wins = { away: battles.filter((b) => b.winner === "away").length, home: battles.filter((b) => b.winner === "home").length };
   const zOf = (end: Battle["end"], f: Factor) => battles.find((b) => b.end === end && b.factor === f)!.z;
   const factorEdge = FACTORS.reduce((a, { key }) => a + FACTOR_WEIGHTS[key] * (zOf("awayOffense", key) - zOf("homeOffense", key)), 0);
+
+  // The fitted corrections (MARGIN_ADJ, TOTAL_*), split evenly between the two sides' points.
+  const marginAdj = Object.fromEntries(FACTORS.map(({ key }) => [key, MARGIN_ADJ[key] * (zOf("awayOffense", key) - zOf("homeOffense", key))])) as Record<Factor, number>;
+  const dMargin = FACTORS.reduce((a, { key }) => a + marginAdj[key], 0);
+  const totalOpp3 = TOTAL_OPP3_ADJ * (away.opp3 + home.opp3 - 2 * lg.opp3);
+  const totalShooting = TOTAL_EFG_ADJ * (zOf("awayOffense", "efg") + zOf("homeOffense", "efg"));
+  const dTotal = totalOpp3 + totalShooting;
+  const awayPts = baseAway + dTotal / 2 + dMargin / 2;
+  const homePts = baseHome + dTotal / 2 - dMargin / 2;
+  const awayMargin = awayPts - homePts;
+  const total = awayPts + homePts;
 
   // Lean and confidence. A weighted factor edge under MEANINGFUL is a wash, not a direction.
   const MEANINGFUL = 0.25;
@@ -192,6 +232,7 @@ export function fourFactorsRead(
     ranks: { away: away.rank, home: home.rank },
     efficiency: { away: { adjOe: away.adjOe, adjDe: away.adjDe, adjT: away.adjT }, home: { adjOe: home.adjOe, adjDe: home.adjDe, adjT: home.adjT } },
     projection: { possessions, awayPts, homePts, awayMargin, total },
+    adjustments: { base: { awayMargin: baseAway - baseHome, total: baseAway + baseHome }, margin: marginAdj, totalOpp3, totalShooting },
     battles,
     wins,
     factorEdge,

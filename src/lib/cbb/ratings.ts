@@ -58,6 +58,8 @@ export interface TeamRating {
   drb: number;
   ftr: number;
   ftrD: number;
+  /** Opponents' 3P% this season, raw (0.33 = 33%): mostly luck, not defense (see docs/cbb-factor-study.md). */
+  opp3: number;
 }
 
 const FACTOR_KEYS = ["efg", "tov", "orb", "ftr"] as const;
@@ -108,6 +110,7 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
   const hEff = (HOME_COURT / 2 / avgT) * 100;
 
   const games = new Map<string, TeamGame[]>();
+  const opp3 = new Map<string, { m: number; a: number }>();
   const meta = new Map<string, { location: string; team: string }>();
   for (const { b, p, tempo } of per) {
     for (const [me, them, side] of [
@@ -118,6 +121,9 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
       const deRaw = (100 * them.pts) / p;
       const h = b.neutral ? 0 : side === "home" ? hEff : -hEff;
       meta.set(me.id, { location: me.location, team: me.name });
+      const o3 = opp3.get(me.id) ?? opp3.set(me.id, { m: 0, a: 0 }).get(me.id)!;
+      o3.m += them.tpm;
+      o3.a += them.tpa ?? 0;
       const list = games.get(me.id) ?? games.set(me.id, []).get(me.id)!;
       list.push({ opp: them.id, oe: oeRaw - h, de: deRaw + h, tempo, off: factorsOf(me, them, p), def: factorsOf(them, me, p) });
     }
@@ -183,6 +189,14 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
     r = next;
   }
 
+  // League 3P%, for a team with no recorded attempts (box scores stored before 3PA was kept).
+  let m3 = 0;
+  let a3 = 0;
+  for (const o of opp3.values()) {
+    m3 += o.m;
+    a3 += o.a;
+  }
+  const lg3 = a3 > 0 ? m3 / a3 : 0.33;
   const out: TeamRating[] = ids.map((id) => {
     const x = r.get(id)!;
     return {
@@ -201,6 +215,10 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
       drb: x.def.orb,
       ftr: x.off.ftr,
       ftrD: x.def.ftr,
+      opp3: (() => {
+        const o = opp3.get(id)!;
+        return o.a > 0 ? o.m / o.a : lg3;
+      })(),
     };
   });
   out.sort((a, b) => b.adjOe - b.adjDe - (a.adjOe - a.adjDe));

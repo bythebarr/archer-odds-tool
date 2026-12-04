@@ -149,6 +149,11 @@ async function main() {
         const g = gradeLean({ kind: "margin", period: "game", lean: read.favorite.side }, final, close);
         const won = read.favorite.side === "away" ? margin > 0 : margin < 0;
         if (read.favorite.losesFactors) {
+          const dog = read.favorite.side === "away" ? "home" : "away";
+          const d = gradeLean({ kind: "margin", period: "game", lean: dog }, final, close);
+          rows.push({ date: day, game, key: "4f:flag", kind: "margin", period: "game", surfaced: true, lean: dog, edge: read.spread.edge, result: d.result, actual: d.actual, closingPrice: d.closingPrice });
+        }
+        if (read.favorite.losesFactors) {
           fav.n++;
           if (g.result === "hit") fav.covers++;
           if (g.result === "push") fav.pushes++;

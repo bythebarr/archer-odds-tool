@@ -29,6 +29,36 @@ function BattleRow({ b, offense, defense }: { b: Battle; offense: string; defens
   );
 }
 
+/** Efficiency alone, then each fitted correction (docs/cbb-factor-study.md), in points. */
+function Adjustments({ read, A, H }: { read: FourFactorsRead; A: string; H: string }) {
+  const a = read.adjustments;
+  const side = (x: number) => (x > 0 ? A : H);
+  const big = FACTORS.map((f) => ({ ...f, pts: a.margin[f.key] })).filter((f) => Math.abs(f.pts) >= 0.05);
+  const dMargin = read.projection.awayMargin - a.base.awayMargin;
+  const team = (m: number) => (Math.abs(m) < 0.05 ? "even" : `${side(m)} by ${f1(Math.abs(m))}`);
+  return (
+    <div className="mt-2 rounded-lg bg-muted/40 p-2 text-[11px] text-muted-foreground">
+      <p>
+        <span className="font-semibold text-foreground">Efficiency alone:</span> {team(a.base.awayMargin)}, total {f1(a.base.total)}.
+      </p>
+      <p>
+        <span className="font-semibold text-foreground">Factor matchup:</span>{" "}
+        {Math.abs(dMargin) < 0.05 ? "no change" : `${signed(Math.abs(dMargin))} toward ${side(dMargin)}`}
+        {big.length > 0 && ` (${big.map((f) => `${f.label.split(" (")[0]!.toLowerCase()} ${signed(Math.abs(f.pts))} ${side(f.pts)}`).join(", ")})`}.
+      </p>
+      <p>
+        <span className="font-semibold text-foreground">3-point luck:</span>{" "}
+        {Math.abs(a.totalOpp3) < 0.05
+          ? "both defenses' opponents have shot about average from three"
+          : a.totalOpp3 > 0
+            ? `opponents have shot cold from three against these defenses, which mostly doesn't last: ${signed(a.totalOpp3)} to the total`
+            : `opponents have shot hot from three against these defenses, which mostly doesn't last: ${signed(a.totalOpp3)} to the total`}
+        ; shooting already counted in efficiency {signed(a.totalShooting)}.
+      </p>
+    </div>
+  );
+}
+
 /**
  * The possession-based four-factors read for one game (docs/cbb-four-factors.md):
  * the projected score from adjusted efficiency and tempo, the eight battles
@@ -125,6 +155,9 @@ export function FourFactorsPanel({ read, frozen, asOf }: { read: FourFactorsRead
         {f1(p.possessions)} possessions projected; points per 100 possessions, adjusted for opponents (lower defense is better).
         {read.neutral ? " Neutral site: no home court." : ` Home court worth 3 pts to ${H}.`}
       </p>
+
+      {/* What the fitted corrections changed (v3 reads; older frozen reads have none). */}
+      {read.adjustments && <Adjustments read={read} A={A} H={H} />}
 
       {/* The eight battles. */}
       <div className="mt-3 flex items-center justify-between gap-2">

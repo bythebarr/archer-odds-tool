@@ -39,7 +39,8 @@ export const addDays = (day: string, n: number) => {
 
 /** What each frozen four-factors prediction carries (ModelPrediction.featureSnapshot). */
 export interface Cbb4fFrozen {
-  category: "4f:spread" | "4f:total";
+  /** 4f:flag: against a market favorite that loses the four-factor matchup (docs/cbb-factor-study.md). */
+  category: "4f:spread" | "4f:total" | "4f:flag";
   kind: "margin" | "total";
   period: "game";
   lean: "away" | "home" | "over" | "under" | null;
@@ -124,6 +125,10 @@ export function fourFactorsPredictions(eventRef: string, startsAt: string, read:
   return [
     { marketKey: "cbb4f:spread", feature: { category: "4f:spread", kind: "margin", period: "game", lean: read.spread.lean, edge: read.spread.edge, surfaced: read.spread.surfaced, confidence: read.spread.confidence, read } },
     { marketKey: "cbb4f:total", feature: { category: "4f:total", kind: "total", period: "game", lean: read.total.lean, edge: read.total.edge, surfaced: read.total.surfaced, confidence: read.spread.confidence, read } },
+    // The flag as a call of its own: the underdog, when the market's favorite loses the factors.
+    ...(read.favorite?.by === "market" && read.favorite.losesFactors
+      ? [{ marketKey: "cbb4f:flag", feature: { category: "4f:flag" as const, kind: "margin" as const, period: "game" as const, lean: read.favorite.side === "away" ? ("home" as const) : ("away" as const), edge: read.spread.edge, surfaced: true, confidence: read.spread.confidence, read } }]
+      : []),
   ];
 }
 

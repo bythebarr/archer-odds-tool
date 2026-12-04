@@ -45,6 +45,13 @@ This is a long-run D1 figure, set as a constant and not fitted here. The result 
 
 **Weighted factor edge.** Oliver's weights are eFG 40%, turnovers 25%, offensive rebounding 20% and free throws 15%. The edge is the weighted sum of (away offense's z − home offense's z), so positive favors away.
 
+**Fitted corrections (v3).** On top of efficiency, the projection adds corrections fitted on the 2025-26 season and checked on 2026-27 games the fit never saw (`docs/cbb-factor-study.md`):
+
+- **Margin:** points per D1 spread of each battle. Shooting −0.43 (already counted in efficiency), turnovers +0.35, offensive rebounding +0.77, free throws +0.26.
+- **Total:** opponents' 3P% is mostly luck, so two defenses whose opponents have shot cold add to the total (−23.4 × the combined opponents' 3P% against the league's). The shooting battles are trimmed by −1.15 per D1 spread.
+
+The breakdown shows efficiency alone, then each correction in points. Out of sample, the margin miss fell from 10.39 to 10.21 and the total miss from 13.58 to 13.31.
+
 **Lean.** Spread edge = projected away margin + the away line; total edge = projected total − the total. A side lean is called at 4+ points and a total at 6+. Both bars were set 2026-12-04, before any result, and are revisited only with graded results.
 
 **Confidence (side leans):**
@@ -55,7 +62,7 @@ This is a long-run D1 figure, set as a constant and not fitted here. The result 
 | Medium | The lean side wins 4+ of 8, and the weighted edge points its way |
 | Low | Otherwise: the factors don't back the projection. A low-confidence lean is never called, whatever its size |
 
-**Favorite flag.** The market's favorite, or the model's when no line is posted, "loses the factors" when it wins 3 or fewer of the 8 battles, or splits 4–4 with the weighted edge 0.25+ the other way. The breakdown says so in words.
+**Favorite flag.** The market's favorite, or the model's when no line is posted, "loses the factors" when it wins 3 or fewer of the 8 battles, or splits 4–4 with the weighted edge 0.25+ the other way. The breakdown says so in words. When the market's favorite is flagged, the underdog is recorded as a call of its own (`cbb4f:flag`) and graded against the close. Across two seasons, going against flagged favorites hit 55.6% of 879 (52.3–58.9; `docs/cbb-factor-study.md`). That is the one rule tested that has held up, and the forward record decides whether it lasts.
 
 ## Where it shows
 
@@ -67,59 +74,58 @@ This is a long-run D1 figure, set as a constant and not fitted here. The result 
   - the flag, when it applies.
 
   It shows the frozen read when the daily job recorded one. Otherwise it's computed from ratings built on the stored box scores, cached for an hour per day, with the read itself cached 5 minutes. Nothing is fetched per view.
-- **`/cbb` → Matchup composite**: the model's graded record, spread by confidence tier and total. Called leans and every read are shown side by side, so the record shows whether confidence means anything. The season backfill below appears under it, marked retrospective.
+- **`/cbb` → Matchup composite**: the model's graded record: spread by confidence tier, total, and against flagged favorites. Called leans and every read are shown side by side, so the record shows whether confidence means anything. The season backfill below appears under it, marked retrospective.
 
 ## Daily job and grading
 
 `npm run cbb:daily` (the `cbb-daily` Action, 10:37 ET):
 
 1. Stores the box score of every final game since the last stored day, rechecking the last 3 days for late finals. The first run stores the season so far (about 2,000 summaries, 4 at a time, a few minutes; the workflow allows 40).
-2. Builds ratings from games before today and freezes a spread read and a total read for every game that hasn't started, under model key `cbb:fourfactors` (version `cbb-4f-v2`).
+2. Builds ratings from games before today and freezes a spread read and a total read for every game that hasn't started, plus the flag call when it applies, under model key `cbb:fourfactors` (version `cbb-4f-v3`).
 3. Grades both CBB models' leans against the closing DraftKings line and the final (`gradeFinals`).
 
 Each model's steps fail independently, so a TeamRankings outage doesn't stop this model, and the reverse.
 
-## Season backfill (Nov 3 – Dec 3, 2026)
+## Season backfill (Nov 3 – Dec 3, 2026), v3
 
-`npx tsx scripts/cbb-4f-backfill.ts` replays the model: for each day, it builds ratings from the box scores of games before that day only, reads each game against its DraftKings closing line (ESPN summary), and grades it on the final. Results are in `src/lib/cbb/fourFactorsBackfill.json` and on `/cbb`.
+`npm run cbb:4f-backfill` replays the model: for each day, it builds ratings from the box scores of games before that day only, reads each game against its DraftKings closing line (ESPN summary), and grades it on the final. Results are in `src/lib/cbb/fourFactorsBackfill.json` and on `/cbb`. v3's corrections were fitted on 2025-26 only, so this season is out of sample for them. The full 2025-26 replay (4,738 games) is in `docs/cbb-factor-study.md`.
 
 **Coverage.** Of 1,320 Division I games, 822 were read. The other 498 came before both teams had 3 rated games, mostly in November.
 
 **Accuracy against the close:**
 
-| | Model | Closing line |
-|---|---|---|
-| Margin, mean absolute miss | 10.4 pts | 9.6 pts |
-| Margin, RMSE | 13.2 | 12.0 |
-| Total, mean absolute miss | 13.6 | 13.0 |
-| Margin miss, November → December | 10.5 → 9.9 | 9.7 → 9.2 |
+| | v2 | v3 | Closing line |
+|---|---|---|---|
+| Margin, mean absolute miss | 10.39 | 10.21 | 9.63 |
+| Margin, RMSE | 13.17 | 12.87 | 12.00 |
+| Total, mean absolute miss | 13.58 | 13.31 | 12.96 |
+| Margin miss, November → December (v3) | | 10.31 → 9.72 | 9.73 → 9.15 |
 
-**Against the spread and total** (Wilson 95% range; ROI at the closing price):
+For 2025-26 as a whole, v3 missed the margin by 9.08 and the close by 8.86. By February it was 8.79 against 8.75.
+
+**Against the spread and total**, v3 (Wilson 95% range; ROI at the closing price):
 
 | Read | Called | Hit | ROI | Every read |
 |---|---|---|---|---|
-| Spread, all tiers | 115 | 53.0% (44.0–61.9) | +0.9% | 52.1% of 822 |
-| Spread, high confidence | 31 | 48.4% (32.0–65.2) | −7.3% | 53.3% of 90 |
-| Spread, medium | 84 | 54.8% (44.1–65.0) | +3.9% | 48.1% of 235 |
-| Spread, low (never called) | — | — | — | 53.7% of 497 |
-| Total | 198 | 52.5% (45.6–59.4) | +0.3% | 50.2% of 822 |
+| Spread, all tiers | 126 | 48.4% (39.9–57.1) | −7.8% | 52.1% of 822 |
+| Spread, high confidence | 40 | 42.5% (28.5–57.8) | −18.7% | 53.0% of 117 |
+| Spread, medium | 86 | 51.2% (40.8–61.4) | −2.8% | 47.8% of 245 |
+| Spread, low (never called) | — | — | — | 54.1% of 460 |
+| Total | 136 | 60.3% (51.9–68.1) | +15.0% | 51.1% of 822 |
+| Against flagged favorites | 137 | 56.9% (48.6–64.9) | +8.0% | |
 
-**Bigger spread edges** (every read): 0–2 pts 53%, 2–4 50%, 4–6 55%, 6–8 48%, 8+ 52%. There's no slope.
+**Reading it:**
 
-**The favorite flag.** 137 market favorites lost the factors (3 or fewer of 8 battles). They covered 43.1%, so going against them hit 56.9% (48.6–64.9). Other favorites covered 46.1% of 685. That points the way the flag says, but the range includes 50%, and one look like this isn't proof.
-
-**What it says:**
-
-- **The ratings work as a projection.** They land within about 0.8 points of the closing line's accuracy, and closer in December as samples grow. That's the expected result for a public-data model: the close already prices in this kind of information.
-- **No edge against the close yet.** No row's range sits clear of 50%.
-- **The confidence tiers don't separate.** Low-confidence reads did no worse than high. The tier rules were set before any result and stay as they are. The forward record will show whether they mean anything once samples are bigger.
-- **The favorite flag is the one thing to watch.** It is directionally right but not significant.
+- **The projection is close to the market**, and closer as the season goes on. That's the expected result for a public-data model.
+- **No edge on spreads.** The confidence tiers don't separate, and high confidence did worst in both seasons.
+- **The called totals' 60.3% doesn't hold in 2025-26** (50.5% of 297): it's noise.
+- **The flag held up in both seasons**, as above.
 
 **Caveats.** Closing lines are the hardest benchmark (the live job reads the morning line). It covers one book. November ratings rest on 3–6 games per team.
 
 ## Known limits
 
-- **Untuned home court.** It's a constant, not fitted to this season.
+- **Home court** is a constant (3 pts). In 2025-26 the model's average miss at true home sites was +0.4 pts, so it's about right.
 - **No preseason prior.** Early-season ratings shrink toward the D1 average, not toward a preseason projection (KenPom and T-Rank use last season and roster data). Seeding from last season's box scores is a possible next step.
 - **Equal game weights.** There's no recency weighting and no blowout cap.
 - **First-half lines** aren't modelled here. The composite's first-half reads are separate.

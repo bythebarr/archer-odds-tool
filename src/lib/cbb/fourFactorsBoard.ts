@@ -61,7 +61,7 @@ export const getCbbFourFactorsRecords = unstable_cache(
     return categoryRecords(
       settled.map((s) => {
         const f = s.prediction.featureSnapshot as unknown as Cbb4fFrozen;
-        const key = f.category === "4f:spread" ? `4f:spread:${f.confidence ?? "none"}` : "4f:total";
+        const key = f.category === "4f:spread" ? `4f:spread:${f.confidence ?? "none"}` : f.category;
         return { key, surfaced: f.surfaced, lean: f.lean ?? "", kind: f.kind, period: f.period, result: s.result as Result, actual: s.actual, closingPrice: s.closingPrice };
       })
     );
