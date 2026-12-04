@@ -23,6 +23,7 @@ interface Backfill {
 
 export function CbbBackfill() {
   const b = backfill as unknown as Backfill;
+  if (!b.reads) return null; // results not built yet: show nothing rather than an empty table
   const rec = (key: string, surfaced: boolean) => b.records.find((r) => r.key === key && r.surfaced === surfaced);
   return (
     <section className="mt-5 rounded-xl border border-dashed border-border p-3">
