@@ -7,9 +7,12 @@
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { etDayBoundsUtc } from "@/lib/dateEt";
-import { CBB_MODEL_KEY, type CbbFrozenRead } from "./daily";
+import { CBB_MODEL_KEY, loadSnapshot, readsForGame, type CbbFrozenRead } from "./daily";
 import { categoryRecords, type CategoryRecord, type Result } from "./grade";
-import { findCbbGame } from "./projections";
+import { cbbProjection, findCbbGame, type CbbProjection } from "./projections";
+import { fetchCbbDay } from "./espnSlate";
+import { linesFromRows } from "./lines";
+import { trResolver } from "./teams";
 
 export interface CbbBoardGame {
   eventId: string;
@@ -91,4 +94,42 @@ export const getCbbEventReads = unstable_cache(
   },
   ["cbb-event-reads-v1"],
   { revalidate: 300 }
+);
+
+/** A game the daily job hasn't frozen yet (a later day, or before the morning run), read from the latest snapshot. */
+export interface CbbPreviewGame {
+  eventId: string;
+  startsAt: string;
+  away: string;
+  home: string;
+  lines: { awaySpread: number | null; total: number | null };
+  projection: CbbProjection;
+  /** The TeamRankings snapshot it was read from. */
+  asOf: string;
+}
+
+/**
+ * Preview lines for a day's games that haven't started: the same composite
+ * the daily job freezes, from the latest stored TeamRankings snapshot (stats
+ * through the day before it) and the lines on file. Not recorded or graded:
+ * the game-day freeze replaces it. Projections only (no per-category detail),
+ * built at most every 15 minutes per day.
+ */
+export const getCbbPreview = unstable_cache(
+  async (date: string): Promise<CbbPreviewGame[]> => {
+    const latest = await prisma.cbbTeamStat.findFirst({ where: { asOf: { lte: date } }, orderBy: { asOf: "desc" }, select: { asOf: true } });
+    if (!latest) return [];
+    const snapshot = await loadSnapshot(latest.asOf);
+    const resolve = trResolver(new Set([...snapshot.values()].flatMap((l) => l.map((r) => r.teamSlug))));
+    const games = (await fetchCbbDay(date)).filter((g) => g.state === "pre");
+    const lineRows = await prisma.sportEventLine.findMany({ where: { eventId: { in: games.map((g) => g.eventId) } } });
+    return games.flatMap((g) => {
+      const lines = linesFromRows(lineRows.filter((l) => l.eventId === g.eventId));
+      const { reads } = readsForGame(g, latest.asOf, snapshot, resolve, lines);
+      if (!reads.length) return [];
+      return [{ eventId: g.eventId, startsAt: g.startsAt, away: g.away, home: g.home, lines: { awaySpread: lines.awaySpread, total: lines.total }, projection: cbbProjection(reads), asOf: latest.asOf }];
+    });
+  },
+  ["cbb-preview-v1"],
+  { revalidate: 900 }
 );

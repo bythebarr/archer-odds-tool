@@ -7,8 +7,8 @@ import { EventBreakdown, EventFaceOff } from "@/components/allSports/EventBreakd
 import { GameMarketBoard } from "@/components/game/GameMarketBoard";
 import { SectionTitle } from "@/components/matchup/Matchup";
 import { soccerPropsLink } from "@/lib/queries/soccerProps";
-import { getCbbEventReads } from "@/lib/cbb/board";
-import { cbbProjection } from "@/lib/cbb/projections";
+import { getCbbEventReads, getCbbPreview } from "@/lib/cbb/board";
+import { cbbProjection, findCbbGame } from "@/lib/cbb/projections";
 import { CbbProjectedLines } from "@/components/cbb/CbbProjectedLines";
 import { FourFactorsPanel } from "@/components/cbb/FourFactorsPanel";
 import { getCbbFourFactors } from "@/lib/cbb/fourFactorsBoard";
@@ -54,6 +54,11 @@ export default async function AllSportEventPage({ params }: { params: Params }) 
         getCbbFourFactors(view.id, view.away, view.home, false).catch(() => null),
       ])
     : [null, null];
+  // Not frozen yet (a later day, or before the morning run): preview lines from the latest snapshot.
+  const cbbPreview =
+    ncaab && !cbb && view.status === "scheduled"
+      ? findCbbGame(await getCbbPreview(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(view.startsAt)).catch(() => []), { id: view.id, away: view.away, home: view.home })
+      : null;
   const teams = {
     home: { name: view.home, abbreviation: initials(view.home), logoUrl: view.homeLogo },
     away: { name: view.away, abbreviation: initials(view.away), logoUrl: view.awayLogo },
@@ -86,6 +91,16 @@ export default async function AllSportEventPage({ params }: { params: Params }) 
           <p className="mt-2 text-[11px] text-muted-foreground">
             From the matchup composite: each team&apos;s season and home/away averages blended (first-half margin and scoring for the 1st half). The
             market column is DraftKings when the reads were taken; no first-half prices in the free feed.
+          </p>
+        </section>
+      )}
+      {!cbb && cbbPreview && (
+        <section className="mt-6">
+          <SectionTitle>ARCHR lines · full game &amp; 1st half · preview</SectionTitle>
+          <CbbProjectedLines projection={cbbPreview.projection} away={cbbPreview.away} home={cbbPreview.home} market={cbbPreview.lines} />
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            A preview from the latest TeamRankings numbers (through {cbbPreview.asOf}). The graded read is recorded the morning of the game, when these
+            update. No first-half prices in the free feed.
           </p>
         </section>
       )}

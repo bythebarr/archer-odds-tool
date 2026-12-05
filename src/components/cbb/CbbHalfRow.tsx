@@ -20,6 +20,7 @@ export function CbbHalfRow({
   awayLogo = "",
   homeLogo = "",
   lines,
+  preview = false,
 }: {
   href: string;
   startsAt: string;
@@ -28,12 +29,14 @@ export function CbbHalfRow({
   awayLogo?: string;
   homeLogo?: string;
   lines: CbbLines | null;
+  /** From the latest numbers, before the game-day read is recorded. */
+  preview?: boolean;
 }) {
   const grid = gridOf(false, false, true);
   return (
     <div className="rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className="flex items-center justify-between px-3 pb-1.5 pt-2.5 text-[11px]">
-        <span className="font-medium text-muted-foreground">{startLabel(startsAt)} · 1st half</span>
+        <span className="font-medium text-muted-foreground">{startLabel(startsAt)} · 1st half{preview && lines ? " · preview" : ""}</span>
         <Link href={href} className="font-semibold text-primary hover:underline">
           Breakdown ›
         </Link>
