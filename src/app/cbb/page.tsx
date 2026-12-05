@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { todayEt, isValidEtDate } from "@/lib/dateEt";
-import { getCbbBoard } from "@/lib/cbb/board";
+import { getCbbBoard, getCbbPreview } from "@/lib/cbb/board";
 import { CATEGORIES } from "@/lib/cbb/categories";
 import type { CbbFrozenRead } from "@/lib/cbb/daily";
 import { PageShell } from "@/components/PageShell";
@@ -94,6 +94,8 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
     view === "model" ? [] : ((await getSportBoard("basketball", "ncaab").catch(() => null))?.boards[0]?.events ?? []).filter((e) => etDay(e.startsAt) === date);
   // 1st half: every board game with its frozen read, then any frozen game the board no longer lists (started, or a past day).
   const halfRows = events.map((e) => ({ event: e, game: findCbbGame(board.games, e) }));
+  // Games not frozen yet (a later day, or before the morning run): preview lines from the latest snapshot.
+  const preview = view === "1h" && halfRows.some((r) => !r.game) ? await getCbbPreview(date).catch(() => []) : [];
   const matched = new Set(halfRows.map((r) => r.game?.eventId).filter(Boolean));
   const halfExtra = board.games.filter((g) => !matched.has(g.eventId));
   const query = (v: View) => `/cbb?date=${date}${v === "game" ? "" : `&view=${v}`}`;
@@ -146,7 +148,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
               <AllSportListHeader threeWay={false} vs />
               <div className="space-y-2">
                 {halfRows.map(({ event: e, game }) => (
-                  <CbbHalfRow key={e.id} href={eventHref(e.id)} startsAt={e.startsAt.toISOString()} away={e.away} home={e.home} awayLogo={e.awayLogo} homeLogo={e.homeLogo} lines={game ? cbbProjection(game.reads).h1 : null} />
+                  <CbbHalfRow key={e.id} href={eventHref(e.id)} startsAt={e.startsAt.toISOString()} away={e.away} home={e.home} awayLogo={e.awayLogo} homeLogo={e.homeLogo} lines={game ? cbbProjection(game.reads).h1 : (findCbbGame(preview, e)?.projection.h1 ?? null)} preview={!game} />
                 ))}
                 {halfExtra.map((g) => (
                   <CbbHalfRow key={g.eventId} href={eventHref(g.eventId)} startsAt={g.startsAt} away={g.away} home={g.home} lines={cbbProjection(g.reads).h1} />
