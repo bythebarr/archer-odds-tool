@@ -36,6 +36,9 @@ A raw season average hides how differently a team plays at home and on the road.
 - **Total.** Away scoring is the mean of the away team's points-for composite and the home team's points-allowed composite, and home scoring the reverse. The projected total is the sum of the two, and the edge is that minus the posted total.
 - **Side.** z is the matchup divided by the spread of a *two-team difference* in the stat (√2 × the spread of Division I season averages), so categories measured in different units share one threshold.
 - **First-half margin.** The free feed has no first-half prices, so it's set against a **proxy line: half the full-game spread** (margins split roughly evenly by half) and graded the same way. The first-half total gets no proxy, because first halves aren't half the total.
+- **Missing splits.** A team with no home (or road) games yet has no split. TeamRankings shows "--", and its season average stands alone. (Before 2026-12-07 the "--" was read as 0, which halved those teams' composites; see `docs/cbb-audit.md`.)
+
+**The 1st-half lines shown on the 1st-half tab and the breakdowns** no longer come from this composite when the game has a four-factors read. They are the four-factors projection × the Division I first-half share, which missed this season's first halves by 7.9 points against the composite's 10.0 on the same games (`docs/cbb-audit.md`). The composite's first-half leans are still frozen and graded as described here.
 
 **Thresholds** were set on 2026-12-04, before any outcome:
 

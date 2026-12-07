@@ -41,6 +41,9 @@ describe("ESPN box scores", () => {
     expect(b).toMatchObject({ eventId: "espn:401916292", day: "2026-12-03", neutral: false, periods: 2 });
     expect(b.home).toEqual({ id: "84", location: "Indiana", name: "Indiana Hoosiers", pts: 88, fgm: 32, fga: 57, tpm: 9, tpa: 21, fta: 20, orb: 12, drb: 25, tov: 9 });
     expect(b.away.tov).toBe(13); // total turnovers, team turnovers included
+    const halves = structuredClone(SUMMARY);
+    halves.header!.competitions![0]!.competitors![0]!.linescores = [{ displayValue: "41" }, { displayValue: "47" }];
+    expect(parseBoxScore("401916292", halves)!.home.h1).toBe(41);
   });
 
   it("skips a game that isn't final or is missing a figure", () => {

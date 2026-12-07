@@ -31,14 +31,20 @@ export interface CompositeParts {
   venueAvg: number;
   venue: "home" | "away";
   composite: number;
+  /** No games at this venue yet: the season average stands in for the split. */
+  noSplit?: true;
 }
 
-/** A team's composite for a stat at a venue; null without both numbers. */
+/**
+ * A team's composite for a stat at a venue; null without a season average. A
+ * team with no games at that venue yet (early season: a team that has only
+ * played at home) has no split, so its season average stands alone.
+ */
 export function compositeOf(row: Pick<TrRow, "season" | "home" | "away"> | undefined, venue: Venue): CompositeParts | null {
   if (!row || row.season === null) return null;
   const split = venue === "home" ? "home" : "away";
   const venueAvg = row[split];
-  if (venueAvg === null) return null;
+  if (venueAvg === null) return { season: row.season, venueAvg: row.season, venue: split, composite: row.season, noSplit: true };
   return { season: row.season, venueAvg, venue: split, composite: (row.season + venueAvg) / 2 };
 }
 

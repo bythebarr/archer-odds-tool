@@ -14,7 +14,12 @@ import { SportCarousel } from "@/components/book/SportCarousel";
 import { AllSportEventRow, AllSportListHeader } from "@/components/allSports/AllSportEventRow";
 import { getSportBoard, type BoardEvent } from "@/lib/queries/allSports";
 import { cbbProjection, findCbbGame } from "@/lib/cbb/projections";
-import { getCbbFourFactorsRecords } from "@/lib/cbb/fourFactorsBoard";
+import { getCbbFourFactorsDay, getCbbFourFactorsRecords } from "@/lib/cbb/fourFactorsBoard";
+import { getCbbAudit } from "@/lib/cbb/auditBoard";
+import { fourFactorsH1 } from "@/lib/cbb/projections";
+import { CbbAudit } from "@/components/cbb/CbbAudit";
+import auditBackfill from "@/lib/cbb/auditBackfill.json";
+import type { Audit } from "@/lib/cbb/audit";
 
 /**
  * College basketball: the TeamRankings matchup composite (docs/cbb-composite.md).
@@ -41,11 +46,11 @@ function Composites({ parts }: { parts: CbbFrozenRead["awayComposites"] }) {
   return (
     <span className="font-mono text-[11px] tabular-nums">
       {parts.map((p, i) => (
-        <span key={p.stat} className="block" title={`${p.stat}: season ${p.season} · ${p.venue} ${p.venueAvg} → composite ${p.composite}`}>
+        <span key={p.stat} className="block" title={p.noSplit ? `${p.stat}: season ${p.season}; no ${p.venue} games yet, so the season average stands alone` : `${p.stat}: season ${p.season} · ${p.venue} ${p.venueAvg} → composite ${p.composite}`}>
           {parts.length > 1 && <span className="text-muted-foreground">{i === 0 ? "for " : "alw "}</span>}
           {stat(p.season)}
           <span className="text-muted-foreground"> | {p.venue === "home" ? "H" : "A"} </span>
-          {stat(p.venueAvg)}
+          {p.noSplit ? <span className="text-muted-foreground">none yet</span> : stat(p.venueAvg)}
           <span className="text-muted-foreground"> → </span>
           <span className="font-semibold text-foreground">{stat(p.composite, 2)}</span>
         </span>
@@ -88,6 +93,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
   const view: View = params.view === "1h" || params.view === "model" ? params.view : "game";
   const board = await getCbbBoard(date);
   const ffRecords = view === "model" ? await getCbbFourFactorsRecords().catch(() => []) : [];
+  const liveAudit = view === "model" ? await getCbbAudit().catch(() => null) : null;
   const surfacedCount = board.games.reduce((a, g) => a + g.reads.filter((r) => r.surfaced).length, 0);
   const rec = (key: string, surfaced: boolean) => board.records.find((r) => r.key === key && r.surfaced === surfaced);
   const events: BoardEvent[] =
@@ -96,6 +102,14 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
   const halfRows = events.map((e) => ({ event: e, game: findCbbGame(board.games, e) }));
   // Games not frozen yet (a later day, or before the morning run): preview lines from the latest snapshot.
   const preview = view === "1h" && halfRows.some((r) => !r.game) ? await getCbbPreview(date).catch(() => []) : [];
+  // The 1st-half line: the four-factors projection × the D1 first-half share where a game has a four-factors read (docs/cbb-audit.md);
+  // else the composite's own first-half line.
+  const ffDay = view === "1h" ? await getCbbFourFactorsDay(date).catch(() => []) : [];
+  const halfLines = (e: { id: string; away: string; home: string }, game: (typeof board.games)[number] | null) => {
+    const ff = findCbbGame(ffDay, e);
+    if (ff) return { lines: fourFactorsH1(ff.read), preview: !ff.frozen };
+    return { lines: game ? cbbProjection(game.reads).h1 : (findCbbGame(preview, e)?.projection.h1 ?? null), preview: !game };
+  };
   const matched = new Set(halfRows.map((r) => r.game?.eventId).filter(Boolean));
   const halfExtra = board.games.filter((g) => !matched.has(g.eventId));
   const query = (v: View) => `/cbb?date=${date}${v === "game" ? "" : `&view=${v}`}`;
@@ -138,8 +152,10 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
       {view === "1h" && (
         <section className="mt-5">
           <p className="mb-3 text-[11px] text-muted-foreground">
-            First-half spread and total from ARCHR&apos;s matchup composite (each team&apos;s first-half margin and first-half scoring, season and home/away
-            blended). No book in our free feed posts first-half prices, so these are ARCHR&apos;s own lines; no first-half moneyline yet.
+            First-half spread and total from ARCHR&apos;s Four Factors projection (opponent-adjusted efficiency and tempo) × the share Division I teams
+            score in the first half: 53.5% of the margin, 46.8% of the total. It missed this season&apos;s first halves by far less than the composite&apos;s
+            own first-half line (see the audit under Matchup composite), which still fills in where a team has under 3 rated games. No book in our free
+            feed posts first-half prices, so these are ARCHR&apos;s own lines; no first-half moneyline yet.
           </p>
           {halfRows.length + halfExtra.length === 0 ? (
             <EmptyState title="No first-half lines for this day">They post each morning when the daily job reads the slate.</EmptyState>
@@ -148,10 +164,10 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
               <AllSportListHeader threeWay={false} vs />
               <div className="space-y-2">
                 {halfRows.map(({ event: e, game }) => (
-                  <CbbHalfRow key={e.id} href={eventHref(e.id)} startsAt={e.startsAt.toISOString()} away={e.away} home={e.home} awayLogo={e.awayLogo} homeLogo={e.homeLogo} lines={game ? cbbProjection(game.reads).h1 : (findCbbGame(preview, e)?.projection.h1 ?? null)} preview={!game} />
+                  <CbbHalfRow key={e.id} href={eventHref(e.id)} startsAt={e.startsAt.toISOString()} away={e.away} home={e.home} awayLogo={e.awayLogo} homeLogo={e.homeLogo} {...halfLines(e, game)} />
                 ))}
                 {halfExtra.map((g) => (
-                  <CbbHalfRow key={g.eventId} href={eventHref(g.eventId)} startsAt={g.startsAt} away={g.away} home={g.home} lines={cbbProjection(g.reads).h1} />
+                  <CbbHalfRow key={g.eventId} href={eventHref(g.eventId)} startsAt={g.startsAt} away={g.away} home={g.home} lines={halfLines({ id: g.eventId, away: g.away, home: g.home }, g).lines} />
                 ))}
               </div>
             </>
@@ -246,6 +262,20 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
           </table>
         </div>
       </section>
+
+      {liveAudit && <CbbAudit audit={liveAudit} games={liveAudit.games} title="Model audit · this season, live" note="Games both models read before tip; rebuilt hourly from stored rows." />}
+      {(auditBackfill as unknown as { seasons: { label: string; from: string; to: string; games: number; compositeGames: number; audit: Audit }[] }).seasons
+        .slice()
+        .reverse()
+        .map((s) => (
+          <CbbAudit
+            key={s.label}
+            audit={s.audit}
+            games={Math.max(s.games, s.compositeGames)}
+            title={`Model audit · ${s.label} re-run (${s.from} to ${s.to}) · retrospective`}
+            note="Ratings and stats from the games before each day only."
+          />
+        ))}
 
       <FourFactorsBackfill />
 

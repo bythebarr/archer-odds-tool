@@ -13,6 +13,8 @@ import { fourFactorsRead, leagueOf, type FourFactorsRead } from "./fourFactors";
 import { MIN_GAMES, ratingByDisplayName } from "./ratings";
 import { linesFromRows } from "./lines";
 import { categoryRecords, type CategoryRecord, type Result } from "./grade";
+import { etDayBoundsUtc } from "@/lib/dateEt";
+import { fetchCbbDay } from "./espnSlate";
 
 export interface Cbb4fView {
   read: FourFactorsRead;
@@ -68,4 +70,51 @@ export const getCbbFourFactorsRecords = unstable_cache(
   },
   ["cbb-4f-records-v1"],
   { revalidate: 300 }
+);
+
+/** A day's four-factors read for each game: frozen before tip where the daily job ran, else computed from the latest ratings. */
+export interface Cbb4fDayGame {
+  eventId: string;
+  away: string;
+  home: string;
+  read: FourFactorsRead;
+  frozen: boolean;
+}
+
+/**
+ * Every game on a day with a four-factors read (both teams rated, 3+ games):
+ * the frozen read when there is one, else one computed from the latest
+ * ratings (cached an hour) and the lines on file. Built at most every 15
+ * minutes per day.
+ */
+export const getCbbFourFactorsDay = unstable_cache(
+  async (date: string): Promise<Cbb4fDayGame[]> => {
+    const { gte, lt } = etDayBoundsUtc(date);
+    const frozen = await prisma.modelPrediction.findMany({
+      where: { marketKey: "cbb4f:spread", run: { modelKey: CBB_4F_MODEL_KEY }, scheduledStartUtc: { gte, lt } },
+      select: { eventRef: true, featureSnapshot: true },
+    });
+    const out: Cbb4fDayGame[] = frozen.map((p) => {
+      const read = (p.featureSnapshot as unknown as Cbb4fFrozen).read;
+      return { eventId: p.eventRef, away: read.away, home: read.home, read, frozen: true };
+    });
+    const have = new Set(out.map((g) => g.eventId));
+    const games = (await fetchCbbDay(date)).filter((g) => g.state === "pre" && !have.has(g.eventId));
+    if (!games.length) return out;
+    const table = await cachedRatings(todayEt());
+    if (!table) return out;
+    const byId = new Map(table.teams.map((t) => [t.id, t]));
+    const lg = leagueOf(table.teams);
+    const lineRows = await prisma.sportEventLine.findMany({ where: { eventId: { in: games.map((g) => g.eventId) } } });
+    for (const g of games) {
+      const a = byId.get(g.awayId);
+      const h = byId.get(g.homeId);
+      if (!a || !h || a.games < MIN_GAMES || h.games < MIN_GAMES) continue;
+      const lines = linesFromRows(lineRows.filter((l) => l.eventId === g.eventId));
+      out.push({ eventId: g.eventId, away: g.away, home: g.home, read: fourFactorsRead({ away: g.away, home: g.home, neutral: g.neutral }, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total }), frozen: false });
+    }
+    return out;
+  },
+  ["cbb-4f-day-v1"],
+  { revalidate: 900 }
 );

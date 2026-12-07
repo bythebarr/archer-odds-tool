@@ -4,6 +4,8 @@
  * straight off the frozen category reads (docs/cbb-composite.md). Pure.
  */
 import type { CbbFrozenRead } from "./daily";
+import type { FourFactorsRead } from "./fourFactors";
+import { FIRST_HALF_MARGIN_SHARE, FIRST_HALF_TOTAL_SHARE } from "./audit";
 
 export interface CbbLines {
   /** Projected away margin (positive: away wins by that much). */
@@ -26,6 +28,18 @@ export function cbbProjection(reads: CbbFrozenRead[]): CbbProjection {
     game: { awayMargin: matchupOf(reads, "spread"), total: matchupOf(reads, "total") },
     h1: { awayMargin: matchupOf(reads, "h1Spread"), total: matchupOf(reads, "h1Total") },
   };
+}
+
+/**
+ * The first-half line from the four-factors model: its opponent-adjusted
+ * full-game projection × the share of the margin (53.5%) and total (46.8%)
+ * Division I teams score in the first half. On 2026-27 it missed first halves
+ * by 7.9 points on average where the composite's own first-half line missed
+ * by far more (docs/cbb-audit.md), so the 1st-half tab uses it when a game has
+ * a four-factors read.
+ */
+export function fourFactorsH1(read: Pick<FourFactorsRead, "projection">): CbbLines {
+  return { awayMargin: read.projection.awayMargin * FIRST_HALF_MARGIN_SHARE, total: read.projection.total * FIRST_HALF_TOTAL_SHARE };
 }
 
 /** To the half point, the way a book hangs a line. */

@@ -70,15 +70,29 @@ export async function pullBoxScores(
   const d1 = await fetchD1Teams(opts.fetcher);
   const failures: string[] = [];
   const finals: string[] = [];
+  const halves = new Map<string, { home: number; away: number }>();
   let days = 0;
   for (; day < asOf; day = addDays(day, 1), days++) {
     try {
-      for (const g of await fetchCbbDay(day)) if (g.completed) finals.push(g.eventId);
+      for (const g of await fetchCbbDay(day))
+        if (g.completed) {
+          finals.push(g.eventId);
+          if (g.h1Home !== null && g.h1Away !== null) halves.set(g.eventId, { home: g.h1Home, away: g.h1Away });
+        }
     } catch (e) {
       failures.push(`${day}: ${(e as Error).message}`);
     }
   }
-  const have = new Set((await prisma.cbbGameBox.findMany({ where: { eventId: { in: finals } }, select: { eventId: true } })).map((b) => b.eventId));
+  const stored = await prisma.cbbGameBox.findMany({ where: { eventId: { in: finals } }, select: { eventId: true, home: true, away: true } });
+  const have = new Set(stored.map((b) => b.eventId));
+  // Box scores stored before first-half points were kept: add them from the scoreboard (the audit's first-half check).
+  for (const b of stored) {
+    const h = halves.get(b.eventId);
+    const home = b.home as unknown as BoxSide;
+    const away = b.away as unknown as BoxSide;
+    if (!h || home.h1 !== undefined) continue;
+    await prisma.cbbGameBox.update({ where: { eventId: b.eventId }, data: { home: { ...home, h1: h.home }, away: { ...away, h1: h.away } } });
+  }
   const todo = [...new Set(finals)].filter((id) => !have.has(id)).slice(0, opts.maxGames ?? 4000);
   const boxes: CbbBox[] = [];
   await pool(todo, opts.concurrency ?? 4, async (eventId) => {

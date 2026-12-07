@@ -47,8 +47,8 @@ export interface CbbFrozenRead {
   awaySlug: string;
   homeSlug: string;
   neutral: boolean;
-  awayComposites: { stat: string; season: number; venueAvg: number; venue: string; composite: number }[];
-  homeComposites: { stat: string; season: number; venueAvg: number; venue: string; composite: number }[];
+  awayComposites: { stat: string; season: number; venueAvg: number; venue: string; composite: number; noSplit?: true }[];
+  homeComposites: { stat: string; season: number; venueAvg: number; venue: string; composite: number; noSplit?: true }[];
   matchup: number;
   edge: number | null;
   lean: "away" | "home" | "over" | "under" | null;
@@ -88,7 +88,7 @@ export function readsForGame(game: CbbGame, asOf: string, snapshot: Map<string, 
   const stats = indexStats(snapshot);
   const spreads = new Map([...snapshot].map(([s, list]) => [s, statSpread(list)]));
   const reads = matchupReads({ awaySlug, homeSlug, neutral: game.neutral }, stats, spreads, lines);
-  const parts = (c: (typeof CATEGORIES)[number], list: { season: number; venueAvg: number; venue: string; composite: number }[]) => list.map((p, i) => ({ stat: c.stats[i]!, ...p }));
+  const parts = (c: (typeof CATEGORIES)[number], list: { season: number; venueAvg: number; venue: string; composite: number; noSplit?: true }[]) => list.map((p, i) => ({ stat: c.stats[i]!, ...p }));
   return {
     reads: reads.map((r, i) => ({
       version: CBB_VERSION,
