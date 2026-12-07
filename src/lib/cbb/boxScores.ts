@@ -32,6 +32,8 @@ export interface BoxSide extends BoxLine {
   id: string;
   location: string;
   name: string;
+  /** First-half points (the audit's first-half check); absent on box scores stored before it was kept. */
+  h1?: number;
 }
 
 export interface CbbBox {
@@ -68,7 +70,7 @@ export interface RawSummary {
       date?: string;
       neutralSite?: boolean;
       status?: { type?: { completed?: boolean } };
-      competitors?: { homeAway: "home" | "away"; score?: string; linescores?: unknown[]; team?: { id: string } }[];
+      competitors?: { homeAway: "home" | "away"; score?: string; linescores?: { displayValue?: string; value?: number }[]; team?: { id: string } }[];
     }[];
   };
 }
@@ -99,7 +101,8 @@ export function parseBoxScore(eventId: string, summary: RawSummary | null): CbbB
     if (!t || !c || !Number.isFinite(pts)) return null;
     const l = line(t, pts);
     if (!l) return null;
-    sides[ha] = { id: t.team.id, location: t.team.location ?? t.team.displayName, name: t.team.displayName, ...l };
+    const h1 = Number(c.linescores?.[0]?.value ?? c.linescores?.[0]?.displayValue);
+    sides[ha] = { id: t.team.id, location: t.team.location ?? t.team.displayName, name: t.team.displayName, ...l, ...(c.linescores?.[0] && Number.isFinite(h1) ? { h1 } : {}) };
   }
   const periods = Math.max(2, ...(comp.competitors ?? []).map((c) => c.linescores?.length ?? 0));
   return { eventId: eventId.startsWith("espn:") ? eventId : `espn:${eventId}`, day: etDay(comp.date), neutral: comp.neutralSite === true, periods, home: sides.home, away: sides.away };

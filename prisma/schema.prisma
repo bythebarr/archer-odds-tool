@@ -1953,7 +1953,7 @@ model CbbGameBox {
   /// Whether each side is in ESPN's Division I list; ratings use D1-vs-D1 games only.
   homeD1   Boolean
   awayD1   Boolean
-  /// BoxSide: id, location, name, pts, fgm, fga, tpm, fta, orb, drb, tov.
+  /// BoxSide: id, location, name, pts, fgm, fga, tpm, tpa, fta, orb, drb, tov, h1 (first-half points, when kept).
   home     Json
   away     Json
   pulledAt DateTime @default(now())
