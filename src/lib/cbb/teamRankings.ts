@@ -65,8 +65,9 @@ export function parseStatPage(html: string): TrRow[] {
     if (!slug) continue;
     const cells = [...row.matchAll(/<td([^>]*)>([\s\S]*?)<\/td>/g)].map((c) => ({ sort: /data-sort="([^"]*)"/.exec(c[1]!)?.[1], text: strip(c[2]!) }));
     if (cells.length < 8) continue;
-    // data-sort carries the unrounded value; the text is the fallback.
-    const v = (i: number) => num(cells[i]!.sort ?? cells[i]!.text);
+    // data-sort carries the unrounded value; the text is the fallback. A split with no games shows "--"
+    // but sorts as data-sort="0": the text decides, or a team with no road games would average 0.
+    const v = (i: number) => (cells[i]!.text === "--" ? null : num(cells[i]!.sort ?? cells[i]!.text));
     out.push({ teamSlug: slug, teamName: cells[1]!.text, season: v(2), last3: v(3), last1: v(4), home: v(5), away: v(6), prevSeason: v(7) });
   }
   if (!out.length) throw new Error("TeamRankings: empty stat table");

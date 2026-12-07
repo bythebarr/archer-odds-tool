@@ -84,6 +84,11 @@ interface Row {
   result: Result;
   actual: number | null;
   closingPrice: number | null;
+  /** The projection behind the lean (projected away margin, or total; z on a side category) and the line it was set against. */
+  matchup: number | null;
+  line: number | null;
+  /** A team had no games at that venue yet, so its season average stood in for the split. */
+  noSplit: boolean;
 }
 
 async function main() {
@@ -120,7 +125,22 @@ async function main() {
       for (const r of reads) {
         if (!r.lean) continue;
         const graded = gradeLean({ kind: r.kind, period: r.period, lean: r.lean }, { homeScore: g.homeScore!, awayScore: g.awayScore!, h1Home: g.h1Home, h1Away: g.h1Away }, close);
-        rows.push({ date: day, game: `${g.away} @ ${g.home}`, key: r.category, kind: r.kind, period: r.period, surfaced: r.surfaced, lean: r.lean, edge: r.edge, result: graded.result, actual: graded.actual, closingPrice: graded.closingPrice });
+        rows.push({
+          date: day,
+          game: `${g.away} @ ${g.home}`,
+          key: r.category,
+          kind: r.kind,
+          period: r.period,
+          surfaced: r.surfaced,
+          lean: r.lean,
+          edge: r.edge,
+          result: graded.result,
+          actual: graded.actual,
+          closingPrice: graded.closingPrice,
+          matchup: Number.isFinite(r.matchup) ? r.matchup : null,
+          line: r.kind === "total" ? close.total : close.awaySpread === null ? null : r.period === "1h" ? close.awaySpread / 2 : close.awaySpread,
+          noSplit: [...r.awayComposites, ...r.homeComposites].some((p) => p.noSplit),
+        });
       }
     }
     console.log(`${day}: ${games.length} finals, ${rows.length} graded reads so far`);

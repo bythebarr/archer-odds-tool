@@ -24,6 +24,12 @@ describe("TeamRankings stat pages", () => {
     ]);
   });
 
+  it("reads a split with no games (\"--\", sorted as 0) as no number, not 0", () => {
+    // TeamRankings marks an empty split as data-sort="0" with the text "--".
+    const html = page([row("coppin-st-eagles", "Coppin St", [28.25, 30.7, 28, "--", 28.25, 28.9])]).replace('data-sort="--"', 'data-sort="0"');
+    expect(parseStatPage(html)[0]).toMatchObject({ season: 28.25, home: null, away: 28.25 });
+  });
+
   it("fails loudly on a changed page rather than reading the wrong columns", () => {
     expect(() => parseStatPage(page([row("a", "A", [1, 2, 3, 4, 5, 6])], ["Rank", "Team", "2026", "Last 3", "Last 1", "Away", "Home", "2025"]))).toThrow(/unexpected columns/);
     expect(() => parseStatPage("<html>no table</html>")).toThrow(/no stat table/);
@@ -84,6 +90,8 @@ describe("the composite", () => {
     // At a neutral site neither team is home: the home team reads its road split too.
     expect(compositeOf(tr(80, 86, 72), "neutral-away")!.composite).toBe(76);
     expect(compositeOf({ season: null, home: 1, away: 1 }, "home")).toBeNull();
+    // No home games yet: the season average stands alone, never a split of 0.
+    expect(compositeOf({ season: 28, home: null, away: 30 }, "home")).toEqual({ season: 28, venueAvg: 28, venue: "home", composite: 28, noSplit: true });
   });
 
   const stats = new Map<string, Map<string, ReturnType<typeof tr>>>([

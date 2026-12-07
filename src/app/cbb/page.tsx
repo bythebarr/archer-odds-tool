@@ -41,11 +41,11 @@ function Composites({ parts }: { parts: CbbFrozenRead["awayComposites"] }) {
   return (
     <span className="font-mono text-[11px] tabular-nums">
       {parts.map((p, i) => (
-        <span key={p.stat} className="block" title={`${p.stat}: season ${p.season} · ${p.venue} ${p.venueAvg} → composite ${p.composite}`}>
+        <span key={p.stat} className="block" title={p.noSplit ? `${p.stat}: season ${p.season}; no ${p.venue} games yet, so the season average stands alone` : `${p.stat}: season ${p.season} · ${p.venue} ${p.venueAvg} → composite ${p.composite}`}>
           {parts.length > 1 && <span className="text-muted-foreground">{i === 0 ? "for " : "alw "}</span>}
           {stat(p.season)}
           <span className="text-muted-foreground"> | {p.venue === "home" ? "H" : "A"} </span>
-          {stat(p.venueAvg)}
+          {p.noSplit ? <span className="text-muted-foreground">none yet</span> : stat(p.venueAvg)}
           <span className="text-muted-foreground"> → </span>
           <span className="font-semibold text-foreground">{stat(p.composite, 2)}</span>
         </span>
