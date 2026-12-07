@@ -1,6 +1,6 @@
 name: CBB matchup composite (daily)
 
-# Once a day: pull TeamRankings' NCAAB stat pages into CbbTeamStat (public
+# Each morning: pull TeamRankings' NCAAB stat pages into CbbTeamStat (public
 # pages, robots.txt crawl delay honoured — about 2.5 minutes, which is why this
 # runs here and not in a 60-second Vercel cron route), store the ESPN box
 # scores of games since the last run for the four-factors model's ratings
@@ -16,10 +16,15 @@ on:
     # 15:37 UTC = 10:37 ET in winter (11:37 in summer): after TeamRankings
     # posts the previous night's games, before the first tips.
     - cron: "37 15 * * *"
+    # 04:37 UTC = 11:37 pm ET (winter): the evening-before run. Stores the
+    # day's finished box scores, then freezes tomorrow's four-factors reads
+    # that have a line posted, nearer the opening line (docs/cbb-plays.md).
+    # Games without a line yet wait for the morning run.
+    - cron: "37 4 * * *"
   workflow_dispatch:
     inputs:
       args:
-        description: "Extra arguments (--force re-pulls today's snapshot)"
+        description: "Extra arguments (--force re-pulls today's snapshot; --evening runs the evening-before freeze)"
         required: false
         default: ""
 
@@ -44,4 +49,4 @@ jobs:
       - name: Pull, freeze, grade
         run: |
           if [ -z "$DATABASE_URL" ]; then echo "Add a DATABASE_URL repository secret first."; exit 1; fi
-          npm run --silent cbb:daily -- ${{ inputs.args || '' }}
+          npm run --silent cbb:daily -- ${{ github.event.schedule == '37 4 * * *' && '--evening' || inputs.args || '' }}

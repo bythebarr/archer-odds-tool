@@ -8,6 +8,9 @@ import "dotenv/config";
  *
  *   npm run cbb:daily           the scheduled run (writes CbbTeamStat, CbbGameBox, PredictionRuns, settlements)
  *   npm run cbb:daily -- --force   re-pull today's snapshot even if stored
+ *   npm run cbb:daily -- --evening the evening-before run: store today's finished
+ *                                  box scores, then freeze tomorrow's four-factors
+ *                                  reads that have a line (docs/cbb-plays.md)
  *   npm run cbb:daily -- --dry     no database: pull TeamRankings live, read
  *                                  today's ESPN slate and its free odds, print
  *                                  every game's reads (the pipeline end to end,
@@ -64,8 +67,33 @@ async function dry() {
   for (const g of out) console.log(`@@GAME@@${JSON.stringify(g)}`);
 }
 
+async function evening() {
+  const { runCbbEvening } = await import("@/lib/cbb/daily");
+  const { recordPollLog } = await import("@/lib/pollingPolicy");
+  try {
+    const out = await runCbbEvening(new Date());
+    console.log(`@@CBB-EVENING@@${JSON.stringify(out)}`);
+    const errors = [out.boxes, out.fourFactors].flatMap((x) => ("error" in x ? [String(x.error)] : []));
+    await recordPollLog(
+      "cbb-evening",
+      `${errors.length ? "error" : "ok"}: ${JSON.stringify({
+        asOf: out.asOf,
+        errors,
+        boxScoresStored: "stored" in out.boxes ? out.boxes.stored : null,
+        fourFactorsFrozen: "frozen" in out.fourFactors ? out.fourFactors.frozen : null,
+        waiting: "skipped" in out.fourFactors ? out.fourFactors.skipped.filter((s) => s.includes("no spread posted")).length : null,
+      })}`
+    );
+    if (errors.length) process.exitCode = 1;
+  } catch (error) {
+    await recordPollLog("cbb-evening", `error: ${error instanceof Error ? error.message.slice(0, 200) : String(error)}`).catch(() => undefined);
+    throw error;
+  }
+}
+
 async function main() {
   if (args.has("--dry")) return dry();
+  if (args.has("--evening")) return evening();
   const { runCbbDaily } = await import("@/lib/cbb/daily");
   const { recordPollLog } = await import("@/lib/pollingPolicy");
   try {

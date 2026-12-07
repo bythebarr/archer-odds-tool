@@ -85,3 +85,37 @@ for k, kind, lo, hi, neu in TIERS:
     cw, cl_, cp = o["close"]
     print(f"{k:9} open {w}-{l}-{p} {w / (w + l):.1%} roi {(w * 100 / 110 - l) / (w + l):+.1%} | close {cw}-{cl_}-{cp} {cw / (cw + cl_):.1%} | moved toward v4 {o['moved'][0]}/{o['moved'][1]} | "
           + "  ".join(f"{SEASONS[s]} {a}-{b}" for s, (a, b) in o["seasons"].items()))
+
+# ---- Confidence (src/lib/cbb/leans.ts CONFIDENCE): v4's side at the opening line, by distance from it; neutral sites apart from 4 points up.
+BINS = [("spread", 6, 1e9, True), ("spread", 4, 6, True), ("spread", 6, 1e9, None), ("spread", 4, 6, None), ("spread", 3, 4, None), ("spread", 2, 3, None), ("spread", 1, 2, None), ("spread", 0, 1, None),
+        ("total", 6, 1e9, None), ("total", 4, 6, None), ("total", 2, 4, None), ("total", 0, 2, None)]
+cal = {b: [0, 0] for b in BINS}
+# Does winning the four-factor matchups add anything at the same distance? Spread, 2+ points off: by battles won by v4's side.
+bat = {}
+for r in rows:
+    om, ot = opening(r["id"])
+    m, t = v4(r)
+    for kind, model, op, actual in (("spread", m, om, r["margin"]), ("total", t, ot, r["total"])):
+        if op is None:
+            continue
+        gap = abs(model - op)
+        side = np.sign(model - op)
+        x = np.sign(actual - op) * side
+        if x == 0 or side == 0:
+            continue
+        b = next(b for b in BINS if b[0] == kind and b[1] <= gap < b[2] and (b[3] is None or r["neutral"]))
+        cal[b][0 if x > 0 else 1] += 1
+        if kind == "spread" and gap >= 2 and "battles" in r:
+            won = r["battles"]["away"] if side > 0 else r["battles"]["home"]
+            edge_backs = (r["battles"]["edge"] > 0) == (side > 0)
+            for key in (f"won {'6-8' if won >= 6 else '4-5' if won >= 4 else '0-3'}", f"weighted edge {'backs' if edge_backs else 'against'}"):
+                for g in (("2-4" if gap < 4 else "4+"),):
+                    k = (key, g)
+                    bat.setdefault(k, [0, 0])[0 if x > 0 else 1] += 1
+print("\nconfidence bins (at the open, both seasons):")
+for b, (w, l) in cal.items():
+    print(f"  {b[0]:6} {b[1]}-{'' if b[2] > 1e8 else b[2]} {'neutral' if b[3] else 'all':7} {w}-{l} {w / max(1, w + l):.1%}")
+print("\nfour-factor matchups at the same distance (spread, at the open):")
+for k in sorted(bat):
+    w, l = bat[k]
+    print(f"  {k[1]:4} {k[0]:24} {w}-{l} {w / max(1, w + l):.1%}")

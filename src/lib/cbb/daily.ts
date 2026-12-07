@@ -217,7 +217,30 @@ export async function runCbbDaily(now = new Date(), opts: { force?: boolean } = 
   const pull = await settle(() => pullSnapshot(asOf, opts));
   const freeze = await settle(() => freezeSlate(asOf, now));
   const boxes = await settle(() => pullBoxScores(asOf));
-  const fourFactors = await settle(() => freezeFourFactors(asOf, now));
+  const fourFactors = await settle(() => freezeFourFactors(asOf, now, { when: "morning" }));
   const grade = await gradeFinals(now);
   return { asOf, pull, freeze, boxes, fourFactors, grade };
+}
+
+/** The ET day whose games the evening run freezes: tomorrow, read 6 hours ahead so a run that GitHub starts after midnight still picks the right day. */
+export const eveningTarget = (now: Date) => etDateOf(new Date(now.getTime() + 6 * 3_600_000));
+
+/**
+ * The evening-before run (docs/cbb-plays.md): freeze tomorrow's four-factors
+ * reads as soon as their lines post, nearer the opening line, where the plays'
+ * edge is. Stores today's finished box scores first, so the ratings include
+ * every game final by then. Games without a spread yet wait for the morning run.
+ */
+export async function runCbbEvening(now = new Date()) {
+  const asOf = eveningTarget(now);
+  const settle = async <T>(f: () => Promise<T>): Promise<T | { error: string }> => {
+    try {
+      return await f();
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+  const boxes = await settle(() => pullBoxScores(asOf));
+  const fourFactors = await settle(() => freezeFourFactors(asOf, now, { requireLine: true, when: "evening" }));
+  return { asOf, boxes, fourFactors };
 }

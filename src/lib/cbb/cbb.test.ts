@@ -7,7 +7,7 @@ const { slugify, normalizeSlug, trResolver, TR_ALIASES } = await import("./teams
 const { compositeOf, matchupReads, statSpread, indexStats } = await import("./composite");
 const { gradeLean, wilson, categoryRecords } = await import("./grade");
 const { parseCbbScoreboard } = await import("./espnSlate");
-const { linesFromRows, readsForGame } = await import("./daily");
+const { linesFromRows, readsForGame, eveningTarget } = await import("./daily");
 const { CATEGORIES, ALL_STATS } = await import("./categories");
 
 const row = (slug: string, name: string, cells: (number | string)[]) =>
@@ -240,6 +240,12 @@ describe("ESPN slate and lines", () => {
       ],
     });
     expect(g).toEqual([{ eventId: "espn:401", startsAt: "2026-12-05T00:00:00.000Z", home: "Duke Blue Devils", away: "Kansas Jayhawks", homeLocation: "Duke Blue Devils", awayLocation: "Kansas Jayhawks", homeId: "", awayId: "", neutral: true, conference: true, state: "post", completed: true, homeScore: 80, awayScore: 77, h1Home: 40, h1Away: 41, odds: null }]);
+  });
+
+  it("freezes the next ET day in the evening run, even when it starts after midnight", () => {
+    expect(eveningTarget(new Date("2026-12-08T04:37:00Z"))).toBe("2026-12-08"); // 11:37 pm ET Dec 7
+    expect(eveningTarget(new Date("2026-12-08T06:10:00Z"))).toBe("2026-12-08"); // 1:10 am ET Dec 8, a late start
+    expect(eveningTarget(new Date("2026-12-08T01:37:00Z"))).toBe("2026-12-08"); // 8:37 pm ET Dec 7
   });
 
   it("reads the stored lines as one book's away spread and total, DraftKings first", () => {
