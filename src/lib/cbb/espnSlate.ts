@@ -28,6 +28,44 @@ export interface CbbGame {
   awayScore: number | null;
   h1Home: number | null;
   h1Away: number | null;
+  /** DraftKings' opening and current lines from ESPN's scoreboard (free); null before any are posted. */
+  odds: { open: SlateLine; current: SlateLine } | null;
+}
+
+/** One moment's lines: the away spread (−3.5 = away favored) and the total. */
+export interface SlateLine {
+  awaySpread: number | null;
+  total: number | null;
+}
+
+type RawQuote = { open?: { line?: string }; close?: { line?: string } };
+interface RawOdds {
+  pointSpread?: { home?: RawQuote; away?: RawQuote };
+  total?: { over?: RawQuote; under?: RawQuote };
+}
+
+/** "+2.5", "-3", "o150.5", "u150.5", "PK" → a number. */
+const lineNum = (s: string | undefined): number | null => {
+  if (s === undefined) return null;
+  const t = s.trim().replace(/^[ou]/i, "");
+  if (/^(pk|even)$/i.test(t)) return 0;
+  const v = Number(t);
+  return t === "" || !Number.isFinite(v) ? null : v;
+};
+
+/** Pure: the scoreboard's odds object → opening and current lines (current falls back to the open). */
+export function slateOdds(o: RawOdds | null | undefined): { open: SlateLine; current: SlateLine } | null {
+  if (!o) return null;
+  const at = (when: "open" | "close"): SlateLine => {
+    const away = lineNum(o.pointSpread?.away?.[when]?.line);
+    const home = lineNum(o.pointSpread?.home?.[when]?.line);
+    return { awaySpread: away ?? (home === null ? null : home === 0 ? 0 : -home), total: lineNum(o.total?.over?.[when]?.line) ?? lineNum(o.total?.under?.[when]?.line) };
+  };
+  const open = at("open");
+  const close = at("close");
+  const current = { awaySpread: close.awaySpread ?? open.awaySpread, total: close.total ?? open.total };
+  if (open.awaySpread === null && open.total === null && current.awaySpread === null && current.total === null) return null;
+  return { open, current };
 }
 
 interface Raw {
@@ -37,6 +75,7 @@ interface Raw {
     competitions: {
       neutralSite?: boolean;
       conferenceCompetition?: boolean;
+      odds?: RawOdds[];
       status: { type: { state: string; completed: boolean } };
       competitors: { homeAway: "home" | "away"; score?: string; linescores?: { value?: number }[]; team: { id?: string; displayName: string; location?: string } }[];
     }[];
@@ -74,6 +113,7 @@ export function parseCbbScoreboard(data: Raw | null): CbbGame[] {
         awayScore: n(away.score),
         h1Home: n(home.linescores?.[0]?.value),
         h1Away: n(away.linescores?.[0]?.value),
+        odds: slateOdds(c.odds?.[0]),
       },
     ];
   });

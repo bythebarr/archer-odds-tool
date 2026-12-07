@@ -8,15 +8,17 @@
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { todayEt } from "@/lib/dateEt";
-import { CBB_4F_MODEL_KEY, cbbSeason, loadRatings, type Cbb4fFrozen } from "./fourFactorsDaily";
+import { CBB_4F_MODEL_KEY, cbbSeason, loadRatings, seasonStart, type Cbb4fFrozen } from "./fourFactorsDaily";
 import { fourFactorsContext } from "./priorRatings";
-import { fourFactorsRead, leagueOf, type FourFactorsRead } from "./fourFactors";
+import { FOUR_FACTORS_VERSION, fourFactorsRead, leagueOf, type FourFactorsRead } from "./fourFactors";
 import { MIN_GAMES, ratingByDisplayName } from "./ratings";
 import { linesFromRows } from "./lines";
 import { categoryRecords, type CategoryRecord, type Result } from "./grade";
 import { etDayBoundsUtc } from "@/lib/dateEt";
 import { fetchCbbDay } from "./espnSlate";
 import { matchBoardGame } from "./projections";
+import { cbbPlays, gradePlays, type CbbPlay, type FrozenPlayInput, type LiveTierRecord } from "./plays";
+import type { BoxSide } from "./boxScores";
 
 export interface Cbb4fView {
   read: FourFactorsRead;
@@ -150,3 +152,63 @@ export async function getCbbFourFactorsFor(events: { id: string; away: string; h
   }
   return out;
 }
+
+/**
+ * The day's best plays (plays.ts, docs/cbb-plays.md): each game not yet
+ * started with a v4 read, against ESPN's current DraftKings line (else the
+ * lines on file) and its opening line. Built at most every 15 minutes per day.
+ */
+export const getCbbPlays = unstable_cache(
+  async (date: string): Promise<CbbPlay[]> => {
+    const [day, slate] = await Promise.all([getCbbFourFactorsDay(date), fetchCbbDay(date).catch(() => [])]);
+    return cbbPlays(
+      day.flatMap((g) => {
+        if (g.read.version !== FOUR_FACTORS_VERSION) return [];
+        const s = matchBoardGame(slate, { id: g.eventId, away: g.away, home: g.home });
+        if (!s || s.state !== "pre") return [];
+        const line = s.odds?.current ?? g.read.lines;
+        // School names ("Alabama", not "Alabama Crimson Tide") for the pick.
+        return [{ eventId: g.eventId, startsAt: s.startsAt, away: s.awayLocation, home: s.homeLocation, neutral: s.neutral, read: g.read, line, open: s.odds?.open ?? null }];
+      })
+    );
+  },
+  ["cbb-plays-v1"],
+  { revalidate: 900 }
+);
+
+/**
+ * The plays' live record this season: every v4 read the daily job froze that
+ * has since gone final, judged at the line when it was frozen and at the last
+ * line the free poll stored before tip. Built at most once an hour.
+ */
+export const getCbbPlaysRecord = unstable_cache(
+  async (): Promise<{ records: LiveTierRecord[]; games: number }> => {
+    const from = new Date(`${seasonStart(cbbSeason(todayEt()))}T12:00:00Z`);
+    const preds = await prisma.modelPrediction.findMany({
+      where: { scheduledStartUtc: { gte: from }, settlement: { isNot: null }, marketKey: "cbb4f:spread", run: { modelKey: CBB_4F_MODEL_KEY } },
+      select: { eventRef: true, scheduledStartUtc: true, featureSnapshot: true, marketSnapshot: true },
+    });
+    const v4 = preds.filter((p) => (p.featureSnapshot as unknown as Cbb4fFrozen).read.version === FOUR_FACTORS_VERSION);
+    const ids = v4.map((p) => p.eventRef);
+    const boxes = new Map((await prisma.cbbGameBox.findMany({ where: { eventId: { in: ids } }, select: { eventId: true, home: true, away: true } })).map((b) => [b.eventId, b]));
+    const lineRows = await prisma.sportEventLine.findMany({ where: { eventId: { in: ids } } });
+    const inputs: FrozenPlayInput[] = [];
+    for (const p of v4) {
+      const box = boxes.get(p.eventRef);
+      if (!box) continue;
+      const read = (p.featureSnapshot as unknown as Cbb4fFrozen).read;
+      const posted = p.marketSnapshot as { awaySpread?: number | null; total?: number | null } | null;
+      const home = box.home as unknown as BoxSide;
+      const away = box.away as unknown as BoxSide;
+      const close = linesFromRows(lineRows.filter((l) => l.eventId === p.eventRef && l.polledAt < p.scheduledStartUtc));
+      inputs.push({
+        game: { eventId: p.eventRef, startsAt: p.scheduledStartUtc.toISOString(), away: read.away, home: read.home, neutral: read.neutral, read, line: { awaySpread: posted?.awaySpread ?? null, total: posted?.total ?? null }, open: null },
+        close: { awaySpread: close.awaySpread, total: close.total },
+        final: { margin: away.pts - home.pts, total: away.pts + home.pts },
+      });
+    }
+    return { records: gradePlays(inputs), games: inputs.length };
+  },
+  ["cbb-plays-record-v1"],
+  { revalidate: 3600 }
+);

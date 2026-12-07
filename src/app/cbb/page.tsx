@@ -14,7 +14,8 @@ import { SportCarousel } from "@/components/book/SportCarousel";
 import { AllSportEventRow, AllSportListHeader } from "@/components/allSports/AllSportEventRow";
 import { getSportBoard, type BoardEvent } from "@/lib/queries/allSports";
 import { cbbProjection, findCbbGame } from "@/lib/cbb/projections";
-import { getCbbFourFactorsDay, getCbbFourFactorsRecords } from "@/lib/cbb/fourFactorsBoard";
+import { getCbbFourFactorsDay, getCbbFourFactorsRecords, getCbbPlays, getCbbPlaysRecord } from "@/lib/cbb/fourFactorsBoard";
+import { CbbPlays } from "@/components/cbb/CbbPlays";
 import { getCbbAudit } from "@/lib/cbb/auditBoard";
 import { fourFactorsH1, withFourFactors } from "@/lib/cbb/projections";
 import type { CategoryRecord } from "@/lib/cbb/grade";
@@ -124,6 +125,8 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
   const board = await getCbbBoard(date);
   const ffRecords = view !== "game" ? await getCbbFourFactorsRecords().catch(() => []) : [];
   const liveAudit = view === "model" ? await getCbbAudit().catch(() => null) : null;
+  // The day's best plays (lib/cbb/plays.ts): cached 15 minutes per day; the live record once an hour.
+  const [plays, playsRecord] = view === "game" ? await Promise.all([getCbbPlays(date).catch(() => []), getCbbPlaysRecord().catch(() => null)]) : [[], null];
   const surfacedCount = board.games.reduce((a, g) => a + g.reads.filter((r) => r.surfaced).length, 0);
   const rec = (key: string, surfaced: boolean) => board.records.find((r) => r.key === key && r.surfaced === surfaced);
   const events: BoardEvent[] =
@@ -161,6 +164,8 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
         ))}
       </nav>
       <DateNav basePath="/cbb" date={date} extraQuery={`${view === "game" ? "" : `&view=${view}`}${showAll ? "&all=1" : ""}`} />
+
+      {view === "game" && <CbbPlays plays={plays} live={playsRecord} date={date} />}
 
       {view === "game" && (
         <section className="mt-5">
