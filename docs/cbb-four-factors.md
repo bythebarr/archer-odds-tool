@@ -52,6 +52,14 @@ This is a long-run D1 figure, set as a constant and not fitted here. The result 
 
 The breakdown shows efficiency alone, then each correction in points. Out of sample, the margin miss fell from 10.39 to 10.21 and the total miss from 13.58 to 13.31.
 
+**Last season and the conference scale (v4, from 2026-12-08).** Two corrections from `docs/cbb-edge-study.md`, for what the close knew that v3 didn't:
+
+- **Last season as an early prior.** v3's ratings start from nothing each season. v4 reads the same matchup on last season's final ratings (`src/lib/cbb/priorRatings.json`, built by `scripts/cbb-prior-ratings.ts`) and pulls the projection toward it by 3/(3 + n), where n is the fewer games either team has played: 43% at 4 games, 23% at 10, 9% at 30. On the total, it pulls 40% of 6/(6 + n). A team or opponent missing from last season's table (a new D1 program) gets no prior.
+- **Conference / non-conference scale.** In all three seasons replayed, non-conference margins ran 13–16% bigger than projected (buy games) and conference margins 5–13% smaller. v4 multiplies the margin by 1.18 or 0.91, using ESPN's conference-game flag (×1 when the flag is missing).
+- **Returning minutes were tested and left out.** Weighting last season's ratings by the share of minutes that came back made the prior worse in both seasons. The median team keeps 27% of its minutes, but 56% of last season's minutes are still being played somewhere: transfers carry production to other teams, which a team-level share can't follow. The share is still stored in the table.
+- **Out of sample**, the margin miss fell from 9.08 to 8.98 on 2025-26 (prior and scale fit on other seasons) and from 10.08 to 9.72 on 2026-27, against the close's 8.86 and 9.48. Totals improved by 0.05.
+- **Every v4 read keeps v3's projection** (`read.v3`), so the audit tracks both lines on the same games. The breakdown lists the prior and the scale after the fitted corrections.
+
 **Lean.** Spread edge = projected away margin + the away line; total edge = projected total − the total. A side lean is called at 4+ points and a total at 6+. Both bars were set 2026-12-04, before any result, and are revisited only with graded results.
 
 **Confidence (side leans):**
@@ -81,7 +89,7 @@ The breakdown shows efficiency alone, then each correction in points. Out of sam
 `npm run cbb:daily` (the `cbb-daily` Action, 10:37 ET):
 
 1. Stores the box score of every final game since the last stored day, rechecking the last 3 days for late finals. The first run stores the season so far (about 2,000 summaries, 4 at a time, a few minutes; the workflow allows 40).
-2. Builds ratings from games before today and freezes a spread read and a total read for every game that hasn't started, plus the flag call when it applies, under model key `cbb:fourfactors` (version `cbb-4f-v3`).
+2. Builds ratings from games before today and freezes a spread read and a total read for every game that hasn't started, plus the flag call when it applies, under model key `cbb:fourfactors` (version `cbb-4f-v4` from 2026-12-08; `cbb-4f-v3` before). Each read passes v4's context: last season's ratings for both teams and ESPN's conference flag.
 3. Grades both CBB models' leans against the closing DraftKings line and the final (`gradeFinals`).
 
 Each model's steps fail independently, so a TeamRankings outage doesn't stop this model, and the reverse.
@@ -142,8 +150,12 @@ The daily job also freezes a first-half spread and total for each game it reads 
 
 | Season | Called 1st-half spreads | Every 1st-half spread read | Called 1st-half totals |
 |---|---|---|---|
-| 2025-26 | 53.4% of 363 (48.3–58.5) | 50.7% of 4,738 | 48.8% of 297 |
-| 2026-27 to Dec 6 | 48.6% of 148 (40.7–56.6) | 48.0% of 987 | 52.7% of 148 |
+| 2025-26, v3 | 53.4% of 363 (48.3–58.5) | 50.7% of 4,738 | 48.8% of 297 |
+| 2026-27 to Dec 6, v3 | 48.6% of 148 (40.7–56.6) | 48.0% of 987 | 52.7% of 148 |
+| 2025-26, v4 | 50.9% of 167 (43.4–58.4) | 50.3% of 4,738 | 47.0% of 219 |
+| 2026-27 to Dec 6, v4 | 37.0% of 73 (26.8–48.5) | 49.4% of 987 | 46.5% of 101 |
+
+v4's lines are closer to the finals (above), but sitting closer to the close it calls fewer leans, and those have done no better.
 
 Neither season's range clears the −110 break-even (52.4%), so this is a tracked read, not a validated edge.
 

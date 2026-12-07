@@ -95,7 +95,7 @@ function HalfRecord({ records }: { records: CategoryRecord[] }) {
       ))}
       <p className="mt-1 text-[11px] text-muted-foreground">
         Recorded before tip, graded on the first-half score against the close × the same share (no book posts first-half prices in our free feed). The
-        side is the full-game lean&apos;s; the half is its own result. Re-run over last season, called 1st-half spreads hit 53.4% of 363
+        side is the full-game lean&apos;s; the half is its own result. Re-run with the current model (v4) over last season, called 1st-half spreads hit 50.9% of 167
         {replay?.graded ? `; this season (${ffReplay.from} to ${ffReplay.to}), ${pct(replay.hitRate)} of ${replay.graded}` : ""}. A −110 bet needs 52.4%.
       </p>
     </div>

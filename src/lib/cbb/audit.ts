@@ -27,7 +27,8 @@
 export const FIRST_HALF_MARGIN_SHARE = 0.535;
 export const FIRST_HALF_TOTAL_SHARE = 0.468;
 
-export type AuditModel = "4f" | "composite";
+/** "4f": the four-factors model as frozen (v4 from 2026-12-08); "4f-v3": v3's line kept inside each v4 read; "composite": TeamRankings. */
+export type AuditModel = "4f" | "4f-v3" | "composite";
 
 export interface AuditRow {
   day: string;

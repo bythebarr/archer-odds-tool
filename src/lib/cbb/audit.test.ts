@@ -81,3 +81,21 @@ describe("audit rows", () => {
     expect(h1.total).toBeCloseTo(70.2);
   });
 });
+
+describe("v4 audit rows", () => {
+  it("splits v4's line into its parts (they add up to its distance from the close) and tracks v3's line next to it", async () => {
+    const { fourFactorsAuditRows } = await import("./auditRows");
+    const { fourFactorsRead } = await import("./fourFactors");
+    const t = (id: string, o = {}) => ({ id, location: id, team: id, games: 4, rank: 50, adjOe: 105, adjDe: 105, adjT: 68, efg: 50, efgD: 50, tov: 18, tovD: 18, orb: 30, drb: 30, ftr: 35, ftrD: 35, opp3: 0.33, ...o });
+    const lg = { eff: 105, tempo: 68, opp3: 0.33, mean: { efg: 50, tov: 18, orb: 30, ftr: 35 }, sd: { efg: 3, tov: 2, orb: 4, ftr: 6 } };
+    const read = fourFactorsRead({ away: "A", home: "H", neutral: false }, t("A", { adjOe: 110, orb: 34 }), t("H"), lg, { awaySpread: null, total: null }, { prior: { away: t("A", { adjOe: 100 }), home: t("H"), lg }, conference: false });
+    const rows = fourFactorsAuditRows("2026-12-08", "A @ H", read, { awaySpread: 1, total: 140 }, { margin: 3, total: 141, h1Margin: 2, h1Total: 66 });
+    const v4 = rows.find((r) => r.model === "4f" && r.kind === "margin" && r.period === "game")!;
+    const sum = Object.values(v4.parts!).reduce((a, b) => a + b, 0);
+    expect(sum).toBeCloseTo(v4.projected - v4.market!);
+    expect(Object.keys(v4.parts!)).toEqual(expect.arrayContaining(["last season", "non-conference scale"]));
+    const v3 = rows.find((r) => r.model === "4f-v3" && r.kind === "margin" && r.period === "game")!;
+    expect(v3.projected).toBeCloseTo(read.v3!.awayMargin);
+    expect(rows.filter((r) => r.model === "4f-v3")).toHaveLength(4); // game and first half, spread and total
+  });
+});

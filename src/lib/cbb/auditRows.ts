@@ -45,6 +45,8 @@ export function fourFactorsAuditRows(day: string, game: string, read: FourFactor
     tempo: read.projection.possessions,
   };
   const factorPts = FACTORS.reduce((a, { key }) => a + read.adjustments.margin[key], 0);
+  const prior = read.adjustments.prior ?? null;
+  const scale = read.adjustments.scale ?? 1;
   const rows: AuditRow[] = [];
   for (const period of ["game", "1h"] as const) {
     const ms = period === "game" ? 1 : FIRST_HALF_MARGIN_SHARE;
@@ -63,7 +65,12 @@ export function fourFactorsAuditRows(day: string, game: string, read: FourFactor
         projected: read.projection.awayMargin * ms,
         market: mMarket,
         actual: margin,
-        parts: { efficiency: read.adjustments.base.awayMargin * ms - (mMarket ?? 0), "factor matchup": factorPts * ms },
+        parts: {
+          efficiency: read.adjustments.base.awayMargin * ms - (mMarket ?? 0),
+          "factor matchup": factorPts * ms,
+          ...(prior ? { "last season": prior.awayMargin * ms } : {}),
+          ...(scale !== 1 ? { [read.conference ? "conference scale" : "non-conference scale"]: (scale - 1) * (read.adjustments.base.awayMargin + factorPts + (prior?.awayMargin ?? 0)) * ms } : {}),
+        },
         inputs: marginInputs,
       });
     if (total !== null)
@@ -76,9 +83,19 @@ export function fourFactorsAuditRows(day: string, game: string, read: FourFactor
         projected: read.projection.total * ts,
         market: tMarket,
         actual: total,
-        parts: { efficiency: read.adjustments.base.total * ts - (tMarket ?? 0), "3-point luck": read.adjustments.totalOpp3 * ts, "shooting trim": read.adjustments.totalShooting * ts },
+        parts: {
+          efficiency: read.adjustments.base.total * ts - (tMarket ?? 0),
+          "3-point luck": read.adjustments.totalOpp3 * ts,
+          "shooting trim": read.adjustments.totalShooting * ts,
+          ...(prior ? { "last season": prior.total * ts } : {}),
+        },
         inputs: totalInputs,
       });
+    // v3's line on the same game, from the read v4 keeps of it: tracked next to v4 (docs/cbb-edge-study.md).
+    if (read.v3 && read.version !== "cbb-4f-v3") {
+      if (margin !== null) rows.push({ day, game, model: "4f-v3", kind: "margin", period, projected: read.v3.awayMargin * ms, market: mMarket, actual: margin });
+      if (total !== null) rows.push({ day, game, model: "4f-v3", kind: "total", period, projected: read.v3.total * ts, market: tMarket, actual: total });
+    }
   }
   return rows;
 }

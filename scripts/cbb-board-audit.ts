@@ -18,12 +18,16 @@ import { join } from "node:path";
 import { parseCbbScoreboard, type CbbGame } from "@/lib/cbb/espnSlate";
 import { parseBoxScore, closingOf, type CbbBox, type RawSummary } from "@/lib/cbb/boxScores";
 import { computeRatings, MIN_GAMES } from "@/lib/cbb/ratings";
+import { contextFrom, type PriorTable } from "@/lib/cbb/prior";
 import { fourFactorsRead, leagueOf } from "@/lib/cbb/fourFactors";
-import { addDays } from "@/lib/cbb/fourFactorsDaily";
+import { addDays, cbbSeason } from "@/lib/cbb/fourFactorsDaily";
 import { rateLeague, type Result } from "@/lib/allSports/model/ratings";
 
 const FF = process.env.CBB_4F_CACHE ?? ".cache/cbb-4f";
 const HISTORY_DAYS = 760;
+/** v4's prior for each replayed season: CBB_PRIORS, comma-separated tables from scripts/cbb-prior-ratings.ts. Without one, v4 reads a season with no prior. */
+const PRIORS: PriorTable[] = (process.env.CBB_PRIORS ?? "").split(",").filter(Boolean).map((p) => JSON.parse(readFileSync(p, "utf8")));
+const priorFor = (season: number) => PRIORS.find((t) => t.forSeason === season) ?? null;
 const read = (p: string) => (existsSync(p) ? readFileSync(p, "utf8") : null);
 
 const seasons: { label: string; from: string; to: string }[] = [];
@@ -83,7 +87,7 @@ for (const { label, from, to } of seasons) {
       const e = board.expected(g.home, g.away)!;
       const a = box && byId.get(box.away.id);
       const h = box && byId.get(box.home.id);
-      const ff = box && a && h && a.games >= MIN_GAMES && h.games >= MIN_GAMES ? fourFactorsRead({ away: g.away, home: g.home, neutral: g.neutral }, a, h, lg, { awaySpread: null, total: null }).projection : null;
+      const ff = box && a && h && a.games >= MIN_GAMES && h.games >= MIN_GAMES ? fourFactorsRead({ away: g.away, home: g.home, neutral: g.neutral }, a, h, lg, { awaySpread: null, total: null }, contextFrom(priorFor(cbbSeason(day)), cbbSeason(day), a.id, h.id, g.conference)).projection : null;
       if (!ff) boardOnly++;
       margin.push({ board: e.away - e.home, ff: ff?.awayMargin ?? null, close: close?.awaySpread == null ? null : -close.awaySpread, actual: g.awayScore! - g.homeScore!, neutral: g.neutral });
       total.push({ board: e.away + e.home, ff: ff?.total ?? null, close: close?.total ?? null, actual: g.awayScore! + g.homeScore!, neutral: g.neutral });
