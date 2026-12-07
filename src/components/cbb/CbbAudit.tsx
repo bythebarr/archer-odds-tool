@@ -141,8 +141,9 @@ export function CbbAudit({ audit, title, note, games }: { audit: Audit; title: s
         </>
       )}
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Spreads are the away team&apos;s projected margin. A flagged input is a prompt to refit on a full season and test out of sample, not an automatic
-        change.
+        Spreads are the away team&apos;s projected margin. A flagged input is a prompt to refit and confirm on another season, not an automatic change:
+        early-season misses lean one way and later ones the other, so a November flag often fades. The early-season flags of 2026-27 (offensive
+        rebounding, free throws, tempo) didn&apos;t survive that test (docs/cbb-audit.md).
       </p>
     </section>
   );
