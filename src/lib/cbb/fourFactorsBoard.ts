@@ -15,6 +15,7 @@ import { linesFromRows } from "./lines";
 import { categoryRecords, type CategoryRecord, type Result } from "./grade";
 import { etDayBoundsUtc } from "@/lib/dateEt";
 import { fetchCbbDay } from "./espnSlate";
+import { findCbbGame } from "./projections";
 
 export interface Cbb4fView {
   read: FourFactorsRead;
@@ -28,7 +29,7 @@ export interface Cbb4fView {
 const cachedRatings = unstable_cache(async (day: string) => loadRatings(day), ["cbb-4f-ratings-v1"], { revalidate: 3600 });
 
 export const getCbbFourFactors = unstable_cache(
-  async (eventId: string, away: string, home: string, neutral: boolean): Promise<Cbb4fView | null> => {
+  async (eventId: string, away: string, home: string, startsAtIso: string): Promise<Cbb4fView | null> => {
     const frozen = await prisma.modelPrediction.findFirst({
       where: { eventRef: eventId, marketKey: "cbb4f:spread", run: { modelKey: CBB_4F_MODEL_KEY } },
       select: { featureSnapshot: true, run: { select: { runMetadata: true } } },
@@ -41,15 +42,20 @@ export const getCbbFourFactors = unstable_cache(
     }
     const table = await cachedRatings(todayEt());
     if (!table) return null;
+    // The game on ESPN's slate for its day: the site (a neutral-site game has no home court) and the team ids.
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(startsAtIso));
+    const slate = findCbbGame(await fetchCbbDay(day).catch(() => []), { id: eventId, away, home });
+    const neutral = slate?.neutral ?? false;
+    const byId = new Map(table.teams.map((t) => [t.id, t]));
     const resolve = ratingByDisplayName(table.teams);
-    const a = resolve(away);
-    const h = resolve(home);
+    const a = (slate && byId.get(slate.awayId)) || resolve(away);
+    const h = (slate && byId.get(slate.homeId)) || resolve(home);
     if (!a || !h || a.games < MIN_GAMES || h.games < MIN_GAMES) return null;
     const rows = await prisma.sportEventLine.findMany({ where: { eventId } });
     const lines = linesFromRows(rows);
     return { read: fourFactorsRead({ away, home, neutral }, a, h, leagueOf(table.teams), { awaySpread: lines.awaySpread, total: lines.total }), frozen: false, asOf: table.through };
   },
-  ["cbb-4f-event-v2"],
+  ["cbb-4f-event-v3"],
   { revalidate: 300 }
 );
 

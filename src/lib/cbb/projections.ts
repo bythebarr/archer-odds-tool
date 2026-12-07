@@ -42,6 +42,11 @@ export function fourFactorsH1(read: Pick<FourFactorsRead, "projection">): CbbLin
   return { awayMargin: read.projection.awayMargin * FIRST_HALF_MARGIN_SHARE, total: read.projection.total * FIRST_HALF_TOTAL_SHARE };
 }
 
+/** A projection with its first half from the four-factors read, when there is one. */
+export function withFourFactorsH1(p: CbbProjection, read: Pick<FourFactorsRead, "projection"> | null): CbbProjection {
+  return read ? { ...p, h1: fourFactorsH1(read) } : p;
+}
+
 /** To the half point, the way a book hangs a line. */
 export const toHalf = (x: number) => Math.round(x * 2) / 2;
 

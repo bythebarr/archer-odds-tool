@@ -56,6 +56,8 @@ export interface CbbFrozenRead {
   threshold: number;
   linesAtFreeze: GameLines;
   missing?: string;
+  /** Four-factors first-half leans only (Cbb4fFrozen): the share of the close they're graded against. */
+  h1Share?: { margin: number; total: number };
 }
 
 /** The stored snapshot for a day, by stat. */
@@ -194,7 +196,7 @@ export async function gradeFinals(now = new Date()): Promise<{ considered: numbe
     }
     // The closing line: the last the free poll stored before tip (it stops once a game starts).
     const closing = linesFromRows(lineRows.filter((l) => l.eventId === p.eventRef && l.polledAt < p.scheduledStartUtc));
-    const graded = gradeLean({ kind: f.kind, period: f.period, lean: f.lean }, { homeScore: g.homeScore, awayScore: g.awayScore, h1Home: g.h1Home, h1Away: g.h1Away }, closing);
+    const graded = gradeLean({ kind: f.kind, period: f.period, lean: f.lean, h1Share: f.h1Share }, { homeScore: g.homeScore, awayScore: g.awayScore, h1Home: g.h1Home, h1Away: g.h1Away }, closing);
     out.push({ predictionId: p.id, result: graded.result, actual: graded.actual, closingProb: graded.closingProb, closingPrice: graded.closingPrice });
   }
   if (out.length) await prisma.predictionSettlement.createMany({ data: out, skipDuplicates: true });

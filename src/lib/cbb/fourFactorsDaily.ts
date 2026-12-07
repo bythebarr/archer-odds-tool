@@ -20,6 +20,7 @@ import { fetchBoxScore, fetchD1Teams, type BoxSide, type CbbBox } from "./boxSco
 import { FOUR_FACTORS_VERSION, fourFactorsRead, leagueOf, type FourFactorsRead } from "./fourFactors";
 import { computeRatings, MIN_GAMES, type TeamRating } from "./ratings";
 import { linesFromRows } from "./lines";
+import { FIRST_HALF_MARGIN_SHARE, FIRST_HALF_TOTAL_SHARE } from "./audit";
 
 export const CBB_4F_MODEL_KEY = "cbb:fourfactors";
 
@@ -40,9 +41,11 @@ export const addDays = (day: string, n: number) => {
 /** What each frozen four-factors prediction carries (ModelPrediction.featureSnapshot). */
 export interface Cbb4fFrozen {
   /** 4f:flag: against a market favorite that loses the four-factor matchup (docs/cbb-factor-study.md). */
-  category: "4f:spread" | "4f:total" | "4f:flag";
+  category: "4f:spread" | "4f:total" | "4f:flag" | "4f:h1Spread" | "4f:h1Total";
   kind: "margin" | "total";
-  period: "game";
+  period: "game" | "1h";
+  /** First-half leans: the share of the close they're graded against (grade.ts). */
+  h1Share?: { margin: number; total: number };
   lean: "away" | "home" | "over" | "under" | null;
   edge: number | null;
   surfaced: boolean;
@@ -134,11 +137,17 @@ export async function loadRatings(asOf: string): Promise<{ through: string; game
   return { through: rows.reduce((a, r) => (r.day > a ? r.day : a), ""), games: rows.length, teams: computeRatings(boxes) };
 }
 
+const H1_SHARE = { margin: FIRST_HALF_MARGIN_SHARE, total: FIRST_HALF_TOTAL_SHARE };
+
 /** Pure: the frozen predictions for one read. */
 export function fourFactorsPredictions(eventRef: string, startsAt: string, read: FourFactorsRead): { feature: Cbb4fFrozen; marketKey: string }[] {
   return [
     { marketKey: "cbb4f:spread", feature: { category: "4f:spread", kind: "margin", period: "game", lean: read.spread.lean, edge: read.spread.edge, surfaced: read.spread.surfaced, confidence: read.spread.confidence, read } },
     { marketKey: "cbb4f:total", feature: { category: "4f:total", kind: "total", period: "game", lean: read.total.lean, edge: read.total.edge, surfaced: read.total.surfaced, confidence: read.spread.confidence, read } },
+    // The first half: the full-game projection × the D1 first-half share (projections.ts fourFactorsH1), against the
+    // close × the same share. The side is the full-game lean's; the half is graded on its own result.
+    { marketKey: "cbb4f:h1Spread", feature: { category: "4f:h1Spread", kind: "margin", period: "1h", h1Share: H1_SHARE, lean: read.spread.lean, edge: read.spread.edge === null ? null : read.spread.edge * H1_SHARE.margin, surfaced: read.spread.surfaced, confidence: read.spread.confidence, read } },
+    { marketKey: "cbb4f:h1Total", feature: { category: "4f:h1Total", kind: "total", period: "1h", h1Share: H1_SHARE, lean: read.total.lean, edge: read.total.edge === null ? null : read.total.edge * H1_SHARE.total, surfaced: read.total.surfaced, confidence: read.spread.confidence, read } },
     // The flag as a call of its own: the underdog, when the market's favorite loses the factors.
     ...(read.favorite?.by === "market" && read.favorite.losesFactors
       ? [{ marketKey: "cbb4f:flag", feature: { category: "4f:flag" as const, kind: "margin" as const, period: "game" as const, lean: read.favorite.side === "away" ? ("home" as const) : ("away" as const), edge: read.spread.edge, surfaced: true, confidence: read.spread.confidence, read } }]

@@ -167,6 +167,16 @@ describe("grading", () => {
   const close = { awaySpread: 4.5, awaySpreadPrice: -110, homeSpreadPrice: -110, total: 150.5, overPrice: -105, underPrice: -115 };
   const fin = { homeScore: 80, awayScore: 77, h1Home: 40, h1Away: 41 };
 
+  it("a four-factors first-half lean is judged against the close × the D1 share", () => {
+    const h1Share = { margin: 0.535, total: 0.468 };
+    // Away won the half by 1; the proxy gives away +4.5 × 0.535 = +2.41: away covers, home doesn't.
+    expect(gradeLean({ kind: "margin", period: "1h", lean: "away", h1Share }, fin, close)).toMatchObject({ result: "hit", actual: 1 });
+    expect(gradeLean({ kind: "margin", period: "1h", lean: "home", h1Share }, fin, close).result).toBe("miss");
+    // 81 first-half points against 150.5 × 0.468 = 70.4: the over hits. Without a share the half total stays ungraded.
+    expect(gradeLean({ kind: "total", period: "1h", lean: "over", h1Share }, fin, close)).toMatchObject({ result: "hit", actual: 81 });
+    expect(gradeLean({ kind: "total", period: "1h", lean: "over" }, fin, close).result).toBe("void");
+  });
+
   it("a side or spread lean is judged against the closing spread", () => {
     // Away lost by 3 with +4.5: the away side covers.
     expect(gradeLean({ kind: "side", period: "game", lean: "away" }, fin, close)).toMatchObject({ result: "hit", actual: -3, line: 4.5, closingPrice: -110 });

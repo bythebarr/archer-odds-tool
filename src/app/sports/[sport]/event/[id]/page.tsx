@@ -8,7 +8,7 @@ import { GameMarketBoard } from "@/components/game/GameMarketBoard";
 import { SectionTitle } from "@/components/matchup/Matchup";
 import { soccerPropsLink } from "@/lib/queries/soccerProps";
 import { getCbbEventReads, getCbbPreview } from "@/lib/cbb/board";
-import { cbbProjection, findCbbGame, fourFactorsH1, type CbbProjection } from "@/lib/cbb/projections";
+import { cbbProjection, findCbbGame, withFourFactorsH1, type CbbProjection } from "@/lib/cbb/projections";
 import { CbbProjectedLines } from "@/components/cbb/CbbProjectedLines";
 import { FourFactorsPanel } from "@/components/cbb/FourFactorsPanel";
 import { getCbbFourFactors } from "@/lib/cbb/fourFactorsBoard";
@@ -46,17 +46,17 @@ export default async function AllSportEventPage({ params }: { params: Params }) 
   const view = await load(id);
   if (!view || view.sport.key !== sport) notFound();
   const propsHref = sport === "soccer" ? await soccerPropsLink(view.id) : sport === "tennis" && view.status === "scheduled" ? `/sports/tennis/props?match=${view.id}` : null;
-  // College basketball: ARCHR's full-game and first-half lines from the matchup composite.
+  // College basketball: ARCHR's full-game lines from the matchup composite; the first half from Four Factors where it reads the game.
   const ncaab = view.league.id === "basketball/ncaab";
   const [cbb, fourFactors] = ncaab
     ? await Promise.all([
         getCbbEventReads(view.id, view.away, view.home, view.startsAt.toISOString()).catch(() => null),
-        getCbbFourFactors(view.id, view.away, view.home, false).catch(() => null),
+        getCbbFourFactors(view.id, view.away, view.home, view.startsAt.toISOString()).catch(() => null),
       ])
     : [null, null];
   // Not frozen yet (a later day, or before the morning run): preview lines from the latest snapshot.
   // The 1st-half line: Four Factors × the D1 first-half share where there's a four-factors read (docs/cbb-audit.md).
-  const withH1 = (p: CbbProjection): CbbProjection => (fourFactors ? { ...p, h1: fourFactorsH1(fourFactors.read) } : p);
+  const withH1 = (p: CbbProjection): CbbProjection => withFourFactorsH1(p, fourFactors?.read ?? null);
   const cbbPreview =
     ncaab && !cbb && view.status === "scheduled"
       ? findCbbGame(await getCbbPreview(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(view.startsAt)).catch(() => []), { id: view.id, away: view.away, home: view.home })

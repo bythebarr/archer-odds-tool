@@ -64,6 +64,8 @@ export function FourFactorsBackfill() {
               ["4f:spread:medium", "Spread · medium confidence"],
               ["4f:spread:low", "Spread · low confidence"],
               ["4f:total", "Total"],
+              ["4f:h1Spread", "1st-half spread"],
+              ["4f:h1Total", "1st-half total"],
               ["4f:flag", "Against favorites that lose the factors"],
             ].map(([key, label]) => {
               const s = rec(key!, true);

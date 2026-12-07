@@ -16,9 +16,11 @@ import { getSportBoard, type BoardEvent } from "@/lib/queries/allSports";
 import { cbbProjection, findCbbGame } from "@/lib/cbb/projections";
 import { getCbbFourFactorsDay, getCbbFourFactorsRecords } from "@/lib/cbb/fourFactorsBoard";
 import { getCbbAudit } from "@/lib/cbb/auditBoard";
-import { fourFactorsH1 } from "@/lib/cbb/projections";
+import { fourFactorsH1, withFourFactorsH1 } from "@/lib/cbb/projections";
+import type { CategoryRecord } from "@/lib/cbb/grade";
 import { CbbAudit } from "@/components/cbb/CbbAudit";
 import auditBackfill from "@/lib/cbb/auditBackfill.json";
+import ffBackfill from "@/lib/cbb/fourFactorsBackfill.json";
 import type { Audit } from "@/lib/cbb/audit";
 
 /**
@@ -72,6 +74,34 @@ function edgeText(r: CbbFrozenRead): string {
 }
 
 type View = "game" | "1h" | "model";
+const ffReplay = ffBackfill as unknown as { from: string; to: string; records: CategoryRecord[] };
+
+/** The tracked Four Factors first-half leans' graded record, for the 1st-half tab. */
+function HalfRecord({ records }: { records: CategoryRecord[] }) {
+  const rows = [
+    ["4f:h1Spread", "1st-half spread"],
+    ["4f:h1Total", "1st-half total"],
+  ] as const;
+  const replay = ffReplay.records.find((r) => r.key === "4f:h1Spread" && r.surfaced);
+  const cell = (r: CategoryRecord | undefined) => (r?.graded && r.ci ? `${r.hits}–${r.graded - r.hits} · ${pct(r.hitRate)} (${pct(r.ci[0])}–${pct(r.ci[1])})` : "none graded yet");
+  return (
+    <div className="mb-3 rounded-xl border border-border bg-card p-3 text-xs">
+      <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Tracked: Four Factors first-half leans</p>
+      {rows.map(([key, label]) => (
+        <p key={key} className="mt-1">
+          <span className="font-semibold">{label}</span> · called {cell(records.find((r) => r.key === key && r.surfaced))} · every read{" "}
+          {cell(records.find((r) => r.key === key && !r.surfaced))}
+        </p>
+      ))}
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Recorded before tip, graded on the first-half score against the close × the same share (no book posts first-half prices in our free feed). The
+        side is the full-game lean&apos;s; the half is its own result. Re-run over last season, called 1st-half spreads hit 53.4% of 363
+        {replay?.graded ? `; this season (${ffReplay.from} to ${ffReplay.to}), ${pct(replay.hitRate)} of ${replay.graded}` : ""}. A −110 bet needs 52.4%.
+      </p>
+    </div>
+  );
+}
+
 const VIEWS: { key: View; label: string }[] = [
   { key: "game", label: "Full game" },
   { key: "1h", label: "1st half" },
@@ -92,7 +122,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
   const showAll = params.all === "1";
   const view: View = params.view === "1h" || params.view === "model" ? params.view : "game";
   const board = await getCbbBoard(date);
-  const ffRecords = view === "model" ? await getCbbFourFactorsRecords().catch(() => []) : [];
+  const ffRecords = view !== "game" ? await getCbbFourFactorsRecords().catch(() => []) : [];
   const liveAudit = view === "model" ? await getCbbAudit().catch(() => null) : null;
   const surfacedCount = board.games.reduce((a, g) => a + g.reads.filter((r) => r.surfaced).length, 0);
   const rec = (key: string, surfaced: boolean) => board.records.find((r) => r.key === key && r.surfaced === surfaced);
@@ -104,7 +134,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
   const preview = view === "1h" && halfRows.some((r) => !r.game) ? await getCbbPreview(date).catch(() => []) : [];
   // The 1st-half line: the four-factors projection × the D1 first-half share where a game has a four-factors read (docs/cbb-audit.md);
   // else the composite's own first-half line.
-  const ffDay = view === "1h" ? await getCbbFourFactorsDay(date).catch(() => []) : [];
+  const ffDay = view !== "game" ? await getCbbFourFactorsDay(date).catch(() => []) : [];
   const halfLines = (e: { id: string; away: string; home: string }, game: (typeof board.games)[number] | null) => {
     const ff = findCbbGame(ffDay, e);
     if (ff) return { lines: fourFactorsH1(ff.read), preview: !ff.frozen };
@@ -157,6 +187,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
             own first-half line (see the audit under Matchup composite), which still fills in where a team has under 3 rated games. No book in our free
             feed posts first-half prices, so these are ARCHR&apos;s own lines; no first-half moneyline yet.
           </p>
+          <HalfRecord records={ffRecords} />
           {halfRows.length + halfExtra.length === 0 ? (
             <EmptyState title="No first-half lines for this day">They post each morning when the daily job reads the slate.</EmptyState>
           ) : (
@@ -244,6 +275,8 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
                 ["4f:spread:medium", "Spread · medium confidence"],
                 ["4f:spread:low", "Spread · low confidence"],
                 ["4f:total", "Total"],
+                ["4f:h1Spread", "1st-half spread"],
+                ["4f:h1Total", "1st-half total"],
                 ["4f:flag", "Against favorites that lose the factors"],
               ].map(([key, label]) => {
                 const s = ffRecords.find((r) => r.key === key && r.surfaced);
@@ -307,7 +340,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
                 <p className="text-base font-bold text-foreground">
                   {g.away} <span className="text-muted-foreground">@</span> {g.home}
                 </p>
-                <div className="mt-2"><CbbProjectedLines projection={cbbProjection(g.reads)} away={g.away} home={g.home} market={g.lines} /></div>
+                <div className="mt-2"><CbbProjectedLines projection={withFourFactorsH1(cbbProjection(g.reads), findCbbGame(ffDay, { id: g.eventId, away: g.away, home: g.home })?.read ?? null)} away={g.away} home={g.home} market={g.lines} /></div>
                 {reads.length === 0 ? (
                   <p className="mt-1 text-xs text-muted-foreground">No category clears its threshold.</p>
                 ) : (
