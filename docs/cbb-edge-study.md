@@ -117,7 +117,41 @@ The prior in full (K 3 on the margin; K 6 × 40% on the total) and the conferenc
 - **The leans don't improve with it.** v4 sits closer to the close, so it calls fewer leans: 73 spreads this season against v3's 148. They still hit about half (spreads 49.3% of 73, totals 55.4% of 101).
 - **v4 is a better line, not yet an edge.**
 
+## Player-level prior: following transfers (tested 2026-12-07)
+
+`scripts/cbb-transfer-study.ts` and `scripts/cbb-transfer-study.py`. Each team's prior is built from its current roster: every player who has played for it this season, weighted by his share of its minutes before the day.
+- **Veterans** (100+ Division I minutes last season) bring the ratings of the team(s) they played for, weighted by their minutes there.
+- **Newcomers** count as an average team, half the program's last season, or all of it.
+- **The box-score version** adds each player's game score per 40 minutes relative to his old teammates: a star off a weak team, a bench player off a strong one.
+
+How much of this season's minutes come from players with D1 minutes last season: 64% (median). From Division I transfers: 30% in 2025-26 and 34% in 2026-27.
+
+| Prior (fit on one season, scored on the other, then v4's scale) | 2025-26 spread miss | 2026-27 spread miss |
+|---|---|---|
+| Team's own last season (v4) | **9.083** | **9.718** |
+| Roster, newcomers average | 9.344 | 9.882 |
+| Roster, newcomers half the program | 9.193 | 9.737 |
+| Roster, newcomers the program | 9.086 | 9.723 |
+| Roster, + box score | 9.124–9.197 | 9.725–9.774 |
+
+- **Following transfers did not beat the team's own last season.** The closer a roster prior came to the team's own ratings, the better it did.
+- **The close follows the team, not the roster.** Regressing the gap (close − ours) on both priors at once: the team prior carries it (+0.17 / +0.59), the roster prior nothing or less (−0.00 / −0.33).
+- **The box-score part moves the close a little,** but fit on one season it made the other season worse.
+- **Totals:** every roster prior did worse than the team prior.
+- **Why:** program strength (coaching, system, recruiting, how the newcomers are picked) carries over more than the players' old teams do. Free box scores can't measure a transfer's level-adjusted value well enough to beat that.
+- **Left out.** v4's prior stays the team's own last season.
+
+## Opening lines: where the close's lead comes from
+
+ESPN's summaries also carry DraftKings' **opening** lines. On 5,725 games, the spread misses by: open 9.09, close 8.97, v4 9.10.
+- **v4 is about as accurate as the open.** The close's lead over v4 is the line moving after the open, and v4 predicts that move: where v4 sits 6+ off the open, the line moves toward v4 82% of the time.
+- **This is the usable edge.** v4's side wins 57–81% against the opening number, by tier, and about half against the close.
+- See `docs/cbb-plays.md` and the best-plays engine on `/cbb`.
+
 ## Next steps
 
-- **Done:** v4 built, and v3's line tracked next to it in the audit. Returning minutes tested and left out (above).
-- **Next: a player-level prior** that follows transfers to their new teams.
+- **Done:**
+  - v4 built, and v3's line tracked next to it in the audit.
+  - Returning minutes and a player-level prior tested and left out (above).
+  - Best plays built on the opening-line finding (`docs/cbb-plays.md`).
+- **Next:** watch the plays' live record. If the morning line has already moved most of the way, move the freeze to the evening before.

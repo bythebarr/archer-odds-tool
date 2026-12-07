@@ -192,7 +192,8 @@ export async function freezeFourFactors(asOf: string, now = new Date()): Promise
         probability: null,
         projection: { margin: read.projection.awayMargin, total: read.projection.total, edge: feature.edge },
         featureSnapshot: JSON.parse(JSON.stringify(feature)),
-        marketSnapshot: JSON.parse(JSON.stringify(lines)),
+        // The opening line too (ESPN's scoreboard), for the plays' record (plays.ts).
+        marketSnapshot: JSON.parse(JSON.stringify({ ...lines, open: g.odds?.open ?? null })),
       });
     }
   }
