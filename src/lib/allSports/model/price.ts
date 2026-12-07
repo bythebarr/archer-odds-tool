@@ -94,6 +94,18 @@ export function priceEvent(lines: StoredLine[], ratings: LeagueRatings | null, h
   return { offers, weight };
 }
 
+/**
+ * The same ratings with one matchup's expected score replaced by another
+ * model's projection — college basketball's four-factors read, which misses
+ * finals by less than the generic points rating (docs/cbb-board-audit.md).
+ * Everything priced off `expected` (ARCHR's own lines, its fair prices, the
+ * model side of the blend) follows; the spreads, team strengths and history
+ * stay the league rating's.
+ */
+export function withExpected(r: LeagueRatings, home: string, away: string, e: { home: number; away: number }): LeagueRatings {
+  return { ...r, expected: (h, a) => (h === home && a === away ? e : r.expected(h, a)) };
+}
+
 export interface ArchrRead {
   /** Win chances: 3-way where the sport draws (draw > 0), else 2-way with overtime. */
   probs: { home: number; draw: number; away: number };

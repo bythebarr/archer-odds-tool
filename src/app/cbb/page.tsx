@@ -16,7 +16,7 @@ import { getSportBoard, type BoardEvent } from "@/lib/queries/allSports";
 import { cbbProjection, findCbbGame } from "@/lib/cbb/projections";
 import { getCbbFourFactorsDay, getCbbFourFactorsRecords } from "@/lib/cbb/fourFactorsBoard";
 import { getCbbAudit } from "@/lib/cbb/auditBoard";
-import { fourFactorsH1, withFourFactorsH1 } from "@/lib/cbb/projections";
+import { fourFactorsH1, withFourFactors } from "@/lib/cbb/projections";
 import type { CategoryRecord } from "@/lib/cbb/grade";
 import { CbbAudit } from "@/components/cbb/CbbAudit";
 import auditBackfill from "@/lib/cbb/auditBackfill.json";
@@ -340,7 +340,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
                 <p className="text-base font-bold text-foreground">
                   {g.away} <span className="text-muted-foreground">@</span> {g.home}
                 </p>
-                <div className="mt-2"><CbbProjectedLines projection={withFourFactorsH1(cbbProjection(g.reads), findCbbGame(ffDay, { id: g.eventId, away: g.away, home: g.home })?.read ?? null)} away={g.away} home={g.home} market={g.lines} /></div>
+                <div className="mt-2"><CbbProjectedLines projection={withFourFactors(cbbProjection(g.reads), findCbbGame(ffDay, { id: g.eventId, away: g.away, home: g.home })?.read ?? null)} away={g.away} home={g.home} market={g.lines} /></div>
                 {reads.length === 0 ? (
                   <p className="mt-1 text-xs text-muted-foreground">No category clears its threshold.</p>
                 ) : (

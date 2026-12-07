@@ -15,7 +15,7 @@ import { linesFromRows } from "./lines";
 import { categoryRecords, type CategoryRecord, type Result } from "./grade";
 import { etDayBoundsUtc } from "@/lib/dateEt";
 import { fetchCbbDay } from "./espnSlate";
-import { findCbbGame } from "./projections";
+import { matchBoardGame } from "./projections";
 
 export interface Cbb4fView {
   read: FourFactorsRead;
@@ -44,7 +44,7 @@ export const getCbbFourFactors = unstable_cache(
     if (!table) return null;
     // The game on ESPN's slate for its day: the site (a neutral-site game has no home court) and the team ids.
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(startsAtIso));
-    const slate = findCbbGame(await fetchCbbDay(day).catch(() => []), { id: eventId, away, home });
+    const slate = matchBoardGame(await fetchCbbDay(day).catch(() => []), { id: eventId, away, home });
     const neutral = slate?.neutral ?? false;
     const byId = new Map(table.teams.map((t) => [t.id, t]));
     const resolve = ratingByDisplayName(table.teams);
@@ -124,3 +124,26 @@ export const getCbbFourFactorsDay = unstable_cache(
   ["cbb-4f-day-v1"],
   { revalidate: 900 }
 );
+
+/** The four-factors projection as each side's expected points, for the all-sports pricer (allSports/model/price.ts withExpected). */
+export const fourFactorsExpected = (read: Pick<FourFactorsRead, "projection">) => ({ home: read.projection.homePts, away: read.projection.awayPts });
+
+const etDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(d);
+
+/**
+ * The four-factors read for each board event that has one, by event id: one
+ * cached day read (getCbbFourFactorsDay) per ET date on the board, matched by
+ * ESPN id or by the two teams. Events without a read (a team under 3 rated
+ * games, a non-D1 opponent, a game already under way with no frozen read)
+ * are left out, and the board prices them from the league rating as before.
+ */
+export async function getCbbFourFactorsFor(events: { id: string; away: string; home: string; startsAt: Date }[]): Promise<Map<string, FourFactorsRead>> {
+  const out = new Map<string, FourFactorsRead>();
+  const dates = [...new Set(events.map((e) => etDate(e.startsAt)))];
+  const days = new Map(await Promise.all(dates.map(async (d) => [d, await getCbbFourFactorsDay(d).catch(() => [] as Cbb4fDayGame[])] as const)));
+  for (const e of events) {
+    const g = matchBoardGame(days.get(etDate(e.startsAt)) ?? [], e);
+    if (g) out.set(e.id, g.read);
+  }
+  return out;
+}

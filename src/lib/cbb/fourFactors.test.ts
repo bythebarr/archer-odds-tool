@@ -106,3 +106,27 @@ describe("four-factors read", () => {
     expect(r.projection.awayMargin).toBeCloseTo(r.adjustments.base.awayMargin);
   });
 });
+
+describe("Four Factors on the board", () => {
+  it("matches the feed's copy of a game by fuzzy names, only when both teams pick the same game", async () => {
+    const { matchBoardGame } = await import("./projections");
+    const day = [
+      { eventId: "espn:1", away: "Troy Trojans", home: "Arkansas State Red Wolves" },
+      { eventId: "espn:2", away: "Kansas Jayhawks", home: "Duke Blue Devils" },
+    ];
+    expect(matchBoardGame(day, { id: "espn:2", away: "x", home: "y" })?.eventId).toBe("espn:2");
+    expect(matchBoardGame(day, { id: "toa:a", away: "Troy Trojans", home: "Arkansas St Red Wolves" })?.eventId).toBe("espn:1");
+    expect(matchBoardGame(day, { id: "toa:b", away: "Troy Trojans", home: "Duke Blue Devils" })).toBeNull(); // the two names point at different games
+    expect(matchBoardGame(day, { id: "toa:c", away: "Gonzaga Bulldogs", home: "Duke Blue Devils" })).toBeNull();
+  });
+
+  it("takes both the full game and the first half from the four-factors projection when there is one", async () => {
+    const { withFourFactors } = await import("./projections");
+    const composite = { game: { awayMargin: 12, total: 150 }, h1: { awayMargin: 6, total: 70 } };
+    const p = withFourFactors(composite, { projection: { possessions: 68, awayPts: 70, homePts: 76, awayMargin: -6, total: 146 } });
+    expect(p.game).toEqual({ awayMargin: -6, total: 146 });
+    expect(p.h1.awayMargin).toBeCloseTo(-6 * 0.535);
+    expect(p.h1.total).toBeCloseTo(146 * 0.468);
+    expect(withFourFactors(composite, null)).toBe(composite);
+  });
+});
