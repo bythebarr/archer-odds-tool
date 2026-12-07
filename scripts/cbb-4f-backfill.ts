@@ -19,6 +19,7 @@ import { computeRatings, MIN_GAMES } from "@/lib/cbb/ratings";
 import { fourFactorsRead, leagueOf } from "@/lib/cbb/fourFactors";
 import { categoryRecords, gradeLean, type Result } from "@/lib/cbb/grade";
 import { seasonStart, cbbSeason, addDays } from "@/lib/cbb/fourFactorsDaily";
+import { FIRST_HALF_MARGIN_SHARE, FIRST_HALF_TOTAL_SHARE } from "@/lib/cbb/audit";
 
 const arg = (name: string, d: string) => {
   const i = process.argv.indexOf(name);
@@ -75,6 +76,7 @@ async function main() {
   // Every final from the season's start through TO, with its box score and closing line.
   const boxes: CbbBox[] = [];
   const closes = new Map<string, ReturnType<typeof closingOf>>();
+  const halves = new Map<string, { h1Home: number | null; h1Away: number | null }>();
   for (let day = start; day <= TO; day = addDays(day, 1)) {
     const sb = parseCbbScoreboard(JSON.parse(await cached(`scoreboard/${day}.json`, `${ESPN_CBB}?dates=${day.replace(/-/g, "")}&limit=500&groups=50`)));
     const finals = sb.filter((g) => g.completed);
@@ -84,6 +86,7 @@ async function main() {
       const box = parseBoxScore(id, summary);
       if (box) boxes.push({ ...box, day }); // the scoreboard's day, the one the slate was on
       closes.set(g.eventId, closingOf(summary));
+      halves.set(g.eventId, { h1Home: g.h1Home, h1Away: g.h1Away });
     });
     console.log(`${day}: ${finals.length} finals, ${boxes.length} box scores so far`);
   }
@@ -114,7 +117,7 @@ async function main() {
       if (!close || close.awaySpread === null) continue;
       coverage.withLine++;
       const read = fourFactorsRead({ away: b.away.name, home: b.home.name, neutral: b.neutral }, a, h, lg, { awaySpread: close.awaySpread, total: close.total });
-      const final = { homeScore: b.home.pts, awayScore: b.away.pts, h1Home: null, h1Away: null };
+      const final = { homeScore: b.home.pts, awayScore: b.away.pts, h1Home: halves.get(b.eventId)?.h1Home ?? null, h1Away: halves.get(b.eventId)?.h1Away ?? null };
       const game = `${b.away.name} @ ${b.home.name}`;
 
       // How close the projection lands, next to the closing line's own miss.
@@ -143,6 +146,16 @@ async function main() {
       if (read.total.lean) {
         const g = gradeLean({ kind: "total", period: "game", lean: read.total.lean }, final, close);
         rows.push({ date: day, game, key: "4f:total", kind: "total", period: "game", surfaced: read.total.surfaced, lean: read.total.lean, edge: read.total.edge, result: g.result, actual: g.actual, closingPrice: g.closingPrice });
+      }
+      // The first half, as the daily job freezes it: the full-game lean, graded on the half against the close × the D1 share.
+      const h1Share = { margin: FIRST_HALF_MARGIN_SHARE, total: FIRST_HALF_TOTAL_SHARE };
+      if (read.spread.lean) {
+        const g = gradeLean({ kind: "margin", period: "1h", lean: read.spread.lean, h1Share }, final, close);
+        rows.push({ date: day, game, key: "4f:h1Spread", kind: "margin", period: "1h", surfaced: read.spread.surfaced, lean: read.spread.lean, edge: read.spread.edge, result: g.result, actual: g.actual, closingPrice: null });
+      }
+      if (read.total.lean) {
+        const g = gradeLean({ kind: "total", period: "1h", lean: read.total.lean, h1Share }, final, close);
+        rows.push({ date: day, game, key: "4f:h1Total", kind: "total", period: "1h", surfaced: read.total.surfaced, lean: read.total.lean, edge: read.total.edge, result: g.result, actual: g.actual, closingPrice: null });
       }
       // The market favorite the factors don't back: does it cover?
       if (read.favorite?.by === "market") {

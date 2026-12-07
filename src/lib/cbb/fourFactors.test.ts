@@ -62,13 +62,20 @@ describe("four-factors read", () => {
     expect(r.spread.lean).toBeNull();
   });
 
-  it("freezes a spread and a total prediction per game, each gradeable as a margin or total lean", () => {
+  it("freezes a spread and a total prediction per game, and the same leans for the first half", () => {
     const r = fourFactorsRead(g(), team("A", { adjOe: 112 }), team("H"), LG, { awaySpread: 1, total: 150 });
     const p = fourFactorsPredictions("espn:1", "2026-12-05T00:00:00Z", r);
-    expect(p.map((x) => [x.marketKey, x.feature.kind, x.feature.lean])).toEqual([
-      ["cbb4f:spread", "margin", "away"],
-      ["cbb4f:total", "total", "under"],
+    expect(p.map((x) => [x.marketKey, x.feature.kind, x.feature.period, x.feature.lean])).toEqual([
+      ["cbb4f:spread", "margin", "game", "away"],
+      ["cbb4f:total", "total", "game", "under"],
+      ["cbb4f:h1Spread", "margin", "1h", "away"],
+      ["cbb4f:h1Total", "total", "1h", "under"],
     ]);
+    // First-half edges are the full game's scaled by the D1 share, graded against the close × the same share.
+    const h1 = p.find((x) => x.marketKey === "cbb4f:h1Spread")!.feature;
+    expect(h1.edge).toBeCloseTo(r.spread.edge! * 0.535);
+    expect(h1.h1Share).toEqual({ margin: 0.535, total: 0.468 });
+    expect(h1.surfaced).toBe(r.spread.surfaced);
 
     // A market favorite that loses the factors adds a third call: its opponent.
     const hollow = fourFactorsRead(g(), team("A", { adjOe: 116, efg: 47, tov: 21, orb: 26, ftr: 30 }), team("H"), LG, { awaySpread: -2, total: 140 });

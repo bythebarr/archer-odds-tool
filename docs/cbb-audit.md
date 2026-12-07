@@ -102,4 +102,4 @@ TeamRankings shows a venue split with no games as "--" but sorts it as `data-sor
 
 - **The live audit starts with the first frozen slate (2026-12-05).** Until it has a few hundred games, read the season replay.
 - **Box scores stored before first-half points were kept** get them filled in from the scoreboard by the daily job, over its window (the last stored day − 3). Older ones have no first-half rows in the live audit.
-- **The four-factors 1st-half line isn't a tracked lean yet.** The graded 1st-half leans are still the composite's, against half the close.
+- **The four-factors 1st-half leans are tracked from 2026-12-08** (`cbb4f:h1Spread`, `cbb4f:h1Total`; see `docs/cbb-four-factors.md`). Before that, the graded 1st-half leans were the composite's only, against half the close.

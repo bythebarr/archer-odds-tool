@@ -38,6 +38,12 @@ export interface LeanToGrade {
   kind: "side" | "margin" | "total";
   period: "game" | "1h";
   lean: "away" | "home" | "over" | "under";
+  /**
+   * First half: the share of the closing line that stands in for a first-half line. Without it, the
+   * composite's convention: half the closing spread, and the first-half total ungraded. The four-factors
+   * first-half leans use the D1 shares (53.5% of the spread, 46.8% of the total; docs/cbb-audit.md).
+   */
+  h1Share?: { margin: number; total: number };
 }
 
 export interface Graded {
@@ -59,10 +65,16 @@ export function gradeLean(l: LeanToGrade, f: Final, c: Closing): Graded {
   const none: Graded = { result: "void", actual: null, line: null, closingPrice: null, closingProb: null };
   if (l.period === "1h") {
     if (f.h1Home === null || f.h1Away === null) return none;
-    if (l.kind === "total") return { ...none, actual: f.h1Home + f.h1Away };
+    if (l.kind === "total") {
+      const total = f.h1Home + f.h1Away;
+      if (!l.h1Share || c.total === null) return { ...none, actual: total };
+      const proxy = c.total * l.h1Share.total;
+      const over = l.lean === "over";
+      return { ...none, result: verdict(over ? total - proxy : proxy - total), actual: total, line: proxy };
+    }
     const awayMargin = f.h1Away - f.h1Home;
     if (c.awaySpread === null) return { ...none, actual: awayMargin };
-    const proxy = c.awaySpread / 2;
+    const proxy = l.h1Share ? c.awaySpread * l.h1Share.margin : c.awaySpread / 2;
     const away = l.lean === "away";
     return { ...none, result: verdict(away ? awayMargin + proxy : -awayMargin - proxy), actual: awayMargin, line: away ? proxy : -proxy };
   }

@@ -129,3 +129,21 @@ For 2025-26 as a whole, v3 missed the margin by 9.08 and the close by 8.86. By F
 - **No preseason prior.** Early-season ratings shrink toward the D1 average, not toward a preseason projection (KenPom and T-Rank use last season and roster data). Seeding from last season's box scores is a possible next step.
 - **Equal game weights.** There's no recency weighting and no blowout cap.
 - **First-half lines** aren't modelled here. The composite's first-half reads are separate.
+
+## First-half leans (tracked from 2026-12-08)
+
+The daily job also freezes a first-half spread and total for each game it reads (`cbb4f:h1Spread`, `cbb4f:h1Total`). The 1st-half tab and the breakdowns show this line.
+
+- **The line:** the full-game projection × the Division I first-half share, 53.5% of the margin and 46.8% of the total (fitted on 2025-26; `docs/cbb-audit.md`).
+- **The lean:** the full-game lean's side, and called when the full-game lean is. Scaling the projection and the line by the same share can't flip the side, so this tests whether the full-game read carries over to the first half's own result.
+- **Grading:** on the first-half score, against the close × the same share, because no book in the free feed posts first-half prices. There's no first-half price either, so ROI is at −110.
+
+**Re-run** (`scripts/cbb-4f-backfill.ts`, ratings from the games before each day only):
+
+| Season | Called 1st-half spreads | Every 1st-half spread read | Called 1st-half totals |
+|---|---|---|---|
+| 2025-26 | 53.4% of 363 (48.3–58.5) | 50.7% of 4,738 | 48.8% of 297 |
+| 2026-27 to Dec 6 | 48.6% of 148 (40.7–56.6) | 48.0% of 987 | 52.7% of 148 |
+
+Neither season's range clears the −110 break-even (52.4%), so this is a tracked read, not a validated edge.
+
