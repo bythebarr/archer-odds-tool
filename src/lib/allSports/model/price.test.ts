@@ -60,3 +60,20 @@ describe("archrRead", () => {
     expect(archrRead(r, "A", "Nobody", "soccer")).toBeNull();
   });
 });
+
+describe("withExpected", () => {
+  it("prices one matchup off another model's projection and leaves every other game alone", async () => {
+    const { archrRead, withExpected } = await import("./price");
+    const results: Result[] = [];
+    for (let i = 0; i < 40; i++) results.push({ date: new Date(Date.UTC(2026, 0, 1 + i)), home: ["A", "B", "C"][i % 3]!, away: ["B", "C", "A"][i % 3]!, homeScore: 70 + (i % 5), awayScore: 68 + (i % 7) });
+    const r = rateLeague("points", "basketball", results);
+    const ff = withExpected(r, "A", "B", { home: 60, away: 75 }); // B by 15 at A
+    const a = archrRead(ff, "A", "B", "basketball")!;
+    expect(a.spread).toBe(15.5); // the home side's handicap, to the half-point
+    expect(a.total).toBe(135.5);
+    expect(a.probs.away).toBeGreaterThan(0.85);
+    expect(ff.expected("B", "C")).toEqual(r.expected("B", "C"));
+    expect(ff.expected("B", "A")).toEqual(r.expected("B", "A")); // the other way round is a different game
+    expect(ff.marginSd).toBe(r.marginSd);
+  });
+});

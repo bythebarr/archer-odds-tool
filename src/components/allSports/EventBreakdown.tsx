@@ -133,7 +133,11 @@ export function EventBreakdown({ view }: { view: EventPage }) {
 
   // The expected margin, decomposed: team strength and where it's played.
   const factors: Factor[] = [];
-  if (r.family !== "winner" && r.expected) {
+  if (view.projection === "fourFactors" && r.expected) {
+    // College basketball: the projection is the four-factors model's (its own breakdown sits above), so no rating/home split here.
+    const m = (r.expected.home - r.expected.away) * (a === "home" ? 1 : -1);
+    factors.push({ label: "Four Factors projection", value: m, display: `${m > 0 ? "+" : "−"}${Math.abs(m).toFixed(1)} ${unit}` });
+  } else if (r.family !== "winner" && r.expected) {
     const sign = a === "home" ? 1 : -1;
     // The home side's extra expected score; the rest of the projected margin is the teams themselves.
     const edge = r.homeEdge;
@@ -229,7 +233,7 @@ export function EventBreakdown({ view }: { view: EventPage }) {
               </div>
             ))}
             <p className="border-t border-border px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
-              Model: {r.family === "goals" ? "attack/defense goals model (Poisson score grid)" : r.family === "points" ? "opponent-adjusted points ratings" : "Elo on results"}, from {r.results.toLocaleString()} {view.sport.label.toLowerCase()} results. Market: {view.books} US books de-vigged, sharp books weighted 3×.
+              Model: {view.projection === "fourFactors" ? "the Four Factors projection, with the points rating's measured spread of outcomes" : r.family === "goals" ? "attack/defense goals model (Poisson score grid)" : r.family === "points" ? "opponent-adjusted points ratings" : "Elo on results"}, from {r.results.toLocaleString()} {view.sport.label.toLowerCase()} results. Market: {view.books} US books de-vigged, sharp books weighted 3×.
             </p>
           </div>
         </section>
@@ -241,7 +245,9 @@ export function EventBreakdown({ view }: { view: EventPage }) {
         a={la}
         b={lb}
         footnote={
-          r.expected
+          r.expected && view.projection === "fourFactors"
+            ? `Projected ${short(view.home)} ${r.expected.home.toFixed(1)} – ${r.expected.away.toFixed(1)} ${short(view.away)} by the Four Factors model: opponent-adjusted efficiency and tempo, corrected for the four battles (breakdown under Four Factors matchup).`
+            : r.expected
             ? `Projected ${short(view.home)} ${r.expected.home.toFixed(r.family === "points" ? 1 : 2)} – ${r.expected.away.toFixed(r.family === "points" ? 1 : 2)} ${short(view.away)}. Ratings adjust for every opponent and walk forward game by game; last season counts, faded.`
             : "Ratings move with every result, more for players new to the feed."
         }

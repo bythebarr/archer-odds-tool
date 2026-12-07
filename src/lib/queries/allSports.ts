@@ -10,13 +10,15 @@ import { BOOK_NAMES } from "@/lib/odds/bookAllowlist";
 import { isBettableBook } from "@/lib/odds/bestPrice";
 import { ALL_SPORTS, allSportOrDefault, type AllSport } from "@/lib/allSports/sports";
 import { leagueRatings, headToHead } from "@/lib/allSports/model/history";
-import { archrRead, priceEvent, type ArchrRead, type PricedOffer } from "@/lib/allSports/model/price";
+import { archrRead, priceEvent, withExpected, type ArchrRead, type PricedOffer } from "@/lib/allSports/model/price";
+import { fourFactorsExpected, getCbbFourFactors, getCbbFourFactorsFor } from "@/lib/cbb/fourFactorsBoard";
 import { nameSimilarity } from "@/lib/allSports/names";
 import { lineOutcomeFor } from "@/lib/allSports/model/outcomes";
 import type { LeagueRatings, TeamForm } from "@/lib/allSports/model/ratings";
 import { cachedLogos, logoSrc } from "@/lib/allSports/logos";
 
 const BOARD_DAYS = 7;
+const NCAAB = "basketball/ncaab";
 
 export interface HubSport extends AllSport {
   leagues: number;
@@ -191,6 +193,16 @@ export async function getSportBoard(sport: string, leagueSlug: string | null, no
     })
   );
 
+  // College basketball: ARCHR's full-game lines from the four-factors projection wherever it reads the game
+  // (it misses finals by less than the league rating: docs/cbb-board-audit.md); the league rating elsewhere.
+  const cbbEvents = events.filter((e) => e.leagueId === NCAAB);
+  const fourFactors = cbbEvents.length ? await getCbbFourFactorsFor(cbbEvents).catch(() => new Map()) : new Map();
+  const ratingsFor = (e: (typeof events)[number]) => {
+    const r = ratingsBy.get(e.leagueId) ?? null;
+    const ff = fourFactors.get(e.id);
+    return r && ff ? withExpected(r, e.home, e.away, fourFactorsExpected(ff)) : r;
+  };
+
   const boards: LeagueBoard[] = target
     .map((league) => ({
       league,
@@ -198,7 +210,7 @@ export async function getSportBoard(sport: string, leagueSlug: string | null, no
         .filter((e) => e.leagueId === league.id)
         .slice(0, selected ? 200 : 15)
         .map((e): BoardEvent => {
-          const ratings = ratingsBy.get(e.leagueId) ?? null;
+          const ratings = ratingsFor(e);
           const { offers } = priceEvent(e.lines, ratings, e.home, e.away, sport);
           return {
             id: e.id,
@@ -239,6 +251,8 @@ export interface EventPage {
   modelWeight: number;
   /** ARCHR's own prices from the model alone (the read before books post). */
   archr: ArchrRead | null;
+  /** Where the expected score comes from: the league rating, or (college basketball) the four-factors projection. */
+  projection: "rating" | "fourFactors";
   /** Win chances for the face-off: the main moneyline's ARCHR read. */
   probs: { home: number; draw: number; away: number } | null;
   ratings: {
@@ -261,7 +275,9 @@ export async function getEventPage(id: string, now = new Date()): Promise<EventP
   const e = await prisma.sportEvent.findUnique({ where: { id }, include: { lines: true, league: true } });
   if (!e || e.league.outright) return null;
   const sport = allSportOrDefault(e.league.sport);
-  const ratings = await leagueRatings(e.leagueId, sport.key, now);
+  const league = await leagueRatings(e.leagueId, sport.key, now);
+  const ff = e.leagueId === NCAAB ? await getCbbFourFactors(e.id, e.away, e.home, e.startsAt.toISOString()).catch(() => null) : null;
+  const ratings = ff ? withExpected(league, e.home, e.away, fourFactorsExpected(ff.read)) : league;
   const { offers, weight } = priceEvent(e.lines, ratings, e.home, e.away, sport.key);
   const logos = await cachedLogos(sport.key, [e.home, e.away]);
 
@@ -299,6 +315,7 @@ export async function getEventPage(id: string, now = new Date()): Promise<EventP
     offers,
     modelWeight: weight,
     archr: archrRead(ratings, e.home, e.away, sport.key),
+    projection: ff ? "fourFactors" : "rating",
     probs: probs ?? (() => {
       const a = archrRead(ratings, e.home, e.away, sport.key);
       return a ? a.probs : null;

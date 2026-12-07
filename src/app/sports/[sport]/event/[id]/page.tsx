@@ -8,7 +8,7 @@ import { GameMarketBoard } from "@/components/game/GameMarketBoard";
 import { SectionTitle } from "@/components/matchup/Matchup";
 import { soccerPropsLink } from "@/lib/queries/soccerProps";
 import { getCbbEventReads, getCbbPreview } from "@/lib/cbb/board";
-import { cbbProjection, findCbbGame, withFourFactorsH1, type CbbProjection } from "@/lib/cbb/projections";
+import { cbbProjection, findCbbGame, withFourFactors, type CbbProjection } from "@/lib/cbb/projections";
 import { CbbProjectedLines } from "@/components/cbb/CbbProjectedLines";
 import { FourFactorsPanel } from "@/components/cbb/FourFactorsPanel";
 import { getCbbFourFactors } from "@/lib/cbb/fourFactorsBoard";
@@ -46,7 +46,7 @@ export default async function AllSportEventPage({ params }: { params: Params }) 
   const view = await load(id);
   if (!view || view.sport.key !== sport) notFound();
   const propsHref = sport === "soccer" ? await soccerPropsLink(view.id) : sport === "tennis" && view.status === "scheduled" ? `/sports/tennis/props?match=${view.id}` : null;
-  // College basketball: ARCHR's full-game lines from the matchup composite; the first half from Four Factors where it reads the game.
+  // College basketball: ARCHR's lines (full game and first half) from Four Factors where it reads the game, else the matchup composite.
   const ncaab = view.league.id === "basketball/ncaab";
   const [cbb, fourFactors] = ncaab
     ? await Promise.all([
@@ -55,8 +55,8 @@ export default async function AllSportEventPage({ params }: { params: Params }) 
       ])
     : [null, null];
   // Not frozen yet (a later day, or before the morning run): preview lines from the latest snapshot.
-  // The 1st-half line: Four Factors × the D1 first-half share where there's a four-factors read (docs/cbb-audit.md).
-  const withH1 = (p: CbbProjection): CbbProjection => withFourFactorsH1(p, fourFactors?.read ?? null);
+  // Four Factors where there's a read: the full game, and the first half × the D1 first-half share (docs/cbb-board-audit.md).
+  const withH1 = (p: CbbProjection): CbbProjection => withFourFactors(p, fourFactors?.read ?? null);
   const cbbPreview =
     ncaab && !cbb && view.status === "scheduled"
       ? findCbbGame(await getCbbPreview(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(view.startsAt)).catch(() => []), { id: view.id, away: view.away, home: view.home })
@@ -91,9 +91,10 @@ export default async function AllSportEventPage({ params }: { params: Params }) 
           </SectionTitle>
           <CbbProjectedLines projection={withH1(cbbProjection(cbb.reads))} away={cbb.away} home={cbb.home} market={cbb.lines} />
           <p className="mt-2 text-[11px] text-muted-foreground">
-            Full game from the matchup composite: each team&apos;s season and home/away averages blended.{" "}
-            {fourFactors ? "1st half from the Four Factors projection × the D1 first-half share (53.5% of the margin, 46.8% of the total)." : "1st half from the composite's first-half margin and scoring."} The
-            market column is DraftKings when the reads were taken; no first-half prices in the free feed.
+            {fourFactors
+              ? "From the Four Factors projection: the full game as projected, the 1st half × the D1 first-half share (53.5% of the margin, 46.8% of the total). The matchup composite's category reads are under Every category."
+              : "From the matchup composite (a team has under 3 rated games, so Four Factors doesn't read this one yet): each team's season and home/away averages blended."}{" "}
+            The market column is DraftKings when the reads were taken; no first-half prices in the free feed.
           </p>
         </section>
       )}
