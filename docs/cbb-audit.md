@@ -98,6 +98,10 @@ TeamRankings shows a venue split with no games as "--" but sorts it as `data-sor
 - **Fix:** "--" now reads as no number, and a team with no games at a venue uses its season average alone, marked in the breakdown.
 - **Effect:** the composite's season replay (`docs/cbb-backfill.md`) was re-run with the fix. Its records moved by a point or two and no category's conclusion changed.
 
+## v3 next to v4 (from 2026-12-08)
+
+Four Factors v4 adds last season's ratings as an early prior and the conference / non-conference scale (`docs/cbb-four-factors.md`, `docs/cbb-edge-study.md`). Each v4 read keeps v3's projection, and the audit scores it as its own line ("Four Factors v3"), on the same games, so the live record shows whether v4's gain holds.
+
 ## Limits
 
 - **The live audit starts with the first frozen slate (2026-12-05).** Until it has a few hundred games, read the season replay.

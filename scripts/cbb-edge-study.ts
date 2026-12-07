@@ -63,6 +63,15 @@ function load(from: string, to: string): Game[] {
 
 const rows: unknown[] = [];
 let prior: TeamRating[] | null = null;
+/** Last season's minutes by team, by player: the base of each team's returning share. */
+let priorMinutes = new Map<string, Map<string, number>>();
+const NUMERIC = ["adjOe", "adjDe", "adjT", "efg", "efgD", "tov", "tovD", "orb", "drb", "ftr", "ftrD", "opp3"] as const;
+/** A team's ratings pulled toward the league average: weight 1 keeps them, 0 is an average team. */
+function shrunk(t: TeamRating, w: number, mean: Record<string, number>): TeamRating {
+  const out = { ...t } as TeamRating & Record<string, number>;
+  for (const k of NUMERIC) out[k] = mean[k]! + w * ((t as unknown as Record<string, number>)[k]! - mean[k]!);
+  return out;
+}
 for (let i = 0; i + 1 < spans.length; i += 2) {
   const from = spans[i]!;
   const to = spans[i + 1]!;
@@ -70,6 +79,8 @@ for (let i = 0; i + 1 < spans.length; i += 2) {
   const boxes = season.flatMap((x) => (x.box ? [x.box] : []));
   const priorBy = new Map((prior ?? []).map((t) => [t.id, t]));
   const priorLg = prior ? leagueOf(prior) : null;
+  const priorMean: Record<string, number> = {};
+  for (const k of NUMERIC) priorMean[k] = prior?.length ? prior.reduce((a, t) => a + (t as unknown as Record<string, number>)[k]!, 0) / prior.length : 0;
   const lastPlayed = new Map<string, string>();
   const minutesLog = new Map<string, { games: number; mins: Map<string, number> }>();
   const formLog = new Map<string, { m: number; t: number }[]>();
@@ -88,6 +99,26 @@ for (let i = 0; i + 1 < spans.length; i += 2) {
       const pa = priorBy.get(box.away.id);
       const ph = priorBy.get(box.home.id);
       const priorRead = pa && ph && priorLg ? fourFactorsRead({ away: g.away, home: g.home, neutral: g.neutral }, pa, ph, priorLg, { awaySpread: null, total: null }).projection : null;
+      // Returning share: last season's minutes of players who have played for the team this season (before today).
+      const returning = (id: string) => {
+        const last = priorMinutes.get(id);
+        const seen = minutesLog.get(id)?.mins;
+        if (!last || !seen) return null;
+        let all = 0;
+        let back = 0;
+        for (const [pid, m] of last) {
+          all += m;
+          if (seen.has(pid)) back += m;
+        }
+        return all ? back / all : null;
+      };
+      const ra = returning(box.away.id);
+      const rh = returning(box.home.id);
+      const priorAt = (wa: number, wh: number) =>
+        pa && ph && priorLg ? fourFactorsRead({ away: g.away, home: g.home, neutral: g.neutral }, shrunk(pa, wa, priorMean), shrunk(ph, wh, priorMean), priorLg, { awaySpread: null, total: null }).projection : null;
+      const pr1 = ra !== null && rh !== null ? priorAt(ra, rh) : null;
+      const pr2 = ra !== null && rh !== null ? priorAt(0.5 + 0.5 * ra, 0.5 + 0.5 * rh) : null;
+      const pr0 = priorAt(0.5, 0.5);
       const rest = (id: string) => {
         const l = lastPlayed.get(id);
         if (!l) return null;
@@ -118,6 +149,10 @@ for (let i = 0; i + 1 < spans.length; i += 2) {
         conf: x.conf,
         proj: { margin: read.projection.awayMargin, total: read.projection.total, poss: read.projection.possessions },
         prior: priorRead ? { margin: priorRead.awayMargin, total: priorRead.total } : null,
+        returning: { away: ra, home: rh },
+        priorRet: pr1 ? { margin: pr1.awayMargin, total: pr1.total } : null,
+        priorRetHalf: pr2 ? { margin: pr2.awayMargin, total: pr2.total } : null,
+        priorHalf: pr0 ? { margin: pr0.awayMargin, total: pr0.total } : null,
         games: { away: a.games, home: h.games },
         rank: { away: a.rank, home: h.rank },
         rest: { away: rest(box.away.id), home: rest(box.home.id) },
@@ -153,6 +188,7 @@ for (let i = 0; i + 1 < spans.length; i += 2) {
     process.stdout.write(`${day} `);
   }
   prior = computeRatings(boxes);
+  priorMinutes = new Map([...minutesLog].map(([id, log]) => [id, log.mins]));
   console.log(`\n${from}..${to}: ${rows.length} rows so far`);
 }
 writeFileSync(out!, JSON.stringify(rows));

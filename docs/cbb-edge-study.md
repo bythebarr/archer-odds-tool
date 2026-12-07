@@ -84,9 +84,40 @@ Two flaws hold up across seasons.
 
 **Tried and dropped** (no out-of-sample gain): neutral-site and conference offsets on totals, rest days, recent form, and a first-half share that depends on game size.
 
+## Returning minutes (tested 2026-12-07)
+
+Last season's ratings don't know who left, so the prior was weighted by each team's returning share: last season's minutes played by players who have played for it this season, counted before each day.
+
+- **The measure is sound, but it isn't what matters.** The median team keeps 27% of its minutes (Duke 43%, Kansas 39%). Yet 56% of last season's minutes are still being played somewhere in Division I: the transfer portal moves production between teams.
+- **The books don't key on it either.** The close moves 17–21% of the way to last season's read whether a team kept under 35% of its minutes or over 55% (2025-26). 2026-27 shows the same pattern at 34–43%.
+- **Every weighting did worse than last season in full.** Fit on one season, scored on the other:
+
+| Prior | 2025-26 spread miss | 2026-27 spread miss |
+|---|---|---|
+| None (v3) | 9.079 | 10.077 |
+| **Last season in full** | **9.020** | **9.811** |
+| Weighted 0.5 + 0.5 × returning | 9.053 | 9.989 |
+| Weighted by returning | 9.072 | 10.131 |
+| Half of last season, every team | 9.059 | 10.039 |
+
+**What would follow the transfers:** a player-level prior. Each player's minutes and production last season, wherever they played, summed onto this season's roster. ESPN's box scores have the player ids for it. It is the next test.
+
+## v4 (shipped 2026-12-08)
+
+The prior in full (K 3 on the margin; K 6 × 40% on the total) and the conference / non-conference scale (×0.91 / ×1.18, fit on 2025-26 after the prior). Replayed through the shipped code (`scripts/cbb-board-audit.ts` with `CBB_PRIORS`):
+
+| | v3 | v4 | Close |
+|---|---|---|---|
+| 2025-26 spread (4,738) | 9.08 | 8.97 | 8.86 |
+| 2025-26 total | 13.58 | 13.53 | 13.31 |
+| 2026-27 spread (987) | 10.08 | 9.72 | 9.48 |
+| 2026-27 total | 13.28 | 13.22 | 12.87 |
+
+- 2025-26's scale is in sample there. With the scale fit on 2024-25 instead, it was 8.98.
+- **The leans don't improve with it.** v4 sits closer to the close, so it calls fewer leans: 73 spreads this season against v3's 148. They still hit about half (spreads 49.3% of 73, totals 55.4% of 101).
+- **v4 is a better line, not yet an edge.**
+
 ## Next steps
 
-- **Build v4 with the prior and the conference / non-conference scale,** then track it live next to v3.
-- **Test returning minutes.**
-  - Last season's ratings say nothing about who left. ESPN's box scores carry player ids, so the share of last season's minutes still on each roster can weight the prior: a full returning roster gets last season's read at full weight, a rebuilt one gets little.
-  - This is the free-data version of the transfer and recruiting information the books price.
+- **Done:** v4 built, and v3's line tracked next to it in the audit. Returning minutes tested and left out (above).
+- **Next: a player-level prior** that follows transfers to their new teams.

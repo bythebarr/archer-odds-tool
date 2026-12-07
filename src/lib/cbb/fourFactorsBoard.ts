@@ -8,7 +8,8 @@
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { todayEt } from "@/lib/dateEt";
-import { CBB_4F_MODEL_KEY, loadRatings, type Cbb4fFrozen } from "./fourFactorsDaily";
+import { CBB_4F_MODEL_KEY, cbbSeason, loadRatings, type Cbb4fFrozen } from "./fourFactorsDaily";
+import { fourFactorsContext } from "./priorRatings";
 import { fourFactorsRead, leagueOf, type FourFactorsRead } from "./fourFactors";
 import { MIN_GAMES, ratingByDisplayName } from "./ratings";
 import { linesFromRows } from "./lines";
@@ -53,9 +54,10 @@ export const getCbbFourFactors = unstable_cache(
     if (!a || !h || a.games < MIN_GAMES || h.games < MIN_GAMES) return null;
     const rows = await prisma.sportEventLine.findMany({ where: { eventId } });
     const lines = linesFromRows(rows);
-    return { read: fourFactorsRead({ away, home, neutral }, a, h, leagueOf(table.teams), { awaySpread: lines.awaySpread, total: lines.total }), frozen: false, asOf: table.through };
+    const ctx = fourFactorsContext(cbbSeason(day), a.id, h.id, slate?.conference ?? null);
+    return { read: fourFactorsRead({ away, home, neutral }, a, h, leagueOf(table.teams), { awaySpread: lines.awaySpread, total: lines.total }, ctx), frozen: false, asOf: table.through };
   },
-  ["cbb-4f-event-v3"],
+  ["cbb-4f-event-v4"],
   { revalidate: 300 }
 );
 
@@ -117,11 +119,12 @@ export const getCbbFourFactorsDay = unstable_cache(
       const h = byId.get(g.homeId);
       if (!a || !h || a.games < MIN_GAMES || h.games < MIN_GAMES) continue;
       const lines = linesFromRows(lineRows.filter((l) => l.eventId === g.eventId));
-      out.push({ eventId: g.eventId, away: g.away, home: g.home, read: fourFactorsRead({ away: g.away, home: g.home, neutral: g.neutral }, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total }), frozen: false });
+      const ctx = fourFactorsContext(cbbSeason(date), a.id, h.id, g.conference);
+      out.push({ eventId: g.eventId, away: g.away, home: g.home, read: fourFactorsRead({ away: g.away, home: g.home, neutral: g.neutral }, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total }, ctx), frozen: false });
     }
     return out;
   },
-  ["cbb-4f-day-v1"],
+  ["cbb-4f-day-v2"],
   { revalidate: 900 }
 );
 

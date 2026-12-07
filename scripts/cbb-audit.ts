@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { parseCbbScoreboard } from "@/lib/cbb/espnSlate";
 import { parseBoxScore, closingOf, type CbbBox, type RawSummary } from "@/lib/cbb/boxScores";
 import { computeRatings, MIN_GAMES } from "@/lib/cbb/ratings";
+import { contextFrom, type PriorTable } from "@/lib/cbb/prior";
 import { fourFactorsRead, leagueOf } from "@/lib/cbb/fourFactors";
 import { seasonStart, cbbSeason, addDays } from "@/lib/cbb/fourFactorsDaily";
 import { parseStatPage, type TrRow } from "@/lib/cbb/teamRankings";
@@ -31,6 +32,9 @@ import { compositeAuditRows, fourFactorsAuditRows } from "@/lib/cbb/auditRows";
 const FF = process.env.CBB_4F_CACHE ?? ".cache/cbb-4f";
 const TR = process.env.CBB_CACHE ?? ".cache/cbb-backfill";
 const OUT = "src/lib/cbb/auditBackfill.json";
+/** v4's prior for each replayed season: CBB_PRIORS, comma-separated tables from scripts/cbb-prior-ratings.ts. Without one, v4 reads a season with no prior. */
+const PRIORS: PriorTable[] = (process.env.CBB_PRIORS ?? "").split(",").filter(Boolean).map((p) => JSON.parse(readFileSync(p, "utf8")));
+const priorFor = (season: number) => PRIORS.find((t) => t.forSeason === season) ?? null;
 const read = (p: string) => (existsSync(p) ? readFileSync(p, "utf8") : null);
 
 const seasons: { label: string; from: string; to: string }[] = [];
@@ -88,7 +92,7 @@ function seasonRows(from: string, to: string): { rows: AuditRow[]; games: number
       const h = box && byId.get(box.home.id);
       if (box && a && h && a.games >= MIN_GAMES && h.games >= MIN_GAMES) {
         ffGames++;
-        const r = fourFactorsRead({ away: box.away.name, home: box.home.name, neutral: box.neutral }, a, h, lg, { awaySpread: close?.awaySpread ?? null, total: close?.total ?? null });
+        const r = fourFactorsRead({ away: box.away.name, home: box.home.name, neutral: box.neutral }, a, h, lg, { awaySpread: close?.awaySpread ?? null, total: close?.total ?? null }, contextFrom(priorFor(cbbSeason(day)), cbbSeason(day), a.id, h.id, g.conference));
         rows.push(...fourFactorsAuditRows(day, label, r, close, final));
       }
       if (snapshot.size) {

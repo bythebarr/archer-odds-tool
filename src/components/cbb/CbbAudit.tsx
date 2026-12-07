@@ -6,12 +6,13 @@ import type { Audit, AuditModel } from "@/lib/cbb/audit";
  * which inputs look mis-weighted, and the latest day's biggest misses with
  * the part of the projection behind each. Renders stored or static data only.
  */
-const MODEL: Record<AuditModel, string> = { "4f": "Four Factors", composite: "TeamRankings composite" };
+const MODEL: Record<AuditModel, string> = { "4f": "Four Factors", "4f-v3": "Four Factors v3 (before last season and the conference scale)", composite: "TeamRankings composite" };
 const what = (kind: "margin" | "total", period: "game" | "1h") => `${period === "1h" ? "1st-half " : ""}${kind === "margin" ? "spread" : "total"}`;
 const pts = (x: number | null | undefined, d = 1) => (x == null ? "—" : x.toFixed(d));
 const signed = (x: number, d = 1) => `${x > 0 ? "+" : ""}${x.toFixed(d)}`;
 const pct = (x: number | null | undefined) => (x == null ? "—" : `${Math.round(x * 100)}%`);
-const order = (a: { model: AuditModel; period: string; kind: string }) => (a.model === "4f" ? 0 : 4) + (a.period === "game" ? 0 : 2) + (a.kind === "margin" ? 0 : 1);
+const RANK: Record<AuditModel, number> = { "4f": 0, "4f-v3": 4, composite: 8 };
+const order = (a: { model: AuditModel; period: string; kind: string }) => RANK[a.model] + (a.period === "game" ? 0 : 2) + (a.kind === "margin" ? 0 : 1);
 
 const INPUT: Record<string, string> = {
   "efg battle": "Shooting (eFG%) battle",
@@ -27,7 +28,7 @@ const INPUT: Record<string, string> = {
 
 export function CbbAudit({ audit, title, note, games }: { audit: Audit; title: string; note?: string; games: number }) {
   const accuracy = [...audit.accuracy].sort((a, b) => order(a) - order(b));
-  const gaps = audit.gaps.filter((g) => g.kind === "margin").sort((a, b) => order(a) - order(b) || a.lo - b.lo);
+  const gaps = audit.gaps.filter((g) => g.kind === "margin" && g.model !== "4f-v3").sort((a, b) => order(a) - order(b) || a.lo - b.lo);
   const flagged = audit.drift.filter((d) => d.flagged).sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
   return (
     <section className="mt-5 rounded-xl border border-border bg-card p-3">
@@ -109,7 +110,7 @@ export function CbbAudit({ audit, title, note, games }: { audit: Audit; title: s
         <p className="mt-1 text-xs text-muted-foreground">None: no input&apos;s link to the misses clears the bar (2.5 standard errors on 200+ games).</p>
       )}
 
-      {audit.misses.length > 0 && (
+      {audit.misses.some((m) => m.model !== "4f-v3") && (
         <>
           <h3 className="mt-4 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Biggest misses, {audit.latestDay}</h3>
           <div className="mt-1 overflow-x-auto">
@@ -124,7 +125,7 @@ export function CbbAudit({ audit, title, note, games }: { audit: Audit; title: s
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {audit.misses.map((m) => (
+                {audit.misses.filter((m) => m.model !== "4f-v3").map((m) => (
                   <tr key={`${m.model}${m.kind}${m.period}${m.game}`}>
                     <td className="py-1.5 pr-2">
                       {m.game} · {MODEL[m.model]} {what(m.kind, m.period)}

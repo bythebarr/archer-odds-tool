@@ -13,6 +13,7 @@
  *
  * Grading is the shared step in daily.ts (gradeFinals reads both model keys).
  */
+import { fourFactorsContext } from "./priorRatings";
 import { prisma } from "@/lib/prisma";
 import { createPredictionRunBulk, type PredictionInput } from "@/lib/predictions";
 import { fetchCbbDay } from "./espnSlate";
@@ -180,7 +181,7 @@ export async function freezeFourFactors(asOf: string, now = new Date()): Promise
       continue;
     }
     const lines = linesFromRows(lineRows.filter((l) => l.eventId === g.eventId));
-    const read = fourFactorsRead(g, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total });
+    const read = fourFactorsRead(g, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total }, fourFactorsContext(cbbSeason(asOf), a.id, h.id, g.conference));
     for (const { feature, marketKey } of fourFactorsPredictions(g.eventId, g.startsAt, read)) {
       if (feature.surfaced) surfaced++;
       preds.push({

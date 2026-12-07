@@ -20,6 +20,8 @@ npx tsx scripts/cbb-board-audit.ts --season "2025-26" 2025-11-03 2026-04-06 --se
 | 2026-27 to Dec 6, 987 | Spread | 12.27 | **10.08** | 9.48 |
 | 2026-27 to Dec 6, 987 | Total | 13.68 | **13.28** | 12.87 |
 
+These are v3's numbers. Four Factors v4 (2026-12-08, `docs/cbb-edge-study.md`) misses spreads by 8.97 and 9.72 and totals by 13.53 and 13.22 on the same games, so the gap to the board rating widens.
+
 **Other measures**
 
 | | Board rating | Four Factors |

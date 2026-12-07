@@ -55,6 +55,35 @@ export const MARGIN_ADJ: Record<Factor, number> = { efg: -0.431, tov: 0.35, orb:
 export const TOTAL_OPP3_ADJ = -23.44;
 export const TOTAL_EFG_ADJ = -1.148;
 
+/**
+ * v4 (docs/cbb-edge-study.md): what the close knew that v3 didn't.
+ *
+ * Prior: v3's ratings start from nothing each season, and the gap between the
+ * close and v3 tracks last season's ratings (r 0.5-0.6). Early on, the
+ * projection is pulled toward the same matchup read from last season's
+ * final ratings, by K/(K + n) where n is the fewer games either team has
+ * played: K 3 on the margin (43% of the way at 4 games, 23% at 10); on the
+ * total, K 6 times 40% of the difference. Fitted on 2025-26 and checked on
+ * 2026-27, and the reverse; both fits picked the same K. Weighting last
+ * season's ratings by the minutes that returned made it worse (transfers
+ * carry most of last season's minutes to other teams).
+ *
+ * Scale: in all three seasons replayed, non-conference margins ran 13-16%
+ * bigger than projected (buy games) and conference margins 5-13% smaller.
+ * Fitted on 2025-26 after the prior: ×1.18 and ×0.91.
+ */
+export const PRIOR_K = { margin: 3, total: 6 } as const;
+export const PRIOR_TOTAL_SHARE = 0.4;
+export const MARGIN_SCALE = { conference: 0.91, nonConference: 1.18 } as const;
+
+/** What v4 adds to a read beyond the two teams' ratings. */
+export interface FourFactorsContext {
+  /** Last season's final ratings for both teams, and that season's league (prior.ts). */
+  prior?: { away: TeamRating; home: TeamRating; lg: League } | null;
+  /** A conference game, from ESPN's scoreboard; unknown leaves the margin unscaled. */
+  conference?: boolean | null;
+}
+
 /** A side lean is called at this many points off the spread, a total at this many off the total — set 2026-12-04, before any result. */
 export const SPREAD_CALL = 4;
 export const TOTAL_CALL = 6;
@@ -117,7 +146,11 @@ export interface FourFactorsRead {
   neutral: boolean;
   ranks: { away: number; home: number };
   efficiency: { away: { adjOe: number; adjDe: number; adjT: number }; home: { adjOe: number; adjDe: number; adjT: number } };
-  /** The projection after the fitted corrections; `base` is efficiency alone. */
+  /** v3's projection: this season's ratings and the fitted corrections, before the prior and the scale. Absent on reads frozen before v4. */
+  v3?: { awayMargin: number; total: number };
+  /** A conference game, when known (v4). */
+  conference?: boolean | null;
+  /** The projection after the fitted corrections, the prior and the scale; `adjustments.base` is efficiency alone. */
   projection: { possessions: number; awayPts: number; homePts: number; awayMargin: number; total: number };
   adjustments: {
     base: { awayMargin: number; total: number };
@@ -126,6 +159,10 @@ export interface FourFactorsRead {
     /** Points added to the total: opponents' 3-point luck, and the shooting trim. */
     totalOpp3: number;
     totalShooting: number;
+    /** v4: points the prior moved the margin and total (before the scale), and its weight on the margin. Null without a prior. */
+    prior?: { awayMargin: number; total: number; weight: number; games: number; read: { awayMargin: number; total: number } } | null;
+    /** v4: the margin's scale (conference / non-conference), 1 when unknown. */
+    scale?: number;
   };
   battles: Battle[];
   wins: { away: number; home: number };
@@ -141,8 +178,8 @@ export interface FourFactorsRead {
 
 export type Confidence = "high" | "medium" | "low";
 
-/** v3: fitted factor and 3-point-luck corrections. v2: ratings built from ESPN box scores (v1 read T-Rank's). */
-export const FOUR_FACTORS_VERSION = "cbb-4f-v3";
+/** v4: last season's ratings as an early prior, and the conference / non-conference scale. v3: fitted factor and 3-point-luck corrections. v2: ratings built from ESPN box scores (v1 read T-Rank's). */
+export const FOUR_FACTORS_VERSION = "cbb-4f-v4";
 
 /** Pure: the full read for one game. */
 export function fourFactorsRead(
@@ -150,7 +187,8 @@ export function fourFactorsRead(
   away: TeamRating,
   home: TeamRating,
   lg: League,
-  lines: { awaySpread: number | null; total: number | null }
+  lines: { awaySpread: number | null; total: number | null },
+  ctx: FourFactorsContext = {}
 ): FourFactorsRead {
   // Score, from efficiency alone (corrected below, once the battles are known).
   const possessions = (away.adjT * home.adjT) / lg.tempo;
@@ -185,10 +223,20 @@ export function fourFactorsRead(
   const totalOpp3 = TOTAL_OPP3_ADJ * (away.opp3 + home.opp3 - 2 * lg.opp3);
   const totalShooting = TOTAL_EFG_ADJ * (zOf("awayOffense", "efg") + zOf("homeOffense", "efg"));
   const dTotal = totalOpp3 + totalShooting;
-  const awayPts = baseAway + dTotal / 2 + dMargin / 2;
-  const homePts = baseHome + dTotal / 2 - dMargin / 2;
-  const awayMargin = awayPts - homePts;
-  const total = awayPts + homePts;
+  const v3 = { awayMargin: baseAway - baseHome + dMargin, total: baseAway + baseHome + dTotal };
+
+  // v4: the prior (last season's read, fading with games played), then the conference / non-conference scale.
+  const n = Math.min(away.games, home.games);
+  const pr = ctx.prior ? fourFactorsRead(g, ctx.prior.away, ctx.prior.home, ctx.prior.lg, { awaySpread: null, total: null }).projection : null;
+  const weight = pr ? PRIOR_K.margin / (PRIOR_K.margin + n) : 0;
+  const prior = pr
+    ? { awayMargin: weight * (pr.awayMargin - v3.awayMargin), total: (PRIOR_K.total / (PRIOR_K.total + n)) * PRIOR_TOTAL_SHARE * (pr.total - v3.total), weight, games: n, read: { awayMargin: pr.awayMargin, total: pr.total } }
+    : null;
+  const scale = ctx.conference == null ? 1 : ctx.conference ? MARGIN_SCALE.conference : MARGIN_SCALE.nonConference;
+  const awayMargin = (v3.awayMargin + (prior?.awayMargin ?? 0)) * scale;
+  const total = v3.total + (prior?.total ?? 0);
+  const awayPts = (total + awayMargin) / 2;
+  const homePts = (total - awayMargin) / 2;
 
   // Lean and confidence. A weighted factor edge under MEANINGFUL is a wash, not a direction.
   const MEANINGFUL = 0.25;
@@ -231,8 +279,10 @@ export function fourFactorsRead(
     neutral: g.neutral,
     ranks: { away: away.rank, home: home.rank },
     efficiency: { away: { adjOe: away.adjOe, adjDe: away.adjDe, adjT: away.adjT }, home: { adjOe: home.adjOe, adjDe: home.adjDe, adjT: home.adjT } },
+    v3,
+    conference: ctx.conference ?? null,
     projection: { possessions, awayPts, homePts, awayMargin, total },
-    adjustments: { base: { awayMargin: baseAway - baseHome, total: baseAway + baseHome }, margin: marginAdj, totalOpp3, totalShooting },
+    adjustments: { base: { awayMargin: baseAway - baseHome, total: baseAway + baseHome }, margin: marginAdj, totalOpp3, totalShooting, prior, scale },
     battles,
     wins,
     factorEdge,

@@ -130,3 +130,56 @@ describe("Four Factors on the board", () => {
     expect(withFourFactors(composite, null)).toBe(composite);
   });
 });
+
+describe("v4: last season's prior and the conference scale", () => {
+  it("without context reads exactly as v3, and keeps v3's projection on every read", () => {
+    const a = team("A", { adjOe: 112 });
+    const r = fourFactorsRead(g(false), a, team("H"), LG, none);
+    expect(r.v3!.awayMargin).toBeCloseTo(r.projection.awayMargin);
+    expect(r.adjustments.prior).toBeNull();
+    expect(r.adjustments.scale).toBe(1);
+  });
+
+  it("pulls the projection toward last season's read by K/(K+n), the total by a share of that", async () => {
+    const { PRIOR_K, PRIOR_TOTAL_SHARE } = await import("./fourFactors");
+    const now = fourFactorsRead(g(), team("A", { games: 4 }), team("H", { games: 6 }), LG, none);
+    const last = { away: team("A", { adjOe: 115, adjT: 72 }), home: team("H"), lg: LG };
+    const lastRead = fourFactorsRead(g(), last.away, last.home, LG, none).projection;
+    const r = fourFactorsRead(g(), team("A", { games: 4 }), team("H", { games: 6 }), LG, none, { prior: last });
+    const w = PRIOR_K.margin / (PRIOR_K.margin + 4); // the fewer games either team has played
+    expect(r.projection.awayMargin).toBeCloseTo(now.projection.awayMargin + w * (lastRead.awayMargin - now.projection.awayMargin));
+    expect(r.projection.total).toBeCloseTo(now.projection.total + (PRIOR_K.total / (PRIOR_K.total + 4)) * PRIOR_TOTAL_SHARE * (lastRead.total - now.projection.total));
+    expect(r.projection.awayPts - r.projection.homePts).toBeCloseTo(r.projection.awayMargin);
+    expect(r.adjustments.prior).toMatchObject({ games: 4 });
+    // It fades: at 30 games the prior barely counts.
+    const late = fourFactorsRead(g(), team("A", { games: 30 }), team("H", { games: 30 }), LG, none, { prior: last });
+    expect(Math.abs(late.adjustments.prior!.awayMargin)).toBeLessThan(Math.abs(r.adjustments.prior!.awayMargin) / 4);
+  });
+
+  it("scales conference margins down and non-conference margins up, and leans off the scaled projection", async () => {
+    const { MARGIN_SCALE } = await import("./fourFactors");
+    const a = team("A", { adjOe: 115 });
+    const v3 = fourFactorsRead(g(), a, team("H"), LG, none).projection.awayMargin;
+    expect(fourFactorsRead(g(), a, team("H"), LG, none, { conference: true }).projection.awayMargin).toBeCloseTo(v3 * MARGIN_SCALE.conference);
+    const non = fourFactorsRead(g(), a, team("H"), LG, { awaySpread: -v3, total: null }, { conference: false });
+    expect(non.projection.awayMargin).toBeCloseTo(v3 * MARGIN_SCALE.nonConference);
+    expect(non.spread.edge).toBeCloseTo(v3 * MARGIN_SCALE.nonConference - v3);
+    expect(non.v3!.awayMargin).toBeCloseTo(v3);
+  });
+
+  it("records returning minutes, keeps last season in full, and gives a prior only for the season the table is for", async () => {
+    const { contextFrom, returningShares, shrinkRating, ratingMeans } = await import("./prior");
+    const shares = returningShares(
+      new Map([["A", new Map([["p1", 600], ["p2", 400]])], ["B", new Map([["p3", 100]])]]),
+      new Map([["A", new Set(["p1", "p9"])], ["B", new Set<string>()]])
+    );
+    expect(shares.get("A")).toBeCloseTo(0.6);
+    expect(shares.get("B")).toBe(0);
+    const teams = [team("A", { adjOe: 115 }), team("B", { adjOe: 95 })];
+    expect(shrinkRating(teams[0]!, 0.5, ratingMeans(teams)).adjOe).toBeCloseTo(110);
+    const table = { forSeason: 2027, returningThrough: "2026-12-06", lg: LG, teams: teams.map((t) => ({ ...t, returning: 0.5 })) };
+    expect(contextFrom(table, 2027, "A", "B", true).prior?.away.adjOe).toBe(115);
+    expect(contextFrom(table, 2028, "A", "B", true)).toEqual({ prior: null, conference: true });
+    expect(contextFrom(table, 2027, "A", "Z", null).prior).toBeNull();
+  });
+});

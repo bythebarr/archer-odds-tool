@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-07T17:15:33.891Z",
+ "generatedAt": "2026-12-07T21:39:21.436Z",
  "seasons": [
   {
    "label": "2025-26",
@@ -14,13 +14,33 @@
       "kind": "margin",
       "period": "game",
       "games": 5113,
+      "archrMiss": 9.0526,
+      "marketMiss": 8.8632,
+      "bias": 0.0367,
+      "closer": 0.4766
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "game",
+      "games": 5113,
+      "archrMiss": 13.5436,
+      "marketMiss": 13.3136,
+      "bias": 0.4517,
+      "closer": 0.4713
+     },
+     {
+      "model": "4f-v3",
+      "kind": "margin",
+      "period": "game",
+      "games": 5113,
       "archrMiss": 9.1942,
       "marketMiss": 8.8632,
       "bias": -0.1826,
       "closer": 0.4711
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "game",
       "games": 5113,
@@ -34,13 +54,33 @@
       "kind": "margin",
       "period": "1h",
       "games": 5113,
+      "archrMiss": 7.4229,
+      "marketMiss": 7.377,
+      "bias": -0.024,
+      "closer": 0.4844
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "1h",
+      "games": 5113,
+      "archrMiss": 8.0864,
+      "marketMiss": 7.9627,
+      "bias": 0.2736,
+      "closer": 0.4779
+     },
+     {
+      "model": "4f-v3",
+      "kind": "margin",
+      "period": "1h",
+      "games": 5113,
       "archrMiss": 7.4713,
       "marketMiss": 7.377,
       "bias": -0.1414,
       "closer": 0.4795
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "1h",
       "games": 5113,
@@ -57,6 +97,102 @@
       "period": "game",
       "lo": 0,
       "hi": 3,
+      "games": 3899,
+      "archrMiss": 8.8825,
+      "marketMiss": 8.8265,
+      "sideHits": 1965,
+      "sideGames": 3899
+     },
+     {
+      "model": "4f",
+      "kind": "margin",
+      "period": "game",
+      "lo": 3,
+      "hi": 6,
+      "games": 751,
+      "archrMiss": 9.2028,
+      "marketMiss": 8.9913,
+      "sideHits": 414,
+      "sideGames": 751
+     },
+     {
+      "model": "4f",
+      "kind": "margin",
+      "period": "game",
+      "lo": 6,
+      "hi": 10,
+      "games": 86,
+      "archrMiss": 10.9817,
+      "marketMiss": 9.5233,
+      "sideHits": 43,
+      "sideGames": 86
+     },
+     {
+      "model": "4f",
+      "kind": "margin",
+      "period": "game",
+      "lo": 10,
+      "hi": null,
+      "games": 2,
+      "archrMiss": 8.2406,
+      "marketMiss": 4,
+      "sideHits": 1,
+      "sideGames": 2
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "game",
+      "lo": 0,
+      "hi": 4,
+      "games": 3884,
+      "archrMiss": 13.5562,
+      "marketMiss": 13.4542,
+      "sideHits": 1926,
+      "sideGames": 3884
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "game",
+      "lo": 4,
+      "hi": 8,
+      "games": 824,
+      "archrMiss": 13.398,
+      "marketMiss": 12.682,
+      "sideHits": 409,
+      "sideGames": 824
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "game",
+      "lo": 8,
+      "hi": 12,
+      "games": 49,
+      "archrMiss": 13.5323,
+      "marketMiss": 12.398,
+      "sideHits": 29,
+      "sideGames": 49
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "game",
+      "lo": 12,
+      "hi": null,
+      "games": 6,
+      "archrMiss": 17.8531,
+      "marketMiss": 16.5,
+      "sideHits": 3,
+      "sideGames": 6
+     },
+     {
+      "model": "4f-v3",
+      "kind": "margin",
+      "period": "game",
+      "lo": 0,
+      "hi": 3,
       "games": 3549,
       "archrMiss": 8.8551,
       "marketMiss": 8.8184,
@@ -64,7 +200,7 @@
       "sideGames": 3549
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "game",
       "lo": 3,
@@ -76,7 +212,7 @@
       "sideGames": 975
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "game",
       "lo": 6,
@@ -88,7 +224,7 @@
       "sideGames": 186
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "game",
       "lo": 10,
@@ -100,7 +236,7 @@
       "sideGames": 28
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "game",
       "lo": 0,
@@ -112,7 +248,7 @@
       "sideGames": 3761
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "game",
       "lo": 4,
@@ -124,7 +260,7 @@
       "sideGames": 935
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "game",
       "lo": 8,
@@ -136,7 +272,7 @@
       "sideGames": 63
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "game",
       "lo": 12,
@@ -153,6 +289,78 @@
       "period": "1h",
       "lo": 0,
       "hi": 3,
+      "games": 4629,
+      "archrMiss": 7.4178,
+      "marketMiss": 7.3774,
+      "sideHits": 2325,
+      "sideGames": 4629
+     },
+     {
+      "model": "4f",
+      "kind": "margin",
+      "period": "1h",
+      "lo": 3,
+      "hi": 6,
+      "games": 108,
+      "archrMiss": 7.5876,
+      "marketMiss": 7.3934,
+      "sideHits": 59,
+      "sideGames": 108
+     },
+     {
+      "model": "4f",
+      "kind": "margin",
+      "period": "1h",
+      "lo": 6,
+      "hi": 10,
+      "games": 1,
+      "archrMiss": 2.1304,
+      "marketMiss": 3.9925,
+      "sideHits": 1,
+      "sideGames": 1
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "1h",
+      "lo": 0,
+      "hi": 4,
+      "games": 4720,
+      "archrMiss": 8.0413,
+      "marketMiss": 7.953,
+      "sideHits": 2368,
+      "sideGames": 4720
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "1h",
+      "lo": 4,
+      "hi": 8,
+      "games": 42,
+      "archrMiss": 10.389,
+      "marketMiss": 9.139,
+      "sideHits": 19,
+      "sideGames": 42
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "1h",
+      "lo": 8,
+      "hi": 12,
+      "games": 1,
+      "archrMiss": 4.6202,
+      "marketMiss": 4.454,
+      "sideHits": 1,
+      "sideGames": 1
+     },
+     {
+      "model": "4f-v3",
+      "kind": "margin",
+      "period": "1h",
+      "lo": 0,
+      "hi": 3,
       "games": 4478,
       "archrMiss": 7.4214,
       "marketMiss": 7.3584,
@@ -160,7 +368,7 @@
       "sideGames": 4478
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "1h",
       "lo": 3,
@@ -172,7 +380,7 @@
       "sideGames": 245
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "1h",
       "lo": 6,
@@ -184,7 +392,7 @@
       "sideGames": 14
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "1h",
       "lo": 10,
@@ -196,7 +404,7 @@
       "sideGames": 1
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "1h",
       "lo": 0,
@@ -208,7 +416,7 @@
       "sideGames": 4719
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "1h",
       "lo": 4,
@@ -220,7 +428,7 @@
       "sideGames": 43
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "1h",
       "lo": 8,
@@ -239,8 +447,8 @@
       "period": "game",
       "input": "efg battle",
       "games": 5113,
-      "r": 0,
-      "slope": 0.0002,
+      "r": 0.0267,
+      "slope": 0.1765,
       "flagged": false
      },
      {
@@ -249,8 +457,8 @@
       "period": "game",
       "input": "tov battle",
       "games": 5113,
-      "r": 0,
-      "slope": -0.0003,
+      "r": 0.013,
+      "slope": 0.0767,
       "flagged": false
      },
      {
@@ -259,8 +467,8 @@
       "period": "game",
       "input": "orb battle",
       "games": 5113,
-      "r": 0,
-      "slope": 0.0001,
+      "r": 0.0162,
+      "slope": 0.106,
       "flagged": false
      },
      {
@@ -269,8 +477,8 @@
       "period": "game",
       "input": "ftr battle",
       "games": 5113,
-      "r": 0.0001,
-      "slope": 0.0005,
+      "r": -0.0193,
+      "slope": -0.1192,
       "flagged": false
      },
      {
@@ -279,8 +487,8 @@
       "period": "game",
       "input": "home court",
       "games": 5113,
-      "r": -0.0081,
-      "slope": -0.2835,
+      "r": -0.0064,
+      "slope": -0.2187,
       "flagged": false
      },
      {
@@ -289,8 +497,8 @@
       "period": "game",
       "input": "rank gap",
       "games": 5113,
-      "r": -0.011,
-      "slope": -0.0012,
+      "r": 0.0184,
+      "slope": 0.002,
       "flagged": false
      },
      {
@@ -299,8 +507,8 @@
       "period": "game",
       "input": "opponents' 3P% luck",
       "games": 5113,
-      "r": -0.0024,
-      "slope": -0.8918,
+      "r": -0.0004,
+      "slope": -0.1418,
       "flagged": false
      },
      {
@@ -309,8 +517,8 @@
       "period": "game",
       "input": "shooting battles",
       "games": 5113,
-      "r": -0.0002,
-      "slope": -0.0023,
+      "r": 0.0171,
+      "slope": 0.2016,
       "flagged": false
      },
      {
@@ -319,9 +527,9 @@
       "period": "game",
       "input": "tempo",
       "games": 5113,
-      "r": 0.0026,
-      "slope": 0.0139,
-      "flagged": false
+      "r": 0.0367,
+      "slope": 0.1965,
+      "flagged": true
      },
      {
       "model": "4f",
@@ -329,8 +537,8 @@
       "period": "1h",
       "input": "efg battle",
       "games": 5113,
-      "r": 0.0064,
-      "slope": 0.0348,
+      "r": 0.0239,
+      "slope": 0.1291,
       "flagged": false
      },
      {
@@ -339,8 +547,8 @@
       "period": "1h",
       "input": "tov battle",
       "games": 5113,
-      "r": 0,
-      "slope": 0,
+      "r": 0.0086,
+      "slope": 0.0412,
       "flagged": false
      },
      {
@@ -349,8 +557,8 @@
       "period": "1h",
       "input": "orb battle",
       "games": 5113,
-      "r": -0.0108,
-      "slope": -0.0578,
+      "r": -0.0002,
+      "slope": -0.0011,
       "flagged": false
      },
      {
@@ -359,8 +567,8 @@
       "period": "1h",
       "input": "ftr battle",
       "games": 5113,
-      "r": -0.0061,
-      "slope": -0.0309,
+      "r": -0.0188,
+      "slope": -0.0949,
       "flagged": false
      },
      {
@@ -369,8 +577,8 @@
       "period": "1h",
       "input": "home court",
       "games": 5113,
-      "r": 0.0111,
-      "slope": 0.3124,
+      "r": 0.0124,
+      "slope": 0.3471,
       "flagged": false
      },
      {
@@ -379,8 +587,8 @@
       "period": "1h",
       "input": "rank gap",
       "games": 5113,
-      "r": -0.0069,
-      "slope": -0.0006,
+      "r": 0.0125,
+      "slope": 0.0011,
       "flagged": false
      },
      {
@@ -389,8 +597,8 @@
       "period": "1h",
       "input": "opponents' 3P% luck",
       "games": 5113,
-      "r": -0.0056,
-      "slope": -1.2434,
+      "r": -0.004,
+      "slope": -0.8924,
       "flagged": false
      },
      {
@@ -399,8 +607,8 @@
       "period": "1h",
       "input": "shooting battles",
       "games": 5113,
-      "r": 0.0112,
-      "slope": 0.0791,
+      "r": 0.0247,
+      "slope": 0.1745,
       "flagged": false
      },
      {
@@ -409,8 +617,8 @@
       "period": "1h",
       "input": "tempo",
       "games": 5113,
-      "r": 0.0366,
-      "slope": 0.1174,
+      "r": 0.0632,
+      "slope": 0.2029,
       "flagged": true
      }
     ],
@@ -471,13 +679,33 @@
       "kind": "margin",
       "period": "game",
       "games": 987,
+      "archrMiss": 9.7161,
+      "marketMiss": 9.4838,
+      "bias": 0.2319,
+      "closer": 0.4671
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "game",
+      "games": 987,
+      "archrMiss": 13.2188,
+      "marketMiss": 12.8708,
+      "bias": -0.3285,
+      "closer": 0.465
+     },
+     {
+      "model": "4f-v3",
+      "kind": "margin",
+      "period": "game",
+      "games": 987,
       "archrMiss": 10.0768,
       "marketMiss": 9.4838,
       "bias": -0.9753,
       "closer": 0.4569
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "game",
       "games": 987,
@@ -491,13 +719,33 @@
       "kind": "margin",
       "period": "1h",
       "games": 987,
+      "archrMiss": 7.6779,
+      "marketMiss": 7.5163,
+      "bias": 0.0562,
+      "closer": 0.4742
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "1h",
+      "games": 987,
+      "archrMiss": 8.151,
+      "marketMiss": 8.0128,
+      "bias": 0.1903,
+      "closer": 0.4691
+     },
+     {
+      "model": "4f-v3",
+      "kind": "margin",
+      "period": "1h",
+      "games": 987,
       "archrMiss": 7.8564,
       "marketMiss": 7.5163,
       "bias": -0.5897,
       "closer": 0.4458
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "1h",
       "games": 987,
@@ -706,6 +954,102 @@
       "period": "game",
       "lo": 0,
       "hi": 3,
+      "games": 656,
+      "archrMiss": 9.4998,
+      "marketMiss": 9.4527,
+      "sideHits": 327,
+      "sideGames": 656
+     },
+     {
+      "model": "4f",
+      "kind": "margin",
+      "period": "game",
+      "lo": 3,
+      "hi": 6,
+      "games": 263,
+      "archrMiss": 9.7277,
+      "marketMiss": 9.3099,
+      "sideHits": 140,
+      "sideGames": 263
+     },
+     {
+      "model": "4f",
+      "kind": "margin",
+      "period": "game",
+      "lo": 6,
+      "hi": 10,
+      "games": 62,
+      "archrMiss": 11.3988,
+      "marketMiss": 10.3548,
+      "sideHits": 32,
+      "sideGames": 62
+     },
+     {
+      "model": "4f",
+      "kind": "margin",
+      "period": "game",
+      "lo": 10,
+      "hi": null,
+      "games": 6,
+      "archrMiss": 15.4654,
+      "marketMiss": 11.5,
+      "sideHits": 2,
+      "sideGames": 6
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "game",
+      "lo": 0,
+      "hi": 4,
+      "games": 725,
+      "archrMiss": 12.9996,
+      "marketMiss": 12.8945,
+      "sideHits": 372,
+      "sideGames": 725
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "game",
+      "lo": 4,
+      "hi": 8,
+      "games": 227,
+      "archrMiss": 13.8462,
+      "marketMiss": 13.1388,
+      "sideHits": 113,
+      "sideGames": 227
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "game",
+      "lo": 8,
+      "hi": 12,
+      "games": 33,
+      "archrMiss": 12.8104,
+      "marketMiss": 10.4091,
+      "sideHits": 19,
+      "sideGames": 33
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "game",
+      "lo": 12,
+      "hi": null,
+      "games": 2,
+      "archrMiss": 28.1956,
+      "marketMiss": 14.5,
+      "sideHits": 0,
+      "sideGames": 2
+     },
+     {
+      "model": "4f-v3",
+      "kind": "margin",
+      "period": "game",
+      "lo": 0,
+      "hi": 3,
       "games": 482,
       "archrMiss": 9.5965,
       "marketMiss": 9.5643,
@@ -713,7 +1057,7 @@
       "sideGames": 482
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "game",
       "lo": 3,
@@ -725,7 +1069,7 @@
       "sideGames": 284
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "game",
       "lo": 6,
@@ -737,7 +1081,7 @@
       "sideGames": 159
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "game",
       "lo": 10,
@@ -749,7 +1093,7 @@
       "sideGames": 62
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "game",
       "lo": 0,
@@ -761,7 +1105,7 @@
       "sideGames": 666
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "game",
       "lo": 4,
@@ -773,7 +1117,7 @@
       "sideGames": 263
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "game",
       "lo": 8,
@@ -785,7 +1129,7 @@
       "sideGames": 52
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "game",
       "lo": 12,
@@ -802,6 +1146,66 @@
       "period": "1h",
       "lo": 0,
       "hi": 3,
+      "games": 907,
+      "archrMiss": 7.5936,
+      "marketMiss": 7.5136,
+      "sideHits": 454,
+      "sideGames": 907
+     },
+     {
+      "model": "4f",
+      "kind": "margin",
+      "period": "1h",
+      "lo": 3,
+      "hi": 6,
+      "games": 78,
+      "archrMiss": 8.4295,
+      "marketMiss": 7.479,
+      "sideHits": 34,
+      "sideGames": 78
+     },
+     {
+      "model": "4f",
+      "kind": "margin",
+      "period": "1h",
+      "lo": 6,
+      "hi": 10,
+      "games": 2,
+      "archrMiss": 16.5852,
+      "marketMiss": 10.17,
+      "sideHits": 0,
+      "sideGames": 2
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "1h",
+      "lo": 0,
+      "hi": 4,
+      "games": 966,
+      "archrMiss": 8.1308,
+      "marketMiss": 8.0328,
+      "sideHits": 478,
+      "sideGames": 966
+     },
+     {
+      "model": "4f",
+      "kind": "total",
+      "period": "1h",
+      "lo": 4,
+      "hi": 8,
+      "games": 21,
+      "archrMiss": 9.0772,
+      "marketMiss": 7.0898,
+      "sideHits": 7,
+      "sideGames": 21
+     },
+     {
+      "model": "4f-v3",
+      "kind": "margin",
+      "period": "1h",
+      "lo": 0,
+      "hi": 3,
       "games": 740,
       "archrMiss": 7.5066,
       "marketMiss": 7.3635,
@@ -809,7 +1213,7 @@
       "sideGames": 740
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "1h",
       "lo": 3,
@@ -821,7 +1225,7 @@
       "sideGames": 207
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "1h",
       "lo": 6,
@@ -833,7 +1237,7 @@
       "sideGames": 38
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "margin",
       "period": "1h",
       "lo": 10,
@@ -845,7 +1249,7 @@
       "sideGames": 2
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "1h",
       "lo": 0,
@@ -857,7 +1261,7 @@
       "sideGames": 942
      },
      {
-      "model": "4f",
+      "model": "4f-v3",
       "kind": "total",
       "period": "1h",
       "lo": 4,
@@ -876,8 +1280,8 @@
       "period": "game",
       "input": "efg battle",
       "games": 987,
-      "r": 0.0416,
-      "slope": 0.2726,
+      "r": -0.0131,
+      "slope": -0.0828,
       "flagged": false
      },
      {
@@ -886,9 +1290,9 @@
       "period": "game",
       "input": "tov battle",
       "games": 987,
-      "r": 0.068,
-      "slope": 0.4055,
-      "flagged": false
+      "r": 0.0802,
+      "slope": 0.4605,
+      "flagged": true
      },
      {
       "model": "4f",
@@ -896,9 +1300,9 @@
       "period": "game",
       "input": "orb battle",
       "games": 987,
-      "r": 0.0835,
-      "slope": 0.566,
-      "flagged": true
+      "r": 0.0515,
+      "slope": 0.3364,
+      "flagged": false
      },
      {
       "model": "4f",
@@ -906,9 +1310,9 @@
       "period": "game",
       "input": "ftr battle",
       "games": 987,
-      "r": 0.0961,
-      "slope": 0.6528,
-      "flagged": true
+      "r": 0.0599,
+      "slope": 0.3921,
+      "flagged": false
      },
      {
       "model": "4f",
@@ -916,8 +1320,8 @@
       "period": "game",
       "input": "home court",
       "games": 987,
-      "r": -0.0654,
-      "slope": -1.9284,
+      "r": -0.0275,
+      "slope": -0.7807,
       "flagged": false
      },
      {
@@ -926,8 +1330,8 @@
       "period": "game",
       "input": "rank gap",
       "games": 987,
-      "r": 0.0637,
-      "slope": 0.0068,
+      "r": 0.0289,
+      "slope": 0.003,
       "flagged": false
      },
      {
@@ -936,8 +1340,8 @@
       "period": "game",
       "input": "opponents' 3P% luck",
       "games": 987,
-      "r": 0.0265,
-      "slope": 7.0153,
+      "r": 0.0313,
+      "slope": 8.2501,
       "flagged": false
      },
      {
@@ -946,8 +1350,8 @@
       "period": "game",
       "input": "shooting battles",
       "games": 987,
-      "r": -0.0528,
-      "slope": -0.5848,
+      "r": -0.0213,
+      "slope": -0.2346,
       "flagged": false
      },
      {
@@ -956,8 +1360,8 @@
       "period": "game",
       "input": "tempo",
       "games": 987,
-      "r": 0.0885,
-      "slope": 0.5091,
+      "r": 0.1177,
+      "slope": 0.6752,
       "flagged": true
      },
      {
@@ -966,8 +1370,8 @@
       "period": "1h",
       "input": "efg battle",
       "games": 987,
-      "r": -0.008,
-      "slope": -0.0407,
+      "r": -0.046,
+      "slope": -0.2308,
       "flagged": false
      },
      {
@@ -976,9 +1380,9 @@
       "period": "1h",
       "input": "tov battle",
       "games": 987,
-      "r": 0.0719,
-      "slope": 0.3333,
-      "flagged": false
+      "r": 0.0796,
+      "slope": 0.3627,
+      "flagged": true
      },
      {
       "model": "4f",
@@ -986,8 +1390,8 @@
       "period": "1h",
       "input": "orb battle",
       "games": 987,
-      "r": 0.0742,
-      "slope": 0.3914,
+      "r": 0.0518,
+      "slope": 0.2685,
       "flagged": false
      },
      {
@@ -996,8 +1400,8 @@
       "period": "1h",
       "input": "ftr battle",
       "games": 987,
-      "r": 0.044,
-      "slope": 0.2323,
+      "r": 0.0179,
+      "slope": 0.0928,
       "flagged": false
      },
      {
@@ -1006,8 +1410,8 @@
       "period": "1h",
       "input": "home court",
       "games": 987,
-      "r": -0.0559,
-      "slope": -1.2822,
+      "r": -0.0297,
+      "slope": -0.6683,
       "flagged": false
      },
      {
@@ -1016,8 +1420,8 @@
       "period": "1h",
       "input": "rank gap",
       "games": 987,
-      "r": 0.0353,
-      "slope": 0.0029,
+      "r": 0.0109,
+      "slope": 0.0009,
       "flagged": false
      },
      {
@@ -1026,8 +1430,8 @@
       "period": "1h",
       "input": "opponents' 3P% luck",
       "games": 987,
-      "r": -0.0032,
-      "slope": -0.5127,
+      "r": 0.0004,
+      "slope": 0.0652,
       "flagged": false
      },
      {
@@ -1036,8 +1440,8 @@
       "period": "1h",
       "input": "shooting battles",
       "games": 987,
-      "r": -0.0061,
-      "slope": -0.0409,
+      "r": 0.0184,
+      "slope": 0.123,
       "flagged": false
      },
      {
@@ -1046,8 +1450,8 @@
       "period": "1h",
       "input": "tempo",
       "games": 987,
-      "r": 0.1197,
-      "slope": 0.4146,
+      "r": 0.1421,
+      "slope": 0.4923,
       "flagged": true
      }
     ],

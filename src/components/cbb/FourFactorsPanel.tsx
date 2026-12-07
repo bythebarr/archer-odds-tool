@@ -29,12 +29,15 @@ function BattleRow({ b, offense, defense }: { b: Battle; offense: string; defens
   );
 }
 
-/** Efficiency alone, then each fitted correction (docs/cbb-factor-study.md), in points. */
+/** Efficiency alone, then each fitted correction (docs/cbb-factor-study.md), then v4's prior and scale (docs/cbb-edge-study.md), in points. */
 function Adjustments({ read, A, H }: { read: FourFactorsRead; A: string; H: string }) {
   const a = read.adjustments;
   const side = (x: number) => (x > 0 ? A : H);
   const big = FACTORS.map((f) => ({ ...f, pts: a.margin[f.key] })).filter((f) => Math.abs(f.pts) >= 0.05);
-  const dMargin = read.projection.awayMargin - a.base.awayMargin;
+  // The factor matchup is v3's correction; v4's prior and scale are listed after it.
+  const dMargin = (read.v3 ?? read.projection).awayMargin - a.base.awayMargin;
+  const pr = a.prior;
+  const scale = a.scale ?? 1;
   const team = (m: number) => (Math.abs(m) < 0.05 ? "even" : `${side(m)} by ${f1(Math.abs(m))}`);
   return (
     <div className="mt-2 rounded-lg bg-muted/40 p-2 text-[11px] text-muted-foreground">
@@ -55,6 +58,18 @@ function Adjustments({ read, A, H }: { read: FourFactorsRead; A: string; H: stri
             : `opponents have shot hot from three against these defenses, which mostly doesn't last: ${signed(a.totalOpp3)} to the total`}
         ; shooting already counted in efficiency {signed(a.totalShooting)}.
       </p>
+      {pr && (
+        <p>
+          <span className="font-semibold text-foreground">Last season:</span> read on last season&apos;s final ratings, {team(pr.read.awayMargin)}. With{" "}
+          {pr.games} games played it counts {Math.round(pr.weight * 100)}%: {Math.abs(pr.awayMargin) < 0.05 ? "no change" : `${signed(Math.abs(pr.awayMargin))} toward ${side(pr.awayMargin)}`}, {signed(pr.total)} to the total.
+        </p>
+      )}
+      {scale !== 1 && (
+        <p>
+          <span className="font-semibold text-foreground">{read.conference ? "Conference game" : "Non-conference game"}:</span> margin ×{scale.toFixed(2)}
+          {read.conference ? " (conference margins run smaller than the ratings say)" : " (non-conference margins run bigger: mismatched schedules)"}.
+        </p>
+      )}
     </div>
   );
 }
@@ -156,7 +171,7 @@ export function FourFactorsPanel({ read, frozen, asOf }: { read: FourFactorsRead
         {read.neutral ? " Neutral site: no home court." : ` Home court worth 3 pts to ${H}.`}
       </p>
 
-      {/* What the fitted corrections changed (v3 reads; older frozen reads have none). */}
+      {/* What the fitted corrections changed (v3 and v4 reads; older frozen reads have none), then v4's prior and scale. */}
       {read.adjustments && <Adjustments read={read} A={A} H={H} />}
 
       {/* The eight battles. */}

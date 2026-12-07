@@ -20,6 +20,8 @@ export interface CbbGame {
   homeId: string;
   awayId: string;
   neutral: boolean;
+  /** ESPN's conference-game flag; null when the payload doesn't say. */
+  conference: boolean | null;
   state: "pre" | "in" | "post";
   completed: boolean;
   homeScore: number | null;
@@ -34,6 +36,7 @@ interface Raw {
     date: string;
     competitions: {
       neutralSite?: boolean;
+      conferenceCompetition?: boolean;
       status: { type: { state: string; completed: boolean } };
       competitors: { homeAway: "home" | "away"; score?: string; linescores?: { value?: number }[]; team: { id?: string; displayName: string; location?: string } }[];
     }[];
@@ -64,6 +67,7 @@ export function parseCbbScoreboard(data: Raw | null): CbbGame[] {
         homeId: home.team.id ?? "",
         awayId: away.team.id ?? "",
         neutral: c.neutralSite === true,
+        conference: typeof c.conferenceCompetition === "boolean" ? c.conferenceCompetition : null,
         state,
         completed: c.status.type.completed,
         homeScore: n(home.score),

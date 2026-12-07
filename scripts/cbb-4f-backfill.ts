@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { ESPN_CBB, parseCbbScoreboard } from "@/lib/cbb/espnSlate";
 import { ESPN_CBB_SUMMARY, ESPN_CBB_TEAMS, closingOf, parseBoxScore, type CbbBox, type RawSummary } from "@/lib/cbb/boxScores";
 import { computeRatings, MIN_GAMES } from "@/lib/cbb/ratings";
+import { contextFrom, type PriorTable } from "@/lib/cbb/prior";
 import { fourFactorsRead, leagueOf } from "@/lib/cbb/fourFactors";
 import { categoryRecords, gradeLean, type Result } from "@/lib/cbb/grade";
 import { seasonStart, cbbSeason, addDays } from "@/lib/cbb/fourFactorsDaily";
@@ -29,6 +30,9 @@ const TO = arg("--to", "2026-12-03");
 const FROM = arg("--from", "2026-11-03");
 const CACHE = process.env.CBB_CACHE ?? ".cache/cbb-4f";
 const OUT = arg("--out", "src/lib/cbb/fourFactorsBackfill.json");
+/** v4's prior for each replayed season: CBB_PRIORS, comma-separated tables from scripts/cbb-prior-ratings.ts. Without one, v4 reads a season with no prior. */
+const PRIORS: PriorTable[] = (process.env.CBB_PRIORS ?? "").split(",").filter(Boolean).map((p) => JSON.parse(readFileSync(p, "utf8")));
+const priorFor = (season: number) => PRIORS.find((t) => t.forSeason === season) ?? null;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function cached(path: string, url: string): Promise<string> {
@@ -77,6 +81,7 @@ async function main() {
   const boxes: CbbBox[] = [];
   const closes = new Map<string, ReturnType<typeof closingOf>>();
   const halves = new Map<string, { h1Home: number | null; h1Away: number | null }>();
+  const conference = new Map<string, boolean | null>();
   for (let day = start; day <= TO; day = addDays(day, 1)) {
     const sb = parseCbbScoreboard(JSON.parse(await cached(`scoreboard/${day}.json`, `${ESPN_CBB}?dates=${day.replace(/-/g, "")}&limit=500&groups=50`)));
     const finals = sb.filter((g) => g.completed);
@@ -87,6 +92,7 @@ async function main() {
       if (box) boxes.push({ ...box, day }); // the scoreboard's day, the one the slate was on
       closes.set(g.eventId, closingOf(summary));
       halves.set(g.eventId, { h1Home: g.h1Home, h1Away: g.h1Away });
+      conference.set(g.eventId, g.conference);
     });
     console.log(`${day}: ${finals.length} finals, ${boxes.length} box scores so far`);
   }
@@ -116,7 +122,8 @@ async function main() {
       const close = closes.get(b.eventId);
       if (!close || close.awaySpread === null) continue;
       coverage.withLine++;
-      const read = fourFactorsRead({ away: b.away.name, home: b.home.name, neutral: b.neutral }, a, h, lg, { awaySpread: close.awaySpread, total: close.total });
+      const ctx = contextFrom(priorFor(cbbSeason(day)), cbbSeason(day), a.id, h.id, conference.get(b.eventId) ?? null);
+      const read = fourFactorsRead({ away: b.away.name, home: b.home.name, neutral: b.neutral }, a, h, lg, { awaySpread: close.awaySpread, total: close.total }, ctx);
       const final = { homeScore: b.home.pts, awayScore: b.away.pts, h1Home: halves.get(b.eventId)?.h1Home ?? null, h1Away: halves.get(b.eventId)?.h1Away ?? null };
       const game = `${b.away.name} @ ${b.home.name}`;
 
