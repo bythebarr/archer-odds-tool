@@ -14,8 +14,10 @@ import { SportCarousel } from "@/components/book/SportCarousel";
 import { AllSportEventRow, AllSportListHeader } from "@/components/allSports/AllSportEventRow";
 import { getSportBoard, type BoardEvent } from "@/lib/queries/allSports";
 import { cbbProjection, findCbbGame } from "@/lib/cbb/projections";
-import { getCbbFourFactorsDay, getCbbFourFactorsRecords, getCbbPlays, getCbbPlaysRecord } from "@/lib/cbb/fourFactorsBoard";
+import { getCbbFourFactorsDay, getCbbFourFactorsRecords, getCbbPlayGames, getCbbPlaysRecord } from "@/lib/cbb/fourFactorsBoard";
 import { CbbPlays } from "@/components/cbb/CbbPlays";
+import { CbbLeans } from "@/components/cbb/CbbLeans";
+import { cbbPlays } from "@/lib/cbb/plays";
 import { getCbbAudit } from "@/lib/cbb/auditBoard";
 import { fourFactorsH1, withFourFactors } from "@/lib/cbb/projections";
 import type { CategoryRecord } from "@/lib/cbb/grade";
@@ -74,7 +76,7 @@ function edgeText(r: CbbFrozenRead): string {
   return r.kind === "side" ? `${signed(r.edge, 2)} z` : `${signed(r.edge)} pts`;
 }
 
-type View = "game" | "1h" | "model";
+type View = "game" | "plays" | "1h" | "model";
 const ffReplay = ffBackfill as unknown as { from: string; to: string; records: CategoryRecord[] };
 
 /** The tracked Four Factors first-half leans' graded record, for the 1st-half tab. */
@@ -105,6 +107,7 @@ function HalfRecord({ records }: { records: CategoryRecord[] }) {
 
 const VIEWS: { key: View; label: string }[] = [
   { key: "game", label: "Full game" },
+  { key: "plays", label: "Best plays" },
   { key: "1h", label: "1st half" },
   { key: "model", label: "Matchup composite" },
 ];
@@ -121,23 +124,23 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
   const params = await searchParams;
   const date = params.date && isValidEtDate(params.date) ? params.date : todayEt();
   const showAll = params.all === "1";
-  const view: View = params.view === "1h" || params.view === "model" ? params.view : "game";
+  const view: View = params.view === "1h" || params.view === "model" || params.view === "plays" ? params.view : "game";
   const board = await getCbbBoard(date);
-  const ffRecords = view !== "game" ? await getCbbFourFactorsRecords().catch(() => []) : [];
+  const ffRecords = view === "1h" || view === "model" ? await getCbbFourFactorsRecords().catch(() => []) : [];
   const liveAudit = view === "model" ? await getCbbAudit().catch(() => null) : null;
-  // The day's best plays (lib/cbb/plays.ts): cached 15 minutes per day; the live record once an hour.
-  const [plays, playsRecord] = view === "game" ? await Promise.all([getCbbPlays(date).catch(() => []), getCbbPlaysRecord().catch(() => null)]) : [[], null];
+  // Best plays tab (lib/cbb/plays.ts, leans.ts): the day's games cached 15 minutes per day; the live record once an hour.
+  const [playGames, playsRecord] = view === "plays" ? await Promise.all([getCbbPlayGames(date).catch(() => []), getCbbPlaysRecord().catch(() => null)]) : [[], null];
   const surfacedCount = board.games.reduce((a, g) => a + g.reads.filter((r) => r.surfaced).length, 0);
   const rec = (key: string, surfaced: boolean) => board.records.find((r) => r.key === key && r.surfaced === surfaced);
   const events: BoardEvent[] =
-    view === "model" ? [] : ((await getSportBoard("basketball", "ncaab").catch(() => null))?.boards[0]?.events ?? []).filter((e) => etDay(e.startsAt) === date);
+    view === "model" || view === "plays" ? [] : ((await getSportBoard("basketball", "ncaab").catch(() => null))?.boards[0]?.events ?? []).filter((e) => etDay(e.startsAt) === date);
   // 1st half: every board game with its frozen read, then any frozen game the board no longer lists (started, or a past day).
   const halfRows = events.map((e) => ({ event: e, game: findCbbGame(board.games, e) }));
   // Games not frozen yet (a later day, or before the morning run): preview lines from the latest snapshot.
   const preview = view === "1h" && halfRows.some((r) => !r.game) ? await getCbbPreview(date).catch(() => []) : [];
   // The 1st-half line: the four-factors projection × the D1 first-half share where a game has a four-factors read (docs/cbb-audit.md);
   // else the composite's own first-half line.
-  const ffDay = view !== "game" ? await getCbbFourFactorsDay(date).catch(() => []) : [];
+  const ffDay = view === "1h" || view === "model" ? await getCbbFourFactorsDay(date).catch(() => []) : [];
   const halfLines = (e: { id: string; away: string; home: string }, game: (typeof board.games)[number] | null) => {
     const ff = findCbbGame(ffDay, e);
     if (ff) return { lines: fourFactorsH1(ff.read), preview: !ff.frozen };
@@ -165,7 +168,12 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
       </nav>
       <DateNav basePath="/cbb" date={date} extraQuery={`${view === "game" ? "" : `&view=${view}`}${showAll ? "&all=1" : ""}`} />
 
-      {view === "game" && <CbbPlays plays={plays} live={playsRecord} date={date} />}
+      {view === "plays" && (
+        <>
+          <CbbPlays plays={cbbPlays(playGames)} live={playsRecord} date={date} />
+          <CbbLeans games={playGames} />
+        </>
+      )}
 
       {view === "game" && (
         <section className="mt-5">

@@ -12,7 +12,8 @@
  *   - So the edge is in the timing: a play is worth what the line still
  *     offers when it's taken. The records below are at the opening line; the
  *     live record grades each play at the line when the daily job froze it
- *     (10:37 ET) and at the close.
+ *     (the evening before, 11:37 pm ET, once its line is posted; else 10:37
+ *     am ET) and at the close.
  *
  * Tiers are judged on the line on offer now (the current line, else the
  * open). A game gets at most one spread play and one total play.

@@ -112,7 +112,7 @@ export function CbbPlays({ plays, live, date }: { plays: CbbPlay[]; live: { reco
         Records re-run over 2025-26 and 2026-27 through Dec 6 with the current model (v4), each game read from the games before its day only, graded on
         the final against DraftKings&apos; opening and closing lines (scripts/cbb-plays-backtest.py). A −110 bet needs 52.4%. The neutral-site tier is
         the smallest (59 games) and was found by sorting the games into groups, so expect it to settle lower; the other tiers held in both seasons on their
-        own. Live: each play judged at the line when the daily job froze it (10:37 ET) and at the close; it starts with v4&apos;s first freeze
+        own. Live: each play judged at the line when it was frozen (the evening before at 11:37 pm ET once its line is posted, else 10:37 am ET) and at the close; it starts with v4&apos;s first freeze
         {live?.games ? ` (${live.games} graded games so far)` : ""}. Experimental: not betting advice.
       </p>
     </section>

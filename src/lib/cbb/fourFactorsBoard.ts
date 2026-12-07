@@ -17,7 +17,7 @@ import { categoryRecords, type CategoryRecord, type Result } from "./grade";
 import { etDayBoundsUtc } from "@/lib/dateEt";
 import { fetchCbbDay } from "./espnSlate";
 import { matchBoardGame } from "./projections";
-import { cbbPlays, gradePlays, type CbbPlay, type FrozenPlayInput, type LiveTierRecord } from "./plays";
+import { gradePlays, type FrozenPlayInput, type LiveTierRecord, type PlayGame } from "./plays";
 import type { BoxSide } from "./boxScores";
 
 export interface Cbb4fView {
@@ -154,15 +154,16 @@ export async function getCbbFourFactorsFor(events: { id: string; away: string; h
 }
 
 /**
- * The day's best plays (plays.ts, docs/cbb-plays.md): each game not yet
- * started with a v4 read, against ESPN's current DraftKings line (else the
- * lines on file) and its opening line. Built at most every 15 minutes per day.
+ * The day's games for the best-plays tab (plays.ts, leans.ts,
+ * docs/cbb-plays.md): each game not yet started with a v4 read, against
+ * ESPN's current DraftKings line (else the lines on file) and its opening
+ * line. Built at most every 15 minutes per day.
  */
-export const getCbbPlays = unstable_cache(
-  async (date: string): Promise<CbbPlay[]> => {
+export const getCbbPlayGames = unstable_cache(
+  async (date: string): Promise<PlayGame[]> => {
     const [day, slate] = await Promise.all([getCbbFourFactorsDay(date), fetchCbbDay(date).catch(() => [])]);
-    return cbbPlays(
-      day.flatMap((g) => {
+    return day
+      .flatMap((g): PlayGame[] => {
         if (g.read.version !== FOUR_FACTORS_VERSION) return [];
         const s = matchBoardGame(slate, { id: g.eventId, away: g.away, home: g.home });
         if (!s || s.state !== "pre") return [];
@@ -170,9 +171,9 @@ export const getCbbPlays = unstable_cache(
         // School names ("Alabama", not "Alabama Crimson Tide") for the pick.
         return [{ eventId: g.eventId, startsAt: s.startsAt, away: s.awayLocation, home: s.homeLocation, neutral: s.neutral, read: g.read, line, open: s.odds?.open ?? null }];
       })
-    );
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   },
-  ["cbb-plays-v1"],
+  ["cbb-play-games-v1"],
   { revalidate: 900 }
 );
 

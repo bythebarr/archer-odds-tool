@@ -24,6 +24,8 @@
  *
  * From scripts/cbb-4f-backfill.ts's cache; downloads nothing. Only box scores
  * from before each day are used, so the roster is what was known at tip.
+ * CBB_RATINGS_LAG=1 builds the ratings without the previous day's games too,
+ * as an evening-before freeze sees them.
  *
  *   npx tsx scripts/cbb-transfer-study.ts <cache> <out.json> <season-start> <to> [<season-start> <to> ...]
  */
@@ -36,6 +38,7 @@ import { fourFactorsRead, leagueOf, type League } from "@/lib/cbb/fourFactors";
 import { addDays } from "@/lib/cbb/fourFactorsDaily";
 
 const [cache, out, ...spans] = process.argv.slice(2) as string[];
+const LAG = Number(process.env.CBB_RATINGS_LAG ?? 0);
 const teams = JSON.parse(readFileSync(join(cache!, "teams.json"), "utf8"));
 const d1 = new Set<string>(teams.sports[0].leagues[0].teams.map((t: { team: { id: string } }) => t.team.id));
 
@@ -153,7 +156,8 @@ for (let i = 0; i + 1 < spans.length; i += 2) {
   const days = [...new Set(season.map((x) => x.day))].sort();
   for (const day of days) {
     const today = season.filter((x) => x.day === day);
-    const ratings = computeRatings(boxes.filter((b) => b.day < day));
+    // CBB_RATINGS_LAG=1 leaves out the day before too: an evening-before freeze (docs/cbb-plays.md) has no box scores from that day yet.
+    const ratings = computeRatings(boxes.filter((b) => b.day < addDays(day, -LAG)));
     const byId = new Map(ratings.map((t) => [t.id, t]));
     const lg = leagueOf(ratings);
     for (const x of today) {
@@ -220,6 +224,8 @@ for (let i = 0; i + 1 < spans.length; i += 2) {
         neutral: g.neutral,
         conf: x.conf,
         proj: { margin: read.projection.awayMargin, total: read.projection.total, poss: read.projection.possessions },
+        // The four-factor battles (this season's ratings): battles won by each side and the weighted edge (+ favors away).
+        battles: { away: read.wins.away, home: read.wins.home, edge: read.factorEdge },
         prior,
         ...rosterReads,
         ...side,

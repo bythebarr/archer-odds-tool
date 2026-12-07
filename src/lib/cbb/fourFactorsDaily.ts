@@ -157,7 +157,17 @@ export function fourFactorsPredictions(eventRef: string, startsAt: string, read:
 }
 
 /** Step 2: freeze today's not-yet-started games, once each. */
-export async function freezeFourFactors(asOf: string, now = new Date()): Promise<{ games: number; frozen: number; surfaced: number; skipped: string[] }> {
+/**
+ * Freeze the four-factors read of each of `asOf`'s games not yet frozen or started.
+ * `requireLine` (the evening-before run): freeze only games with a spread posted, so
+ * a game frozen early always carries the line it was read against; the rest wait for
+ * the morning run. `when` is recorded on the run.
+ */
+export async function freezeFourFactors(
+  asOf: string,
+  now = new Date(),
+  opts: { requireLine?: boolean; when?: "evening" | "morning" } = {}
+): Promise<{ games: number; frozen: number; surfaced: number; skipped: string[] }> {
   const table = await loadRatings(asOf);
   if (!table) return { games: 0, frozen: 0, surfaced: 0, skipped: ["no box scores stored for this season yet"] };
   const byId = new Map(table.teams.map((t) => [t.id, t]));
@@ -180,7 +190,13 @@ export async function freezeFourFactors(asOf: string, now = new Date()): Promise
       skipped.push(`${g.away} @ ${g.home}: ${!a || !h ? `no Division I games rated for ${who}` : `${who} has ${thin!.games} rated games (needs ${MIN_GAMES})`}`);
       continue;
     }
-    const lines = linesFromRows(lineRows.filter((l) => l.eventId === g.eventId));
+    // The poll's stored lines, else the slate's current DraftKings line (the same free ESPN source).
+    const stored = linesFromRows(lineRows.filter((l) => l.eventId === g.eventId));
+    const lines = { ...stored, awaySpread: stored.awaySpread ?? g.odds?.current.awaySpread ?? null, total: stored.total ?? g.odds?.current.total ?? null };
+    if (opts.requireLine && lines.awaySpread === null) {
+      skipped.push(`${g.away} @ ${g.home}: no spread posted yet (left for the morning run)`);
+      continue;
+    }
     const read = fourFactorsRead(g, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total }, fourFactorsContext(cbbSeason(asOf), a.id, h.id, g.conference));
     for (const { feature, marketKey } of fourFactorsPredictions(g.eventId, g.startsAt, read)) {
       if (feature.surfaced) surfaced++;
@@ -206,7 +222,7 @@ export async function freezeFourFactors(asOf: string, now = new Date()): Promise
       generatedAt: now,
       dataAsOfUtc: now,
       featureSchemaVersion: FOUR_FACTORS_VERSION,
-      runMetadata: { asOf, ratingsThrough: table.through, ratedGames: table.games, games: new Set(preds.map((p) => p.eventRef)).size },
+      runMetadata: { asOf, when: opts.when ?? "morning", ratingsThrough: table.through, ratedGames: table.games, games: new Set(preds.map((p) => p.eventRef)).size },
       predictions: preds,
     });
   return { games: games.length, frozen: new Set(preds.map((p) => p.eventRef)).size, surfaced, skipped };
