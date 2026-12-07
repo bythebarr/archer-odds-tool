@@ -264,14 +264,14 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
       </section>
 
       {liveAudit && <CbbAudit audit={liveAudit} games={liveAudit.games} title="Model audit · this season, live" note="Games both models read before tip; rebuilt hourly from stored rows." />}
-      {(auditBackfill as unknown as { seasons: { label: string; from: string; to: string; games: number; audit: Audit }[] }).seasons
+      {(auditBackfill as unknown as { seasons: { label: string; from: string; to: string; games: number; compositeGames: number; audit: Audit }[] }).seasons
         .slice()
         .reverse()
         .map((s) => (
           <CbbAudit
             key={s.label}
             audit={s.audit}
-            games={s.games}
+            games={Math.max(s.games, s.compositeGames)}
             title={`Model audit · ${s.label} re-run (${s.from} to ${s.to}) · retrospective`}
             note="Ratings and stats from the games before each day only."
           />

@@ -1,4 +1,4 @@
-# CBB matchup composite: season backfill (Nov 1 – Dec 3, 2026)
+# CBB matchup composite: season backfill (Nov 3 – Dec 6, 2026)
 
 **Status:** retrospective, and **not** the forward record. Produced by `scripts/cbb-backfill.ts`, with the results in `src/lib/cbb/backfill.json`, shown on `/cbb` → Matchup composite.
 
@@ -20,7 +20,9 @@
 
 | Days | Finals | Both teams mapped to TeamRankings | With a closing line | Skipped |
 |---|---|---|---|---|
-| 33 | 1,810 | 1,442 | 1,441 | 368 (a non-Division I opponent, mostly November buy games) |
+| 34 | 1,809 | 1,486 | 1,485 | 323 (a non-Division I opponent, mostly November buy games) |
+
+Re-run 2026-12-07 after fixing how TeamRankings' empty home/road splits were read (`docs/cbb-audit.md`). Before the fix, a team with no games at a venue averaged 0 there. Side categories now read about 100 more games, because those teams no longer drop out. The records moved by a point or two, and no conclusion changed.
 
 ## Results
 
@@ -28,34 +30,34 @@ Hit rate against the closing line with a Wilson 95% range. ROI is at the closing
 
 | Category | Called | Hit (95% range) | ROI | Every read |
 |---|---|---|---|---|
-| Spread | 550 | 48.0% (43.9–52.2) | −8.3% | 49.1% of 1,438 |
-| Total | 785 | 52.2% (48.7–55.7) | −0.4% | 52.4% of 1,438 |
-| 1st-half spread | 522 | 51.0% (46.7–55.2) | −2.7% | 51.6% of 1,441 |
-| Offensive efficiency | 342 | 50.3% (45.0–55.6) | −4.0% | 50.3% of 1,291 |
-| Defensive efficiency | 365 | 43.6% (38.6–48.7) | −16.6% | 48.2% of 1,291 |
-| Effective FG% | 346 | 50.9% (45.6–56.1) | −2.9% | 50.4% of 1,290 |
-| Defensive eFG% | 362 | 45.6% (40.5–50.7) | −12.7% | 46.9% of 1,291 |
-| Turnover differential | 268 | 45.5% (39.7–51.5) | −13.0% | 48.1% of 1,291 |
-| Defensive turnover differential | 271 | 50.6% (44.6–56.5) | −3.7% | 49.7% of 1,291 |
-| Rebounding | 358 | 47.8% (42.6–52.9) | −9.0% | 51.6% of 1,290 |
-| Free throws | 276 | 54.3% (48.5–60.1) | +3.7% | 50.0% of 1,291 |
+| Spread | 515 | 48.7% (44.4–53.0) | −6.9% | 48.8% of 1,391 |
+| Total | 425 | 54.4% (49.6–59.0) | +3.6% | 51.4% of 1,386 |
+| 1st-half spread | 498 | 51.6% (47.2–56.0) | −1.5% | 52.1% of 1,391 |
+| Offensive efficiency | 195 | 48.7% (41.8–55.7) | −6.7% | 50.0% of 1,391 |
+| Defensive efficiency | 243 | 44.9% (38.7–51.1) | −14.1% | 48.3% of 1,391 |
+| Effective FG% | 214 | 46.3% (39.7–52.9) | −11.4% | 48.7% of 1,389 |
+| Defensive eFG% | 251 | 45.8% (39.8–52.0) | −12.3% | 47.9% of 1,391 |
+| Turnover differential | 215 | 48.4% (41.8–55.0) | −7.5% | 49.7% of 1,391 |
+| Defensive turnover differential | 219 | 49.8% (43.2–56.3) | −5.1% | 48.7% of 1,391 |
+| Rebounding | 219 | 43.4% (37.0–50.0) | −17.2% | 50.2% of 1,390 |
+| Free throws | 222 | 55.4% (48.8–61.8) | +5.7% | 50.1% of 1,391 |
 
 **Bigger edges don't do better.**
 
 | Spread edge band | 0–4 pts | 4–8 | 8–12 | 12+ (called) |
 |---|---|---|---|---|
-| Hit rate | 48.9% | 50.9% | 49.4% | 48.0% |
+| Hit rate | 48.9% | 48.9% | 48.8% | 48.7% |
 
-Totals and the side categories are just as flat.
+The side categories are just as flat. Totals run 50% under 7 points of edge and 54% past it (282 and 143 games), and the range still includes 50%.
 
 ## What it says
 
 - **No category beats the closing line.** Every range includes 50% or sits below it. A −110 bet needs 52.4% to break even.
-- **Free throws** is the only positive ROI (+3.7%). Its range (48.5–60.1%) includes break-even, and with 11 graded categories, one landing there by chance is expected. That isn't an edge.
-- **The 12-point spread bar called 550 of 1,438 games (38%).** Early-season TeamRankings composites sit far from the market. That disagreement is noise, not signal: at 12+ points off, the lean hits 48%.
-- **Some categories run below 50%.** Defensive efficiency's whole range sits under 50% (38.6–48.7%); defensive eFG% and own turnover rate reach just past it. With 11 categories tested, one landing this far down by chance isn't surprising, so fading it isn't a validated play either. Watch it in the forward record.
+- **Free throws (+5.7%) and the total (+3.6%) are the only positive ROIs.** Both ranges include 50%, and with 11 graded categories, one or two landing there by chance is expected. That isn't an edge.
+- **The 12-point spread bar called 515 of 1,391 games (37%).** The composite's spread sits 10+ points from the close in 45% of games, and there it misses the final by twice as much as the close (`docs/cbb-audit.md`). That disagreement is noise, not signal.
+- **Some categories run below 50%.** Rebounding's and defensive efficiency's ranges barely reach 50%. With 11 categories tested, a couple landing this far down by chance isn't surprising, so fading them isn't a validated play either.
 
-**Bottom line:** the raw TeamRankings composite (season and venue averages, not opponent-adjusted) has shown no edge against the closing line this season. Its live leans should be read as context, not picks. This is part of why the opponent-adjusted four-factors model (`docs/cbb-four-factors.md`) exists. Its own season backfill is in that doc.
+**Bottom line:** the raw TeamRankings composite (season and venue averages, not opponent-adjusted) has shown no edge against the closing line this season. Its live leans should be read as context, not picks. This is part of why the opponent-adjusted four-factors model (`docs/cbb-four-factors.md`) exists, and why the 1st-half tab now takes its line from that model (`docs/cbb-audit.md`).
 
 ## Caveats
 

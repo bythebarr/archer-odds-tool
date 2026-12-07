@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-07T16:00:35.326Z",
+ "generatedAt": "2026-12-07T17:15:33.891Z",
  "seasons": [
   {
    "label": "2025-26",
@@ -423,48 +423,48 @@
    "from": "2026-11-03",
    "to": "2026-12-06",
    "games": 987,
-   "compositeGames": 298,
+   "compositeGames": 1486,
    "audit": {
     "accuracy": [
      {
       "model": "composite",
       "kind": "margin",
       "period": "game",
-      "games": 208,
-      "archrMiss": 19.8421,
-      "marketMiss": 8.8413,
-      "bias": 6.6771,
-      "closer": 0.2885
+      "games": 1392,
+      "archrMiss": 14.8096,
+      "marketMiss": 9.4346,
+      "bias": 4.4329,
+      "closer": 0.3235
      },
      {
       "model": "composite",
       "kind": "total",
       "period": "game",
-      "games": 208,
-      "archrMiss": 15.115,
-      "marketMiss": 13.1058,
-      "bias": 1.375,
-      "closer": 0.4195
+      "games": 1392,
+      "archrMiss": 14.0223,
+      "marketMiss": 12.9881,
+      "bias": -1.1785,
+      "closer": 0.4404
      },
      {
       "model": "composite",
       "kind": "margin",
       "period": "1h",
-      "games": 208,
-      "archrMiss": 13.4167,
-      "marketMiss": 7.468,
-      "bias": 2.9111,
-      "closer": 0.3173
+      "games": 1392,
+      "archrMiss": 11.0325,
+      "marketMiss": 7.5471,
+      "bias": 2.6639,
+      "closer": 0.3508
      },
      {
       "model": "composite",
       "kind": "total",
       "period": "1h",
-      "games": 154,
-      "archrMiss": 9.1648,
-      "marketMiss": 7.7879,
-      "bias": -0.3239,
-      "closer": 0.4091
+      "games": 1392,
+      "archrMiss": 8.6245,
+      "marketMiss": 7.9876,
+      "bias": -0.633,
+      "closer": 0.4407
      },
      {
       "model": "4f",
@@ -514,11 +514,11 @@
       "period": "game",
       "lo": 0,
       "hi": 3,
-      "games": 20,
-      "archrMiss": 7.8125,
-      "marketMiss": 8.5,
-      "sideHits": 14,
-      "sideGames": 20
+      "games": 217,
+      "archrMiss": 9.5429,
+      "marketMiss": 9.4078,
+      "sideHits": 106,
+      "sideGames": 217
      },
      {
       "model": "composite",
@@ -526,11 +526,11 @@
       "period": "game",
       "lo": 3,
       "hi": 6,
-      "games": 28,
-      "archrMiss": 9.5655,
-      "marketMiss": 9.6429,
-      "sideHits": 16,
-      "sideGames": 28
+      "games": 273,
+      "archrMiss": 10.1082,
+      "marketMiss": 9.2949,
+      "sideHits": 132,
+      "sideGames": 273
      },
      {
       "model": "composite",
@@ -538,11 +538,11 @@
       "period": "game",
       "lo": 6,
       "hi": 10,
-      "games": 20,
-      "archrMiss": 11.3125,
-      "marketMiss": 10.2,
-      "sideHits": 11,
-      "sideGames": 20
+      "games": 278,
+      "archrMiss": 11.182,
+      "marketMiss": 8.8273,
+      "sideHits": 139,
+      "sideGames": 278
      },
      {
       "model": "composite",
@@ -550,11 +550,11 @@
       "period": "game",
       "lo": 10,
       "hi": null,
-      "games": 140,
-      "archrMiss": 24.8345,
-      "marketMiss": 8.5357,
-      "sideHits": 71,
-      "sideGames": 140
+      "games": 623,
+      "archrMiss": 20.3422,
+      "marketMiss": 9.7761,
+      "sideHits": 302,
+      "sideGames": 623
      },
      {
       "model": "composite",
@@ -562,11 +562,11 @@
       "period": "game",
       "lo": 0,
       "hi": 4,
-      "games": 70,
-      "archrMiss": 14.372,
-      "marketMiss": 14.1286,
-      "sideHits": 33,
-      "sideGames": 67
+      "games": 606,
+      "archrMiss": 12.9446,
+      "marketMiss": 12.7904,
+      "sideHits": 304,
+      "sideGames": 601
      },
      {
       "model": "composite",
@@ -574,11 +574,11 @@
       "period": "game",
       "lo": 4,
       "hi": 8,
-      "games": 65,
-      "archrMiss": 13.5615,
-      "marketMiss": 12.9769,
-      "sideHits": 37,
-      "sideGames": 65
+      "games": 442,
+      "archrMiss": 14.0606,
+      "marketMiss": 13.2195,
+      "sideHits": 218,
+      "sideGames": 442
      },
      {
       "model": "composite",
@@ -586,11 +586,11 @@
       "period": "game",
       "lo": 8,
       "hi": 12,
-      "games": 31,
-      "archrMiss": 13.6263,
-      "marketMiss": 12.2097,
-      "sideHits": 16,
-      "sideGames": 31
+      "games": 200,
+      "archrMiss": 14.6568,
+      "marketMiss": 13.71,
+      "sideHits": 113,
+      "sideGames": 200
      },
      {
       "model": "composite",
@@ -598,11 +598,11 @@
       "period": "game",
       "lo": 12,
       "hi": null,
-      "games": 42,
-      "archrMiss": 19.8562,
-      "marketMiss": 12.2619,
-      "sideHits": 20,
-      "sideGames": 42
+      "games": 143,
+      "archrMiss": 17.5807,
+      "marketMiss": 12.1014,
+      "sideHits": 78,
+      "sideGames": 143
      },
      {
       "model": "composite",
@@ -610,11 +610,11 @@
       "period": "1h",
       "lo": 0,
       "hi": 3,
-      "games": 24,
-      "archrMiss": 5.4271,
-      "marketMiss": 5.4502,
-      "sideHits": 14,
-      "sideGames": 24
+      "games": 335,
+      "archrMiss": 7.2885,
+      "marketMiss": 7.2969,
+      "sideHits": 183,
+      "sideGames": 335
      },
      {
       "model": "composite",
@@ -622,11 +622,11 @@
       "period": "1h",
       "lo": 3,
       "hi": 6,
-      "games": 39,
-      "archrMiss": 8.7756,
-      "marketMiss": 8.1669,
-      "sideHits": 19,
-      "sideGames": 39
+      "games": 319,
+      "archrMiss": 8.4531,
+      "marketMiss": 7.7001,
+      "sideHits": 166,
+      "sideGames": 319
      },
      {
       "model": "composite",
@@ -634,11 +634,11 @@
       "period": "1h",
       "lo": 6,
       "hi": 10,
-      "games": 45,
-      "archrMiss": 8.6056,
-      "marketMiss": 7.7484,
-      "sideHits": 31,
-      "sideGames": 45
+      "games": 332,
+      "archrMiss": 9.8104,
+      "marketMiss": 7.1372,
+      "sideHits": 166,
+      "sideGames": 332
      },
      {
       "model": "composite",
@@ -646,11 +646,11 @@
       "period": "1h",
       "lo": 10,
       "hi": null,
-      "games": 100,
-      "archrMiss": 19.3092,
-      "marketMiss": 7.5536,
-      "sideHits": 52,
-      "sideGames": 100
+      "games": 405,
+      "archrMiss": 17.1838,
+      "marketMiss": 7.9694,
+      "sideHits": 201,
+      "sideGames": 405
      },
      {
       "model": "composite",
@@ -658,11 +658,11 @@
       "period": "1h",
       "lo": 0,
       "hi": 4,
-      "games": 75,
-      "archrMiss": 8.6617,
-      "marketMiss": 8.6733,
-      "sideHits": 37,
-      "sideGames": 75
+      "games": 931,
+      "archrMiss": 8.2086,
+      "marketMiss": 8.0701,
+      "sideHits": 468,
+      "sideGames": 931
      },
      {
       "model": "composite",
@@ -670,11 +670,11 @@
       "period": "1h",
       "lo": 4,
       "hi": 8,
-      "games": 50,
-      "archrMiss": 6.745,
-      "marketMiss": 6.0506,
-      "sideHits": 32,
-      "sideGames": 50
+      "games": 356,
+      "archrMiss": 8.6682,
+      "marketMiss": 7.6113,
+      "sideHits": 193,
+      "sideGames": 356
      },
      {
       "model": "composite",
@@ -682,11 +682,11 @@
       "period": "1h",
       "lo": 8,
       "hi": 12,
-      "games": 16,
-      "archrMiss": 12.5625,
-      "marketMiss": 7.8813,
-      "sideHits": 6,
-      "sideGames": 16
+      "games": 76,
+      "archrMiss": 11.2333,
+      "marketMiss": 8.4647,
+      "sideHits": 35,
+      "sideGames": 76
      },
      {
       "model": "composite",
@@ -694,11 +694,11 @@
       "period": "1h",
       "lo": 12,
       "hi": null,
-      "games": 13,
-      "archrMiss": 17.1923,
-      "marketMiss": 9.2469,
-      "sideHits": 7,
-      "sideGames": 13
+      "games": 28,
+      "archrMiss": 14.8774,
+      "marketMiss": 8.7363,
+      "sideHits": 16,
+      "sideGames": 28
      },
      {
       "model": "4f",
