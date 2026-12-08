@@ -12,6 +12,7 @@
  * line in the last two seasons at the same distance from the line
  * (CONFIDENCE), with the sample size beside it.
  */
+import { wilson } from "./grade";
 import { FACTORS, HOME_COURT, type Factor, type FourFactorsRead } from "./fourFactors";
 import { playsForGame, type PlayGame, type PlayTier } from "./plays";
 
@@ -54,6 +55,14 @@ export interface Confidence {
   label: "Strong" | "Solid" | "Lean" | "Coin flip";
   w: number;
   l: number;
+  /** The 95% range for the true rate behind the score (Wilson), 0–100: how exactly the backtest pins it down. */
+  range: [number, number];
+}
+
+/** The 95% range (Wilson) behind a w–l record, in whole percent. */
+export function confidenceRange(w: number, l: number): [number, number] {
+  const r = wilson(w, w + l)!;
+  return [Math.round(r[0] * 100), Math.round(r[1] * 100)];
 }
 
 export function confidenceFor(kind: "spread" | "total", gap: number, neutral: boolean): Confidence | null {
@@ -62,7 +71,7 @@ export function confidenceFor(kind: "spread" | "total", gap: number, neutral: bo
   const score = Math.round((100 * b.w) / (b.w + b.l));
   // −110 needs 52.4%.
   const label = score >= 65 ? "Strong" : score >= 57 ? "Solid" : score >= 53 ? "Lean" : "Coin flip";
-  return { score, label, w: b.w, l: b.l };
+  return { score, label, w: b.w, l: b.l, range: confidenceRange(b.w, b.l) };
 }
 
 export interface Reason {

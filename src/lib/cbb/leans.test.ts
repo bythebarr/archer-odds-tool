@@ -77,7 +77,11 @@ describe("game leans", () => {
   });
 
   it("scores confidence from the backtest bin at that distance, neutral sites apart from 4 points up", () => {
-    expect(confidenceFor("spread", 7, true)).toMatchObject({ score: 79, label: "Strong", w: 53, l: 14 });
+    expect(confidenceFor("spread", 7, true)).toMatchObject({ score: 79, label: "Strong", w: 53, l: 14, range: [68, 87] });
+    // A big bin pins the rate down tighter than a small one.
+    const wide = (c: ReturnType<typeof confidenceFor>) => c!.range[1] - c!.range[0];
+    expect(wide(confidenceFor("spread", 2.5, false))).toBeLessThan(wide(confidenceFor("spread", 7, true)));
+    expect(confidenceFor("spread", 2.5, false)!.range).toEqual([52, 58]);
     expect(confidenceFor("spread", 7, false)).toMatchObject({ score: 62, label: "Solid" });
     expect(confidenceFor("spread", 2.5, true)).toMatchObject({ score: 55, label: "Lean" });
     expect(confidenceFor("spread", 0.4, false)!.label).toBe("Coin flip");

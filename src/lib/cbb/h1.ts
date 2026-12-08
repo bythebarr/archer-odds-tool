@@ -17,7 +17,7 @@
  * frozen line and from the close.
  */
 import { FIRST_HALF_MARGIN_SHARE, FIRST_HALF_TOTAL_SHARE } from "./audit";
-import type { Confidence, ConfidenceBin, GameLean } from "./leans";
+import { confidenceRange, type Confidence, type ConfidenceBin, type GameLean } from "./leans";
 import type { PlayGame, PlayRecord } from "./plays";
 
 export interface H1Tier {
@@ -92,7 +92,7 @@ export function h1ConfidenceFor(kind: "spread" | "total", fullGap: number, neutr
   if (!b || b.w + b.l === 0) return null;
   const score = Math.round((100 * b.w) / (b.w + b.l));
   const label = score >= 65 ? "Strong" : score >= 57 ? "Solid" : score >= 53 ? "Lean" : "Coin flip";
-  return { score, label, w: b.w, l: b.l };
+  return { score, label, w: b.w, l: b.l, range: confidenceRange(b.w, b.l) };
 }
 
 export function h1TierFor(kind: "spread" | "total", fullGap: number, neutral: boolean): H1Tier | null {

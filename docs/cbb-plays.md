@@ -125,6 +125,10 @@ A −110 bet needs 52.4%.
 
 Spread bins are v5's (2026-12-08).
 
+**The range beside the score** (2026-12-08): each score shows its 95% range (Wilson), e.g. 55 (52–58). That's how exactly the bin's record pins down the true rate: the 2–3 point spread bin, with 1,034 games, is 52–58, and the neutral 6+ bin, with 67, is 68–87. The ranges narrow as the backtest adds games.
+
+**A finer score was tested and not used** (2026-12-08). A smooth curve (a logistic fit on the gap, plus a neutral-site slope for spreads) gives every game its own number, and it beat the bins in both directions (fit on one season, tested on the other). The gain was within noise, though: spreads +0.0011 and +0.0017 log loss, with 95% ranges crossing zero. Adding early season, line size, conference and favorite made one season much worse than the bins. So the bins stay. Recheck the curve as 2026-27 adds games.
+
 - **Why, in points:** the read's own arithmetic, so the reasons are what the model actually did.
   - **Spread:** the projected margin is efficiency + home court + the four factors' fitted corrections + last season's prior + the conference scale. With the line counted as one more part, the parts add up to the gap.
   - Each part is listed for or against the lean, with its points, and each factor shows both ends of the matchup.
