@@ -243,3 +243,18 @@ export function gradePlays(inputs: FrozenPlayInput[]): LiveTierRecord[] {
   }
   return [...out.values()];
 }
+
+/**
+ * The gap as a share of the line, in whole percent: 9 points off a 27-point spread is 33%, 2 off a 4-point
+ * spread is 50%. Context only, not a ranking: the backtest's win rates follow the points, not the share. Null
+ * for a pick'em or a line under half a point, where a share means nothing.
+ */
+export function gapPercent(gap: number, line: number): number | null {
+  return Math.abs(line) < 0.5 ? null : Math.round((100 * gap) / Math.abs(line));
+}
+
+/** "9.0 pts · 33% of the line", or just the points for a pick'em. */
+export function gapLabel(gap: number, line: number): string {
+  const pct = gapPercent(gap, line);
+  return `${gap.toFixed(1)} pts${pct === null ? "" : ` · ${pct}% of the line`}`;
+}

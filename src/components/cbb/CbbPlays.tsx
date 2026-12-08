@@ -1,4 +1,4 @@
-import { PLAY_TIERS, pickLabel, roi110, winRate, type CbbPlay, type LiveTierRecord, type PlayRecord } from "@/lib/cbb/plays";
+import { PLAY_TIERS, gapLabel, pickLabel, roi110, winRate, type CbbPlay, type LiveTierRecord, type PlayRecord } from "@/lib/cbb/plays";
 import { wilson } from "@/lib/cbb/grade";
 
 /**
@@ -48,7 +48,7 @@ export function CbbPlays({ plays, live, date }: { plays: CbbPlay[]; live: { reco
                 </div>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
                   {p.away} {p.neutral ? "vs" : "@"} {p.home} · {time(p.startsAt)} ET · ours <span className="font-mono text-foreground">{num(p, p.model)}</span> vs{" "}
-                  <span className="font-mono text-foreground">{num(p, p.line)}</span> now ({p.gap.toFixed(1)} pts)
+                  <span className="font-mono text-foreground">{num(p, p.line)}</span> now ({gapLabel(p.gap, p.line)})
                   {p.open !== null && (
                     <>
                       {" "}

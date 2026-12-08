@@ -55,7 +55,7 @@ A −110 bet needs 52.4%.
 - **Tiers are judged on the line on offer now.** If the line has already moved toward v4, the gap shrinks and the play can drop a tier or out of the list.
 - **Each play shows:**
   - the pick (side and number) and ours on the same scale;
-  - the gap;
+  - the gap, in points and as a share of the line (`gapLabel`: 9 off a 27-point spread is 33%, 2 off a 4-point spread is 50%; none for a pick'em). The share is context only: tiers and confidence follow the points, which is what the backtest's win rates track. Leans and first-half plays show it too;
   - the open, and how far the line has moved toward or against the play.
 - **A game gets at most one spread play and one total play.**
 - **Caching:** the list is built at most every 15 minutes per day, and the record once an hour.
