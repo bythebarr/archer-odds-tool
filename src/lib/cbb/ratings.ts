@@ -89,7 +89,7 @@ function factorsOf(own: BoxLine, opp: BoxLine, poss: number): Record<FKey, numbe
 }
 
 /** Pure: box scores (Division I against Division I) → a rating for every team in them. */
-export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; iterations?: number; factorVenue?: boolean } = {}): TeamRating[] {
+export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; iterations?: number; factorVenue?: boolean; teamPrior?: { ratings: Map<string, TeamRating>; games: number; keep: number } } = {}): TeamRating[] {
   const k = opts.priorGames ?? PRIOR_GAMES;
   const iterations = opts.iterations ?? 100;
   if (!boxes.length) return [];
@@ -165,6 +165,22 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
   type R = { o: number; d: number; t: number; off: Record<FKey, number>; def: Record<FKey, number> };
   let r = new Map<string, R>(ids.map((id) => [id, { o: avgEff, d: avgEff, t: avgT, off: { ...lgF }, def: { ...lgF } }]));
   const shrink = (sum: number, n: number, avg: number) => (sum + k * avg) / (n + k);
+  // teamPrior (a study option, off): pull each team toward its own last-season rating (as a distance from
+  // last season's average, × keep) instead of toward the D1 average, by `games` games' worth.
+  const tp = opts.teamPrior;
+  const tpAvg = tp ? (() => {
+    const xs = [...tp.ratings.values()];
+    const m = (f: (t: TeamRating) => number) => xs.reduce((a, t) => a + f(t), 0) / xs.length;
+    return { o: m((t) => t.adjOe), d: m((t) => t.adjDe), t: m((t) => t.adjT), efg: m((t) => t.efg), efgD: m((t) => t.efgD), tov: m((t) => t.tov), tovD: m((t) => t.tovD), orb: m((t) => t.orb), drb: m((t) => t.drb), ftr: m((t) => t.ftr), ftrD: m((t) => t.ftrD) };
+  })() : null;
+  const FIELD = { off: { efg: "efg", tov: "tov", orb: "orb", ftr: "ftr" }, def: { efg: "efgD", tov: "tovD", orb: "drb", ftr: "ftrD" } } as const;
+  const pull = (id: string, sum: number, n: number, avg: number, field: "o" | "d" | "t" | (typeof FIELD)["off" | "def"][FKey]) => {
+    const pr = tp?.ratings.get(id);
+    if (!tp || !pr || !tpAvg) return shrink(sum, n, avg);
+    const val = field === "o" ? pr.adjOe : field === "d" ? pr.adjDe : field === "t" ? pr.adjT : pr[field];
+    const target = avg + tp.keep * (val - tpAvg[field]);
+    return (sum + k * avg + tp.games * target) / (n + k + tp.games);
+  };
   for (let it = 0; it < iterations; it++) {
     const next = new Map<string, R>();
     for (const id of ids) {
@@ -190,11 +206,11 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
       const prev = r.get(id)!;
       const step = (x: number, was: number) => (it === 0 ? x : (x + was) / 2);
       next.set(id, {
-        o: step(shrink(o, n, avgEff), prev.o),
-        d: step(shrink(d, n, avgEff), prev.d),
-        t: step(shrink(t, n, avgT), prev.t),
-        off: Object.fromEntries(FACTOR_KEYS.map((f) => [f, step(shrink(off[f], n, lgF[f]), prev.off[f])])) as Record<FKey, number>,
-        def: Object.fromEntries(FACTOR_KEYS.map((f) => [f, step(shrink(def[f], n, lgF[f]), prev.def[f])])) as Record<FKey, number>,
+        o: step(pull(id, o, n, avgEff, "o"), prev.o),
+        d: step(pull(id, d, n, avgEff, "d"), prev.d),
+        t: step(pull(id, t, n, avgT, "t"), prev.t),
+        off: Object.fromEntries(FACTOR_KEYS.map((f) => [f, step(pull(id, off[f], n, lgF[f], FIELD.off[f]), prev.off[f])])) as Record<FKey, number>,
+        def: Object.fromEntries(FACTOR_KEYS.map((f) => [f, step(pull(id, def[f], n, lgF[f], FIELD.def[f]), prev.def[f])])) as Record<FKey, number>,
       });
     }
     // Re-centre so the ratings' averages stay the league's (the iteration can drift).

@@ -41,6 +41,8 @@ const [cache, out, ...spans] = process.argv.slice(2) as string[];
 const LAG = Number(process.env.CBB_RATINGS_LAG ?? 0);
 // CBB_FACTOR_VENUE=1 takes home court out of the four factors too (computeRatings factorVenue).
 const FACTOR_VENUE = process.env.CBB_FACTOR_VENUE === "1";
+// CBB_TEAM_PRIOR=<games>[,<keep>] pulls each team's ratings toward its own last season inside the ratings (computeRatings teamPrior).
+const [TP_GAMES, TP_KEEP] = (process.env.CBB_TEAM_PRIOR ?? "").split(",").map(Number);
 const teams = JSON.parse(readFileSync(join(cache!, "teams.json"), "utf8"));
 const d1 = new Set<string>(teams.sports[0].leagues[0].teams.map((t: { team: { id: string } }) => t.team.id));
 
@@ -159,7 +161,7 @@ for (let i = 0; i + 1 < spans.length; i += 2) {
   for (const day of days) {
     const today = season.filter((x) => x.day === day);
     // CBB_RATINGS_LAG=1 leaves out the day before too: an evening-before freeze (docs/cbb-plays.md) has no box scores from that day yet.
-    const ratings = computeRatings(boxes.filter((b) => b.day < addDays(day, -LAG)), { factorVenue: FACTOR_VENUE });
+    const ratings = computeRatings(boxes.filter((b) => b.day < addDays(day, -LAG)), { factorVenue: FACTOR_VENUE, teamPrior: TP_GAMES && last ? { ratings: last.ratings, games: TP_GAMES, keep: TP_KEEP || 1 } : undefined });
     const byId = new Map(ratings.map((t) => [t.id, t]));
     const lg = leagueOf(ratings);
     for (const x of today) {
