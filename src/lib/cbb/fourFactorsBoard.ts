@@ -61,7 +61,7 @@ export const getCbbFourFactors = unstable_cache(
     const ctx = withSpread(fourFactorsContext(cbbSeason(day), a.id, h.id, slate?.conference ?? null), spreadTable(table), a.id, h.id);
     return { read: fourFactorsRead({ away, home, neutral }, a, h, leagueOf(table.teams), { awaySpread: lines.awaySpread, total: lines.total }, ctx), frozen: false, asOf: table.through };
   },
-  ["cbb-4f-event-v5"],
+  ["cbb-4f-event-v6"],
   { revalidate: 300 }
 );
 
@@ -129,7 +129,7 @@ export const getCbbFourFactorsDay = unstable_cache(
     }
     return out;
   },
-  ["cbb-4f-day-v3"],
+  ["cbb-4f-day-v4"],
   { revalidate: 900 }
 );
 
@@ -176,7 +176,7 @@ export const getCbbPlayGames = unstable_cache(
       })
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   },
-  ["cbb-play-games-v2"],
+  ["cbb-play-games-v3"],
   { revalidate: 900 }
 );
 

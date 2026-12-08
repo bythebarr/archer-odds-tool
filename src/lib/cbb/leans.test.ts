@@ -38,7 +38,7 @@ describe("game leans", () => {
     expect(texts.some((t) => t.startsWith("Efficiency: Home U"))).toBe(true);
     expect(texts.some((t) => t.startsWith("Home court: Home U gets 3"))).toBe(true);
     expect(texts.some((t) => t.startsWith("Last season:"))).toBe(true);
-    expect(texts.some((t) => t.startsWith("Non-conference game: margins run 18% bigger"))).toBe(true);
+    expect(texts.some((t) => t.startsWith("Non-conference blowout: projected margins of 10+ run 18% bigger"))).toBe(true);
     expect(l.against.some((r) => r.text === "The line: Home U has to win by more than 9.5.")).toBe(true);
     expect(l.for.every((r) => r.points! > 0) && l.against.every((r) => r.points! < 0)).toBe(true);
     // Away opened +8.5, now +9.5: toward a home play.
@@ -77,13 +77,13 @@ describe("game leans", () => {
   });
 
   it("scores confidence from the backtest bin at that distance, neutral sites apart from 4 points up", () => {
-    expect(confidenceFor("spread", 7, true)).toMatchObject({ score: 79, label: "Strong", w: 53, l: 14, range: [68, 87] });
+    expect(confidenceFor("spread", 7, true)).toMatchObject({ score: 80, label: "Strong", w: 51, l: 13, range: [68, 88] });
     // A big bin pins the rate down tighter than a small one.
     const wide = (c: ReturnType<typeof confidenceFor>) => c!.range[1] - c!.range[0];
     expect(wide(confidenceFor("spread", 2.5, false))).toBeLessThan(wide(confidenceFor("spread", 7, true)));
-    expect(confidenceFor("spread", 2.5, false)!.range).toEqual([52, 58]);
+    expect(confidenceFor("spread", 2.5, false)!.range).toEqual([51, 57]);
     expect(confidenceFor("spread", 7, false)).toMatchObject({ score: 62, label: "Solid" });
-    expect(confidenceFor("spread", 2.5, true)).toMatchObject({ score: 55, label: "Lean" });
+    expect(confidenceFor("spread", 2.5, true)).toMatchObject({ score: 54, label: "Lean" });
     expect(confidenceFor("spread", 0.4, false)!.label).toBe("Coin flip");
     expect(confidenceFor("total", 7, false)).toMatchObject({ score: 57, label: "Solid" });
     expect(confidenceFor("total", 1, false)!.label).toBe("Coin flip");

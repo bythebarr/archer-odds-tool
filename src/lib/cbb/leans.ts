@@ -35,14 +35,14 @@ export interface ConfidenceBin {
  * at the same distance, so neither is in the score (docs/cbb-plays.md).
  */
 export const CONFIDENCE: ConfidenceBin[] = [
-  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 53, l: 14 },
-  { kind: "spread", min: 4, max: 6, neutral: true, w: 57, l: 29 },
+  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 51, l: 13 },
+  { kind: "spread", min: 4, max: 6, neutral: true, w: 59, l: 24 },
   { kind: "spread", min: 6, max: Infinity, neutral: null, w: 76, l: 47 },
-  { kind: "spread", min: 4, max: 6, neutral: null, w: 171, l: 147 },
-  { kind: "spread", min: 3, max: 4, neutral: null, w: 296, l: 247 },
-  { kind: "spread", min: 2, max: 3, neutral: null, w: 569, l: 465 },
-  { kind: "spread", min: 1, max: 2, neutral: null, w: 804, l: 757 },
-  { kind: "spread", min: 0, max: 1, neutral: null, w: 1010, l: 983 },
+  { kind: "spread", min: 4, max: 6, neutral: null, w: 170, l: 145 },
+  { kind: "spread", min: 3, max: 4, neutral: null, w: 303, l: 234 },
+  { kind: "spread", min: 2, max: 3, neutral: null, w: 547, l: 460 },
+  { kind: "spread", min: 1, max: 2, neutral: null, w: 832, l: 784 },
+  { kind: "spread", min: 0, max: 1, neutral: null, w: 993, l: 987 },
   { kind: "total", min: 6, max: Infinity, neutral: null, w: 147, l: 111 },
   { kind: "total", min: 4, max: 6, neutral: null, w: 387, l: 319 },
   { kind: "total", min: 2, max: 4, neutral: null, w: 986, l: 853 },
@@ -180,7 +180,7 @@ export function spreadLean(g: PlayGame): GameLean | null {
       points: s * (read.projection.awayMargin - before),
       text:
         scale > 1
-          ? `Non-conference game: margins run ${Math.round((scale - 1) * 100)}% bigger than the raw line (favorites in buy games beat it).`
+          ? `Non-conference blowout: projected margins of 10+ run ${Math.round((scale - 1) * 100)}% bigger than the raw line (favorites in buy games beat it).`
           : `Conference game: margins run ${Math.round((1 - scale) * 100)}% smaller than the raw line (teams that know each other play closer).`,
     });
   }

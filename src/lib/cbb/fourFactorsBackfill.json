@@ -1,43 +1,37 @@
 {
- "generatedAt": "2026-12-07T21:36:45.789Z",
- "from": "2026-11-03",
- "to": "2026-12-06",
+ "generatedAt": "2026-12-08T21:56:27.661Z",
+ "from": "2026-12-07",
+ "to": "2026-12-07",
  "minGames": 3,
  "coverage": {
-  "days": 34,
-  "finals": 1992,
-  "d1Games": 1485,
-  "rated": 987,
-  "withLine": 987,
-  "thin": 498
+  "days": 1,
+  "finals": 2012,
+  "d1Games": 14,
+  "rated": 14,
+  "withLine": 14,
+  "thin": 0
  },
  "accuracy": {
-  "games": 987,
+  "games": 14,
   "marginMae": {
-   "model": 9.72,
-   "close": 9.48
+   "model": 9.12,
+   "close": 7.86
   },
   "marginRmse": {
-   "model": 12.21,
-   "close": 11.87
+   "model": 11.39,
+   "close": 10.41
   },
   "totalMae": {
-   "games": 987,
-   "model": 13.22,
-   "close": 12.87
+   "games": 14,
+   "model": 16.88,
+   "close": 16.79
   },
   "byMonth": [
    {
-    "month": "2026-11",
-    "games": 683,
-    "model": 10.07,
-    "close": 9.73
-   },
-   {
     "month": "2026-12",
-    "games": 304,
-    "model": 8.91,
-    "close": 8.93
+    "games": 14,
+    "model": 9.12,
+    "close": 7.86
    }
   ]
  },
@@ -45,239 +39,222 @@
   {
    "key": "4f:spread",
    "surfaced": false,
-   "graded": 987,
-   "hits": 501,
+   "graded": 14,
+   "hits": 7,
    "pushes": 0,
-   "hitRate": 0.5075987841945289,
+   "hitRate": 0.5,
    "ci": [
-    0.4764396903066567,
-    0.5386989554667948
+    0.2679886791947528,
+    0.7320113208052473
    ],
-   "roi": -0.031559117326202334,
+   "roi": -0.0488950513891425,
    "straightUp": {
-    "n": 987,
-    "wins": 413
+    "n": 14,
+    "wins": 5
+   }
+  },
+  {
+   "key": "4f:spread:low",
+   "surfaced": false,
+   "graded": 8,
+   "hits": 4,
+   "pushes": 0,
+   "hitRate": 0.5,
+   "ci": [
+    0.2152125268244419,
+    0.7847874731755581
+   ],
+   "roi": -0.0529852595069986,
+   "straightUp": {
+    "n": 8,
+    "wins": 1
+   }
+  },
+  {
+   "key": "4f:total",
+   "surfaced": false,
+   "graded": 14,
+   "hits": 6,
+   "pushes": 0,
+   "hitRate": 0.42857142857142855,
+   "ci": [
+    0.21380509930400526,
+    0.6740973309713064
+   ],
+   "roi": -0.18038591729346207,
+   "straightUp": null
+  },
+  {
+   "key": "4f:h1Spread",
+   "surfaced": false,
+   "graded": 14,
+   "hits": 10,
+   "pushes": 0,
+   "hitRate": 0.7142857142857143,
+   "ci": [
+    0.4535045882751561,
+    0.882788120898909
+   ],
+   "roi": 0.36363636363636365,
+   "straightUp": null
+  },
+  {
+   "key": "4f:h1Total",
+   "surfaced": false,
+   "graded": 14,
+   "hits": 5,
+   "pushes": 0,
+   "hitRate": 0.35714285714285715,
+   "ci": [
+    0.16344490737202735,
+    0.6123599531785959
+   ],
+   "roi": -0.31818181818181823,
+   "straightUp": null
+  },
+  {
+   "key": "4f:flag",
+   "surfaced": false,
+   "graded": 2,
+   "hits": 1,
+   "pushes": 0,
+   "hitRate": 0.5,
+   "ci": [
+    0.09452865480086611,
+    0.905471345199134
+   ],
+   "roi": -0.037037037037037035,
+   "straightUp": {
+    "n": 2,
+    "wins": 1
+   }
+  },
+  {
+   "key": "4f:flag",
+   "surfaced": true,
+   "graded": 2,
+   "hits": 1,
+   "pushes": 0,
+   "hitRate": 0.5,
+   "ci": [
+    0.09452865480086611,
+    0.905471345199134
+   ],
+   "roi": -0.037037037037037035,
+   "straightUp": {
+    "n": 2,
+    "wins": 1
+   }
+  },
+  {
+   "key": "4f:spread:high",
+   "surfaced": false,
+   "graded": 3,
+   "hits": 2,
+   "pushes": 0,
+   "hitRate": 0.6666666666666666,
+   "ci": [
+    0.20765495512648788,
+    0.9385096847238393
+   ],
+   "roi": 0.2592709650231774,
+   "straightUp": {
+    "n": 3,
+    "wins": 3
    }
   },
   {
    "key": "4f:spread",
    "surfaced": true,
-   "graded": 73,
-   "hits": 36,
+   "graded": 1,
+   "hits": 1,
    "pushes": 0,
-   "hitRate": 0.4931506849315068,
+   "hitRate": 1,
    "ci": [
-    0.38170665864691183,
-    0.6052795571528633
+    0.20654329147389294,
+    1
    ],
-   "roi": -0.059791671689578364,
+   "roi": 0.8928571428571429,
    "straightUp": {
-    "n": 73,
-    "wins": 42
-   }
-  },
-  {
-   "key": "4f:spread:medium",
-   "surfaced": false,
-   "graded": 299,
-   "hits": 140,
-   "pushes": 0,
-   "hitRate": 0.4682274247491639,
-   "ci": [
-    0.4124285828013643,
-    0.5248323483256673
-   ],
-   "roi": -0.10553122668381647,
-   "straightUp": {
-    "n": 299,
-    "wins": 170
-   }
-  },
-  {
-   "key": "4f:spread:medium",
-   "surfaced": true,
-   "graded": 50,
-   "hits": 25,
-   "pushes": 0,
-   "hitRate": 0.5,
-   "ci": [
-    0.36644286412332855,
-    0.6335571358766715
-   ],
-   "roi": -0.046975374647972884,
-   "straightUp": {
-    "n": 50,
-    "wins": 24
-   }
-  },
-  {
-   "key": "4f:total",
-   "surfaced": false,
-   "graded": 987,
-   "hits": 504,
-   "pushes": 0,
-   "hitRate": 0.5106382978723404,
-   "ci": [
-    0.47947085820881374,
-    0.5417232458740183
-   ],
-   "roi": -0.02521874959187827,
-   "straightUp": null
-  },
-  {
-   "key": "4f:h1Spread",
-   "surfaced": false,
-   "graded": 987,
-   "hits": 488,
-   "pushes": 0,
-   "hitRate": 0.49442755825734547,
-   "ci": [
-    0.46331787507857913,
-    0.5255804513542229
-   ],
-   "roi": -0.05609284332688644,
-   "straightUp": null
-  },
-  {
-   "key": "4f:h1Spread",
-   "surfaced": true,
-   "graded": 73,
-   "hits": 27,
-   "pushes": 0,
-   "hitRate": 0.3698630136986301,
-   "ci": [
-    0.26822983017391167,
-    0.4845082700218157
-   ],
-   "roi": -0.29389788293897884,
-   "straightUp": null
-  },
-  {
-   "key": "4f:h1Total",
-   "surfaced": false,
-   "graded": 987,
-   "hits": 485,
-   "pushes": 0,
-   "hitRate": 0.49138804457953394,
-   "ci": [
-    0.4602928203301771,
-    0.5225500477932444
-   ],
-   "roi": -0.06189555125725395,
-   "straightUp": null
-  },
-  {
-   "key": "4f:spread:low",
-   "surfaced": false,
-   "graded": 555,
-   "hits": 294,
-   "pushes": 0,
-   "hitRate": 0.5297297297297298,
-   "ci": [
-    0.48814274518835316,
-    0.5709079768767187
-   ],
-   "roi": 0.009519843420649267,
-   "straightUp": {
-    "n": 555,
-    "wins": 137
-   }
-  },
-  {
-   "key": "4f:flag",
-   "surfaced": false,
-   "graded": 158,
-   "hits": 89,
-   "pushes": 0,
-   "hitRate": 0.5632911392405063,
-   "ci": [
-    0.48535995302088697,
-    0.6382176685547771
-   ],
-   "roi": 0.06935078250519627,
-   "straightUp": {
-    "n": 158,
-    "wins": 73
-   }
-  },
-  {
-   "key": "4f:flag",
-   "surfaced": true,
-   "graded": 158,
-   "hits": 89,
-   "pushes": 0,
-   "hitRate": 0.5632911392405063,
-   "ci": [
-    0.48535995302088697,
-    0.6382176685547771
-   ],
-   "roi": 0.06935078250519627,
-   "straightUp": {
-    "n": 158,
-    "wins": 73
-   }
-  },
-  {
-   "key": "4f:total",
-   "surfaced": true,
-   "graded": 101,
-   "hits": 56,
-   "pushes": 0,
-   "hitRate": 0.5544554455445545,
-   "ci": [
-    0.45729807510937154,
-    0.6476221092449307
-   ],
-   "roi": 0.05771164466177337,
-   "straightUp": null
-  },
-  {
-   "key": "4f:h1Total",
-   "surfaced": true,
-   "graded": 101,
-   "hits": 47,
-   "pushes": 0,
-   "hitRate": 0.46534653465346537,
-   "ci": [
-    0.3711275816192353,
-    0.5621050283371178
-   ],
-   "roi": -0.11161116111611177,
-   "straightUp": null
-  },
-  {
-   "key": "4f:spread:high",
-   "surfaced": false,
-   "graded": 133,
-   "hits": 67,
-   "pushes": 0,
-   "hitRate": 0.5037593984962406,
-   "ci": [
-    0.4198806659491524,
-    0.5874270533408881
-   ],
-   "roi": -0.03668064000722438,
-   "straightUp": {
-    "n": 133,
-    "wins": 106
+    "n": 1,
+    "wins": 1
    }
   },
   {
    "key": "4f:spread:high",
    "surfaced": true,
-   "graded": 23,
-   "hits": 11,
+   "graded": 1,
+   "hits": 1,
    "pushes": 0,
-   "hitRate": 0.4782608695652174,
+   "hitRate": 1,
    "ci": [
-    0.29236869539945726,
-    0.6703757013578151
+    0.20654329147389294,
+    1
    ],
-   "roi": -0.08765318699741638,
+   "roi": 0.8928571428571429,
    "straightUp": {
-    "n": 23,
-    "wins": 18
+    "n": 1,
+    "wins": 1
    }
+  },
+  {
+   "key": "4f:h1Spread",
+   "surfaced": true,
+   "graded": 1,
+   "hits": 1,
+   "pushes": 0,
+   "hitRate": 1,
+   "ci": [
+    0.20654329147389294,
+    1
+   ],
+   "roi": 0.9090909090909091,
+   "straightUp": null
+  },
+  {
+   "key": "4f:spread:medium",
+   "surfaced": false,
+   "graded": 3,
+   "hits": 1,
+   "pushes": 0,
+   "hitRate": 0.3333333333333333,
+   "ci": [
+    0.061490315276160515,
+    0.7923450448735121
+   ],
+   "roi": -0.3461538461538461,
+   "straightUp": {
+    "n": 3,
+    "wins": 1
+   }
+  },
+  {
+   "key": "4f:total",
+   "surfaced": true,
+   "graded": 1,
+   "hits": 1,
+   "pushes": 0,
+   "hitRate": 1,
+   "ci": [
+    0.20654329147389294,
+    1
+   ],
+   "roi": 0.8849557522123894,
+   "straightUp": null
+  },
+  {
+   "key": "4f:h1Total",
+   "surfaced": true,
+   "graded": 1,
+   "hits": 1,
+   "pushes": 0,
+   "hitRate": 1,
+   "ci": [
+    0.20654329147389294,
+    1
+   ],
+   "roi": 0.9090909090909091,
+   "straightUp": null
   }
  ],
  "bands": {
@@ -285,68 +262,68 @@
    {
     "lo": 0,
     "hi": 2,
-    "n": 484,
-    "hits": 244
+    "n": 4,
+    "hits": 4
    },
    {
     "lo": 2,
     "hi": 4,
-    "n": 306,
-    "hits": 156
+    "n": 5,
+    "hits": 1
    },
    {
     "lo": 4,
     "hi": 6,
-    "n": 129,
-    "hits": 67
+    "n": 3,
+    "hits": 2
    },
    {
     "lo": 6,
     "hi": 8,
-    "n": 43,
-    "hits": 22
+    "n": 2,
+    "hits": 0
    },
    {
     "lo": 8,
     "hi": 99,
-    "n": 25,
-    "hits": 12
+    "n": 0,
+    "hits": 0
    }
   ],
   "total": [
    {
     "lo": 0,
     "hi": 3,
-    "n": 598,
-    "hits": 310
+    "n": 9,
+    "hits": 3
    },
    {
     "lo": 3,
     "hi": 6,
-    "n": 288,
-    "hits": 138
+    "n": 4,
+    "hits": 2
    },
    {
     "lo": 6,
     "hi": 9,
-    "n": 84,
-    "hits": 48
+    "n": 1,
+    "hits": 1
    },
    {
     "lo": 9,
     "hi": 99,
-    "n": 17,
-    "hits": 8
+    "n": 0,
+    "hits": 0
    }
   ]
  },
  "favoriteLosesFactors": {
-  "n": 158,
-  "covers": 69,
+  "n": 2,
+  "covers": 1,
   "pushes": 0,
-  "wins": 85,
-  "ctrlN": 829,
-  "ctrlCovers": 386,
+  "wins": 1,
+  "ctrlN": 12,
+  "ctrlCovers": 7,
   "ctrlPushes": 0
  }
 }

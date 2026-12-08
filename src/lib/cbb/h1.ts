@@ -35,7 +35,7 @@ export interface H1Tier {
 
 /**
  * Only what held in both seasons. First-half spreads away from neutral sites
- * covered 50–57% with no order to it (v5: 6+ went 70–53, 4–6 went 161–157),
+ * covered 50–57% with no order to it (v5: 6+ went 69–54, 4–6 went 161–154),
  * so they get no tier.
  */
 export const H1_PLAY_TIERS: H1Tier[] = [
@@ -45,11 +45,11 @@ export const H1_PLAY_TIERS: H1Tier[] = [
     kind: "spread",
     min: 6,
     neutralOnly: true,
-    atOpen: { w: 47, l: 20 },
-    atClose: { w: 37, l: 30 },
+    atOpen: { w: 46, l: 18 },
+    atClose: { w: 36, l: 28 },
     seasons: [
-      { season: "2025-26", w: 26, l: 13 },
-      { season: "2026-27", w: 21, l: 7 },
+      { season: "2025-26", w: 27, l: 13 },
+      { season: "2026-27", w: 19, l: 5 },
     ],
   },
   {
@@ -70,15 +70,15 @@ export const H1_PLAY_TIERS: H1Tier[] = [
 /**
  * First-half confidence: the first-half score's cover rate against the proxy
  * from the open, by the full-game distance. Away from neutral sites the
- * spread bins from 2 points up are pooled (v5: 51–57% with no order to it:
- * 6+ went 70–53, 4–6 161–157, 3–4 297–246), which is what they are: about a
+ * spread bins from 2 points up are pooled (v5: 51–56% with no order to it:
+ * 6+ went 69–54, 4–6 161–154, 3–4 297–240), which is what they are: about a
  * coin flip. Spread bins re-run on v5 2026-12-08; totals unchanged.
  */
 export const H1_CONFIDENCE: ConfidenceBin[] = [
-  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 47, l: 20 },
-  { kind: "spread", min: 4, max: 6, neutral: true, w: 49, l: 37 },
-  { kind: "spread", min: 2, max: Infinity, neutral: null, w: 1057, l: 961 },
-  { kind: "spread", min: 0, max: 2, neutral: null, w: 1808, l: 1746 },
+  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 46, l: 18 },
+  { kind: "spread", min: 4, max: 6, neutral: true, w: 48, l: 35 },
+  { kind: "spread", min: 2, max: Infinity, neutral: null, w: 1043, l: 939 },
+  { kind: "spread", min: 0, max: 2, neutral: null, w: 1809, l: 1787 },
   { kind: "total", min: 6, max: Infinity, neutral: null, w: 153, l: 105 },
   { kind: "total", min: 4, max: 6, neutral: null, w: 377, l: 329 },
   { kind: "total", min: 2, max: 4, neutral: null, w: 977, l: 862 },

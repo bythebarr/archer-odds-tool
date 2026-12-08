@@ -49,7 +49,9 @@ def v4(r):
     if spread_rows is not None:
         m = spread_rows[r["id"] + r["season"]]["proj"]["margin"]
     t = p["total"] + (6 / (6 + n) * 0.4 * (pr["total"] - p["total"]) if pr else 0)
-    return m * (1 if r["conf"] is None else 0.91 if r["conf"] else 1.18), t
+    # v5: non-conference x1.18 only on projected blowouts (fourFactors.ts NON_CONFERENCE_MIN); v4 scaled every one.
+    nc = 1.18 if (spread_rows is None or abs(m) >= 10) else 1
+    return m * (1 if r["conf"] is None else 0.91 if r["conf"] else nc), t
 
 
 TIERS = [  # key, kind, min, max, neutral only -- the order of PLAY_TIERS

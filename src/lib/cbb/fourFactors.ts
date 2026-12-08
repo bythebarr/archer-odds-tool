@@ -75,6 +75,12 @@ export const TOTAL_EFG_ADJ = -1.148;
 export const PRIOR_K = { margin: 3, total: 6 } as const;
 export const PRIOR_TOTAL_SHARE = 0.4;
 export const MARGIN_SCALE = { conference: 0.91, nonConference: 1.18 } as const;
+/**
+ * v5 (2026-12-08): the non-conference ×1.18 applies only when the unscaled projection is a blowout, 10+ points.
+ * It was fit on buy games; in closer non-conference games it made the read worse in both seasons, against the
+ * final and the close (docs/cbb-edge-study.md, "The non-conference scale, blowouts only").
+ */
+export const NON_CONFERENCE_MIN = 10;
 
 /** What v4 adds to a read beyond the two teams' ratings. */
 export interface FourFactorsContext {
@@ -256,8 +262,9 @@ export function fourFactorsRead(
   const prior = pr
     ? { awayMargin: weight * (pr.awayMargin - v3.awayMargin), total: (PRIOR_K.total / (PRIOR_K.total + n)) * PRIOR_TOTAL_SHARE * (pr.total - v3.total), weight, games: n, read: { awayMargin: pr.awayMargin, total: pr.total } }
     : null;
-  const scale = ctx.conference == null ? 1 : ctx.conference ? MARGIN_SCALE.conference : MARGIN_SCALE.nonConference;
-  const awayMargin = (v3.awayMargin + (prior?.awayMargin ?? 0)) * scale;
+  const unscaled = v3.awayMargin + (prior?.awayMargin ?? 0);
+  const scale = ctx.conference == null ? 1 : ctx.conference ? MARGIN_SCALE.conference : Math.abs(unscaled) >= NON_CONFERENCE_MIN ? MARGIN_SCALE.nonConference : 1;
+  const awayMargin = unscaled * scale;
   const total = v3.total + (prior?.total ?? 0);
   const awayPts = (total + awayMargin) / 2;
   const homePts = (total - awayMargin) / 2;
