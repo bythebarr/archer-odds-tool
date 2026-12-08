@@ -67,6 +67,7 @@ type FKey = (typeof FACTOR_KEYS)[number];
 
 /** One team's view of one game. */
 interface TeamGame {
+  boxId: string;
   opp: string;
   /** Home-court-neutral offensive and defensive efficiency, and tempo per 40. */
   oe: number;
@@ -88,7 +89,7 @@ function factorsOf(own: BoxLine, opp: BoxLine, poss: number): Record<FKey, numbe
 }
 
 /** Pure: box scores (Division I against Division I) → a rating for every team in them. */
-export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; iterations?: number } = {}): TeamRating[] {
+export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; iterations?: number; factorVenue?: boolean } = {}): TeamRating[] {
   const k = opts.priorGames ?? PRIOR_GAMES;
   const iterations = opts.iterations ?? 100;
   if (!boxes.length) return [];
@@ -125,7 +126,26 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
       o3.m += them.tpm;
       o3.a += them.tpa ?? 0;
       const list = games.get(me.id) ?? games.set(me.id, []).get(me.id)!;
-      list.push({ opp: them.id, oe: oeRaw - h, de: deRaw + h, tempo, off: factorsOf(me, them, p), def: factorsOf(them, me, p) });
+      list.push({ boxId: b.eventId, opp: them.id, oe: oeRaw - h, de: deRaw + h, tempo, off: factorsOf(me, them, p), def: factorsOf(them, me, p) });
+    }
+  }
+  // factorVenue (a study option, off): take home court out of each game's four factors too, half the league's
+  // home-minus-away gap per side, none at a neutral site, as efficiency already is.
+  if (opts.factorVenue) {
+    const gap = {} as Record<FKey, number>;
+    const ven = per.filter(({ b }) => !b.neutral);
+    for (const f of FACTOR_KEYS) {
+      gap[f] = ven.length ? ven.reduce((a, { b, p }) => a + factorsOf(b.home, b.away, p)[f] - factorsOf(b.away, b.home, p)[f], 0) / ven.length : 0;
+    }
+    for (const { b } of per) {
+      if (b.neutral) continue;
+      for (const [id, s] of [[b.home.id, 1], [b.away.id, -1]] as const) {
+        const g = games.get(id)!.find((x) => x.boxId === b.eventId)!;
+        for (const f of FACTOR_KEYS) {
+          g.off[f] -= (s * gap[f]) / 2;
+          g.def[f] += (s * gap[f]) / 2;
+        }
+      }
     }
   }
   const ids = [...games.keys()];
