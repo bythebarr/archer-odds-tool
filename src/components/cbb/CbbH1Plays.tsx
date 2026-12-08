@@ -1,5 +1,5 @@
 import { H1_PLAY_TIERS, type H1LiveRecord, type H1Play } from "@/lib/cbb/h1";
-import { pickLabel, roi110, winRate, type PlayRecord } from "@/lib/cbb/plays";
+import { gapLabel, pickLabel, roi110, winRate, type PlayRecord } from "@/lib/cbb/plays";
 import { wilson } from "@/lib/cbb/grade";
 
 /**
@@ -44,7 +44,7 @@ export function CbbH1Plays({ plays, live }: { plays: H1Play[]; live: H1LiveRecor
               </div>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
                 {p.away} {p.neutral ? "vs" : "@"} {p.home} · {time(p.startsAt)} ET · ours <span className="font-mono text-foreground">{num(p, p.model)}</span> vs proxy{" "}
-                <span className="font-mono text-foreground">{num(p, p.line)}</span> ({p.gap.toFixed(1)} pts). The why is under this game in Every game below.
+                <span className="font-mono text-foreground">{num(p, p.line)}</span> ({gapLabel(p.gap, p.line)}). The why is under this game in Every game below.
               </p>
             </li>
           ))}

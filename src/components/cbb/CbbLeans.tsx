@@ -1,5 +1,5 @@
 import { spreadLean, totalLean, type GameLean } from "@/lib/cbb/leans";
-import { pickLabel, type PlayGame } from "@/lib/cbb/plays";
+import { gapLabel, pickLabel, type PlayGame } from "@/lib/cbb/plays";
 import { h1Lean, type H1Tier } from "@/lib/cbb/h1";
 
 /**
@@ -31,7 +31,7 @@ function LeanBlock({ lean, game }: { lean: GameLean & { h1Tier?: H1Tier | null; 
         </span>
         <span className="text-sm font-bold text-foreground">{pickLabel({ side: lean.side, line: lean.line, away: game.away, home: game.home })}</span>
         <span className="text-[11px] text-muted-foreground">
-          {lean.proxy ? "proxy line · " : ""}ours <span className="font-mono text-foreground">{num(lean, lean.model)}</span> · {lean.gap.toFixed(1)} pts off
+          {lean.proxy ? "proxy line · " : ""}ours <span className="font-mono text-foreground">{num(lean, lean.model)}</span> · {gapLabel(lean.gap, lean.line)} off
         </span>
         {c && (
           <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[c.label]}`} title={

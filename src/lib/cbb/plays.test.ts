@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cbbPlays, gradePlays, pickLabel, PLAY_TIERS, playsForGame, roi110, winRate, type PlayGame } from "./plays";
+import { cbbPlays, gapLabel, gapPercent, gradePlays, pickLabel, PLAY_TIERS, playsForGame, roi110, winRate, type PlayGame } from "./plays";
 import { slateOdds, parseCbbScoreboard } from "./espnSlate";
 import type { FourFactorsRead } from "./fourFactors";
 
@@ -126,5 +126,16 @@ describe("best plays", () => {
     expect(winRate({ w: 3, l: 1 })).toBe(0.75);
     expect(roi110({ w: 11, l: 10 })).toBeCloseTo(0);
     expect(winRate({ w: 0, l: 0 })).toBeNull();
+  });
+});
+
+describe("the gap as a share of the line", () => {
+  it("divides the gap by the line's size, and skips a pick'em", () => {
+    expect(gapPercent(9, -27)).toBe(33);
+    expect(gapPercent(2, 4)).toBe(50);
+    expect(gapPercent(9, 150)).toBe(6);
+    expect(gapPercent(1.5, 0)).toBeNull();
+    expect(gapLabel(9, 27)).toBe("9.0 pts · 33% of the line");
+    expect(gapLabel(1.5, 0)).toBe("1.5 pts");
   });
 });
