@@ -8,9 +8,9 @@
 import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { todayEt } from "@/lib/dateEt";
-import { CBB_4F_MODEL_KEY, cbbSeason, loadRatings, seasonStart, type Cbb4fFrozen } from "./fourFactorsDaily";
-import { fourFactorsContext } from "./priorRatings";
-import { FOUR_FACTORS_VERSION, fourFactorsRead, leagueOf, type FourFactorsRead } from "./fourFactors";
+import { CBB_4F_MODEL_KEY, cbbSeason, loadRatings, seasonStart, spreadTable, type Cbb4fFrozen } from "./fourFactorsDaily";
+import { fourFactorsContext, withSpread } from "./priorRatings";
+import { PLAY_VERSIONS, fourFactorsRead, leagueOf, type FourFactorsRead } from "./fourFactors";
 import { MIN_GAMES, ratingByDisplayName } from "./ratings";
 import { linesFromRows } from "./lines";
 import { categoryRecords, type CategoryRecord, type Result } from "./grade";
@@ -31,7 +31,7 @@ export interface Cbb4fView {
 }
 
 /** The day's ratings, built once an hour at most rather than per page view. */
-const cachedRatings = unstable_cache(async (day: string) => loadRatings(day), ["cbb-4f-ratings-v1"], { revalidate: 3600 });
+const cachedRatings = unstable_cache(async (day: string) => loadRatings(day), ["cbb-4f-ratings-v2"], { revalidate: 3600 });
 
 export const getCbbFourFactors = unstable_cache(
   async (eventId: string, away: string, home: string, startsAtIso: string): Promise<Cbb4fView | null> => {
@@ -58,10 +58,10 @@ export const getCbbFourFactors = unstable_cache(
     if (!a || !h || a.games < MIN_GAMES || h.games < MIN_GAMES) return null;
     const rows = await prisma.sportEventLine.findMany({ where: { eventId } });
     const lines = linesFromRows(rows);
-    const ctx = fourFactorsContext(cbbSeason(day), a.id, h.id, slate?.conference ?? null);
+    const ctx = withSpread(fourFactorsContext(cbbSeason(day), a.id, h.id, slate?.conference ?? null), spreadTable(table), a.id, h.id);
     return { read: fourFactorsRead({ away, home, neutral }, a, h, leagueOf(table.teams), { awaySpread: lines.awaySpread, total: lines.total }, ctx), frozen: false, asOf: table.through };
   },
-  ["cbb-4f-event-v4"],
+  ["cbb-4f-event-v5"],
   { revalidate: 300 }
 );
 
@@ -117,18 +117,19 @@ export const getCbbFourFactorsDay = unstable_cache(
     if (!table) return out;
     const byId = new Map(table.teams.map((t) => [t.id, t]));
     const lg = leagueOf(table.teams);
+    const spread = spreadTable(table);
     const lineRows = await prisma.sportEventLine.findMany({ where: { eventId: { in: games.map((g) => g.eventId) } } });
     for (const g of games) {
       const a = byId.get(g.awayId);
       const h = byId.get(g.homeId);
       if (!a || !h || a.games < MIN_GAMES || h.games < MIN_GAMES) continue;
       const lines = linesFromRows(lineRows.filter((l) => l.eventId === g.eventId));
-      const ctx = fourFactorsContext(cbbSeason(date), a.id, h.id, g.conference);
+      const ctx = withSpread(fourFactorsContext(cbbSeason(date), a.id, h.id, g.conference), spread, a.id, h.id);
       out.push({ eventId: g.eventId, away: g.away, home: g.home, read: fourFactorsRead({ away: g.away, home: g.home, neutral: g.neutral }, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total }, ctx), frozen: false });
     }
     return out;
   },
-  ["cbb-4f-day-v2"],
+  ["cbb-4f-day-v3"],
   { revalidate: 900 }
 );
 
@@ -166,7 +167,7 @@ export const getCbbPlayGames = unstable_cache(
     const [day, slate] = await Promise.all([getCbbFourFactorsDay(date), fetchCbbDay(date).catch(() => [])]);
     return day
       .flatMap((g): PlayGame[] => {
-        if (g.read.version !== FOUR_FACTORS_VERSION) return [];
+        if (!PLAY_VERSIONS.includes(g.read.version)) return [];
         const s = matchBoardGame(slate, { id: g.eventId, away: g.away, home: g.home });
         if (!s || s.state !== "pre") return [];
         const line = s.odds?.current ?? g.read.lines;
@@ -175,7 +176,7 @@ export const getCbbPlayGames = unstable_cache(
       })
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   },
-  ["cbb-play-games-v1"],
+  ["cbb-play-games-v2"],
   { revalidate: 900 }
 );
 
@@ -191,7 +192,8 @@ export const getCbbPlaysRecord = unstable_cache(
       where: { scheduledStartUtc: { gte: from }, settlement: { isNot: null }, marketKey: "cbb4f:spread", run: { modelKey: CBB_4F_MODEL_KEY } },
       select: { eventRef: true, scheduledStartUtc: true, featureSnapshot: true, marketSnapshot: true },
     });
-    const v4 = preds.filter((p) => (p.featureSnapshot as unknown as Cbb4fFrozen).read.version === FOUR_FACTORS_VERSION);
+    // v4 and v5 reads: v5 changed only the spread's early prior.
+    const v4 = preds.filter((p) => PLAY_VERSIONS.includes((p.featureSnapshot as unknown as Cbb4fFrozen).read.version));
     const ids = v4.map((p) => p.eventRef);
     const boxes = new Map((await prisma.cbbGameBox.findMany({ where: { eventId: { in: ids } }, select: { eventId: true, home: true, away: true } })).map((b) => [b.eventId, b]));
     const lineRows = await prisma.sportEventLine.findMany({ where: { eventId: { in: ids } } });

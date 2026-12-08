@@ -148,6 +148,26 @@ ESPN's summaries also carry DraftKings' **opening** lines. On 5,725 games, the s
 - **This is the usable edge.** v4's side wins 57–81% against the opening number, by tier, and about half against the close.
 - See `docs/cbb-plays.md` and the best-plays engine on `/cbb`.
 
+## v5: the spread prior inside the ratings (shipped 2026-12-08)
+
+**What changed.** v4 blended last season into each game's read: the margin moved toward last season's read of the same matchup by 3/(3+n). v5 moves that inside the ratings for the spread: each team's rating is pulled toward its own last-season rating by 3 games' worth (`computeRatings` `teamPrior`, `SPREAD_TEAM_PRIOR`), instead of only toward the D1 average. Its opponents are pulled the same way, so early schedule adjustments start from a better guess. Last season isn't blended into the margin again. **The total is unchanged.** It keeps the plain ratings and v4's read-level prior, because every version of this made the total worse.
+
+**Tested** with `CBB_TEAM_PRIOR=<games>[,<keep>]` in `scripts/cbb-transfer-study.ts`, with ratings from the games before each day only. Mean miss on the spread, in points:
+
+| | v4 | v5 |
+|---|---|---|
+| 2025-26, against the close (4,738) | 1.809 | 1.807 |
+| 2026-27, against the close (987) | 2.524 | 2.478 |
+| 2025-26, against the final | 8.971 | 8.969 |
+| 2026-27, against the final | 9.716 | 9.661 |
+| Both seasons, final (DraftKings' open: 9.090) | 9.100 | 9.089 |
+
+- **Neighbors agree:** pulls of 2 games (with a 1-game read blend) and of 4 games gave 2026-27 close misses of 2.43 and 2.40, both better than v4.
+- **The total got worse in every version.** Against the close in 2025-26 it went from 2.39 to 2.43–3.19, so the total stays on v4.
+- **Not yet significant.** Paired by game, the 2026-27 gain is 0.055 ± 0.076 points against the final, and 2025-26 is flat (−0.002 ± 0.013). It was shipped on the user's call, as the version that edges DraftKings' opening line over both seasons. Recheck as 2026-27 adds games.
+- **Plays and confidence** were re-run on v5 for spreads (`docs/cbb-plays.md`). Spread 6+ went 59% → 62% and neutral 6+ went 81% → 79% (on 67 games, not 59). All spread plays went 59.6% → 60.1%.
+- **Also tested 2026-12-08, not used:** taking home court out of the four factors (`CBB_FACTOR_VENUE=1` on the `claude/cbb-factor-venue` branch). It moved v4 further from the close in both seasons, on spreads and totals (2026-27 spread 2.52 → 2.66).
+
 ## Next steps
 
 - **Done:**

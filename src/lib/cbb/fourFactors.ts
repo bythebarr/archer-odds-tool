@@ -82,6 +82,12 @@ export interface FourFactorsContext {
   prior?: { away: TeamRating; home: TeamRating; lg: League } | null;
   /** A conference game, from ESPN's scoreboard; unknown leaves the margin unscaled. */
   conference?: boolean | null;
+  /**
+   * v5: both teams' spread ratings (ratings.ts SPREAD_TEAM_PRIOR: pulled toward their own last season inside
+   * the ratings) and their league. When given, the margin, the battles and the factor corrections come from
+   * these, and last season isn't blended into the margin again; the total is unchanged.
+   */
+  spread?: { away: TeamRating; home: TeamRating; lg: League } | null;
 }
 
 /** A side lean is called at this many points off the spread, a total at this many off the total — set 2026-12-04, before any result. */
@@ -161,6 +167,8 @@ export interface FourFactorsRead {
     totalShooting: number;
     /** v4: points the prior moved the margin and total (before the scale), and its weight on the margin. Null without a prior. */
     prior?: { awayMargin: number; total: number; weight: number; games: number; read: { awayMargin: number; total: number } } | null;
+    /** v5: the spread ratings' efficiency and ranks, which the margin was built from (the total uses `efficiency`). */
+    spread?: { efficiency: FourFactorsRead["efficiency"]; ranks: FourFactorsRead["ranks"] };
     /** v4: the margin's scale (conference / non-conference), 1 when unknown. */
     scale?: number;
   };
@@ -178,8 +186,10 @@ export interface FourFactorsRead {
 
 export type Confidence = "high" | "medium" | "low";
 
-/** v4: last season's ratings as an early prior, and the conference / non-conference scale. v3: fitted factor and 3-point-luck corrections. v2: ratings built from ESPN box scores (v1 read T-Rank's). */
-export const FOUR_FACTORS_VERSION = "cbb-4f-v4";
+/** v5: the spread's early prior moves inside the ratings (each team pulled toward its own last season); the total keeps v4's. v4: last season's ratings as an early prior, and the conference / non-conference scale. v3: fitted factor and 3-point-luck corrections. v2: ratings built from ESPN box scores (v1 read T-Rank's). */
+export const FOUR_FACTORS_VERSION = "cbb-4f-v5";
+/** Versions whose frozen reads the plays and their record use (v5 changed the spread's early prior only). */
+export const PLAY_VERSIONS: readonly string[] = ["cbb-4f-v4", "cbb-4f-v5"];
 
 /** Pure: the full read for one game. */
 export function fourFactorsRead(
@@ -197,7 +207,7 @@ export function fourFactorsRead(
   const baseHome = ((home.adjOe * away.adjDe) / lg.eff) * (possessions / 100) + hca;
 
   // Battles.
-  const battles: Battle[] = [];
+  let battles: Battle[] = [];
   for (const [end, off, def] of [
     ["awayOffense", away, home],
     ["homeOffense", home, away],
@@ -213,22 +223,36 @@ export function fourFactorsRead(
       battles.push({ factor: key, end, offense: o[key], defenseAllows: d[key], expected, z, winner: z > 0 ? offenseSide : defenseSide });
     }
   }
-  const wins = { away: battles.filter((b) => b.winner === "away").length, home: battles.filter((b) => b.winner === "home").length };
+  let wins = { away: battles.filter((b) => b.winner === "away").length, home: battles.filter((b) => b.winner === "home").length };
   const zOf = (end: Battle["end"], f: Factor) => battles.find((b) => b.end === end && b.factor === f)!.z;
-  const factorEdge = FACTORS.reduce((a, { key }) => a + FACTOR_WEIGHTS[key] * (zOf("awayOffense", key) - zOf("homeOffense", key)), 0);
+  let factorEdge = FACTORS.reduce((a, { key }) => a + FACTOR_WEIGHTS[key] * (zOf("awayOffense", key) - zOf("homeOffense", key)), 0);
 
   // The fitted corrections (MARGIN_ADJ, TOTAL_*), split evenly between the two sides' points.
-  const marginAdj = Object.fromEntries(FACTORS.map(({ key }) => [key, MARGIN_ADJ[key] * (zOf("awayOffense", key) - zOf("homeOffense", key))])) as Record<Factor, number>;
-  const dMargin = FACTORS.reduce((a, { key }) => a + marginAdj[key], 0);
+  let marginAdj = Object.fromEntries(FACTORS.map(({ key }) => [key, MARGIN_ADJ[key] * (zOf("awayOffense", key) - zOf("homeOffense", key))])) as Record<Factor, number>;
+  let dMargin = FACTORS.reduce((a, { key }) => a + marginAdj[key], 0);
   const totalOpp3 = TOTAL_OPP3_ADJ * (away.opp3 + home.opp3 - 2 * lg.opp3);
   const totalShooting = TOTAL_EFG_ADJ * (zOf("awayOffense", "efg") + zOf("homeOffense", "efg"));
   const dTotal = totalOpp3 + totalShooting;
   const v3 = { awayMargin: baseAway - baseHome + dMargin, total: baseAway + baseHome + dTotal };
+  let baseMargin = baseAway - baseHome;
+
+  // v5: the margin from the spread ratings (the total above stays on these ratings).
+  const sp = ctx.spread ? fourFactorsRead(g, ctx.spread.away, ctx.spread.home, ctx.spread.lg, { awaySpread: null, total: null }) : null;
+  if (sp) {
+    battles = sp.battles;
+    wins = sp.wins;
+    factorEdge = sp.factorEdge;
+    marginAdj = sp.adjustments.margin;
+    dMargin = FACTORS.reduce((a, { key }) => a + marginAdj[key], 0);
+    baseMargin = sp.adjustments.base.awayMargin;
+    v3.awayMargin = sp.projection.awayMargin;
+  }
 
   // v4: the prior (last season's read, fading with games played), then the conference / non-conference scale.
   const n = Math.min(away.games, home.games);
   const pr = ctx.prior ? fourFactorsRead(g, ctx.prior.away, ctx.prior.home, ctx.prior.lg, { awaySpread: null, total: null }).projection : null;
-  const weight = pr ? PRIOR_K.margin / (PRIOR_K.margin + n) : 0;
+  // With spread ratings, last season is already inside them: no second blend on the margin.
+  const weight = pr && !sp ? PRIOR_K.margin / (PRIOR_K.margin + n) : 0;
   const prior = pr
     ? { awayMargin: weight * (pr.awayMargin - v3.awayMargin), total: (PRIOR_K.total / (PRIOR_K.total + n)) * PRIOR_TOTAL_SHARE * (pr.total - v3.total), weight, games: n, read: { awayMargin: pr.awayMargin, total: pr.total } }
     : null;
@@ -282,7 +306,7 @@ export function fourFactorsRead(
     v3,
     conference: ctx.conference ?? null,
     projection: { possessions, awayPts, homePts, awayMargin, total },
-    adjustments: { base: { awayMargin: baseAway - baseHome, total: baseAway + baseHome }, margin: marginAdj, totalOpp3, totalShooting, prior, scale },
+    adjustments: { base: { awayMargin: baseMargin, total: baseAway + baseHome }, margin: marginAdj, totalOpp3, totalShooting, prior, scale, ...(sp ? { spread: { efficiency: sp.efficiency, ranks: sp.ranks } } : {}) },
     battles,
     wins,
     factorEdge,

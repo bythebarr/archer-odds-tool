@@ -45,6 +45,22 @@ describe("game leans", () => {
     expect(l.notes.join(" ")).toMatch(/Opened −8.5, now −9.5: moved 1.0 our way/);
   });
 
+  it("v5: builds the spread's parts from the spread ratings and still adds up to the gap", () => {
+    const g = game();
+    const spread = { away: team("A", { adjOe: 104, adjDe: 107, tov: 20, orb: 27, rank: 180 }), home: team("H", { adjOe: 117, adjDe: 95, efg: 55, orb: 35, ftr: 38, rank: 8 }), lg: LG };
+    const read = fourFactorsRead({ away: "Away U", home: "Home U", neutral: false }, team("A", { adjOe: 102, adjDe: 108, tov: 21, orb: 26, rank: 200 }), team("H", { adjOe: 115, adjDe: 96, efg: 54, orb: 34, ftr: 38, rank: 10 }), LG, { awaySpread: 9.5, total: 140 }, {
+      prior: { away: team("A", { adjOe: 100, adjDe: 110 }), home: team("H", { adjOe: 118, adjDe: 95 }), lg: LG },
+      conference: false,
+      spread,
+    });
+    const l = spreadLean({ ...g, read })!;
+    expect(sum(l)).toBeCloseTo(l.gap, 0);
+    const texts = [...l.for, ...l.against].map((r) => r.text);
+    expect(texts.some((t) => t.startsWith("Last season:"))).toBe(false);
+    expect(texts.some((t) => t.includes("#8"))).toBe(true);
+    expect(l.notes.join(" ")).toMatch(/Early season: each team's ratings start from its own last season/);
+  });
+
   it("adds up at a neutral site too, with no home court", () => {
     const l = spreadLean(game({ neutral: true }))!;
     expect([...l.for, ...l.against].some((r) => r.text.startsWith("Home court"))).toBe(false);
@@ -61,9 +77,9 @@ describe("game leans", () => {
   });
 
   it("scores confidence from the backtest bin at that distance, neutral sites apart from 4 points up", () => {
-    expect(confidenceFor("spread", 7, true)).toMatchObject({ score: 81, label: "Strong", w: 48, l: 11 });
-    expect(confidenceFor("spread", 7, false)).toMatchObject({ score: 59, label: "Solid" });
-    expect(confidenceFor("spread", 2.5, true)).toMatchObject({ score: 54, label: "Lean" });
+    expect(confidenceFor("spread", 7, true)).toMatchObject({ score: 79, label: "Strong", w: 53, l: 14 });
+    expect(confidenceFor("spread", 7, false)).toMatchObject({ score: 62, label: "Solid" });
+    expect(confidenceFor("spread", 2.5, true)).toMatchObject({ score: 55, label: "Lean" });
     expect(confidenceFor("spread", 0.4, false)!.label).toBe("Coin flip");
     expect(confidenceFor("total", 7, false)).toMatchObject({ score: 57, label: "Solid" });
     expect(confidenceFor("total", 1, false)!.label).toBe("Coin flip");

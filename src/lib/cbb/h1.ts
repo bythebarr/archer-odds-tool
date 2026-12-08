@@ -4,7 +4,7 @@
  * No feed we read for free posts first-half lines for college basketball, so
  * the line is a proxy: the full-game line × the share of the margin (53.5%)
  * or total (46.8%) Division I teams score in the first half (audit.ts). Our
- * first-half number is v4's full-game number × the same share, so the
+ * first-half number is the four-factors full-game number × the same share, so the
  * distance between them is the full-game distance × the share, and the tiers
  * and confidence bins are keyed on the full-game distance, as in the
  * backtest (scripts/cbb-plays-backtest.py, the first-half section): the
@@ -24,7 +24,7 @@ export interface H1Tier {
   key: "h1neutral6" | "h1total6";
   label: string;
   kind: "spread" | "total";
-  /** Full-game points between v4 and the line. */
+  /** Full-game points between the model and the line. */
   min: number;
   neutralOnly: boolean;
   /** Backtest: the first-half score against the proxy from the opening line, and from the close. */
@@ -35,7 +35,8 @@ export interface H1Tier {
 
 /**
  * Only what held in both seasons. First-half spreads away from neutral sites
- * covered 49–54% at every distance (6+: 65–67), so they get no tier.
+ * covered 50–57% with no order to it (v5: 6+ went 70–53, 4–6 went 161–157),
+ * so they get no tier.
  */
 export const H1_PLAY_TIERS: H1Tier[] = [
   {
@@ -44,11 +45,11 @@ export const H1_PLAY_TIERS: H1Tier[] = [
     kind: "spread",
     min: 6,
     neutralOnly: true,
-    atOpen: { w: 43, l: 16 },
-    atClose: { w: 33, l: 26 },
+    atOpen: { w: 47, l: 20 },
+    atClose: { w: 37, l: 30 },
     seasons: [
-      { season: "2025-26", w: 24, l: 12 },
-      { season: "2026-27", w: 19, l: 4 },
+      { season: "2025-26", w: 26, l: 13 },
+      { season: "2026-27", w: 21, l: 7 },
     ],
   },
   {
@@ -69,14 +70,15 @@ export const H1_PLAY_TIERS: H1Tier[] = [
 /**
  * First-half confidence: the first-half score's cover rate against the proxy
  * from the open, by the full-game distance. Away from neutral sites the
- * spread bins from 2 points up are pooled (49–56% with no order to it: 6+
- * went 65–67, 3–4 went 288–227), which is what they are: about a coin flip.
+ * spread bins from 2 points up are pooled (v5: 51–57% with no order to it:
+ * 6+ went 70–53, 4–6 161–157, 3–4 297–246), which is what they are: about a
+ * coin flip. Spread bins re-run on v5 2026-12-08; totals unchanged.
  */
 export const H1_CONFIDENCE: ConfidenceBin[] = [
-  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 43, l: 16 },
-  { kind: "spread", min: 4, max: 6, neutral: true, w: 49, l: 38 },
-  { kind: "spread", min: 2, max: Infinity, neutral: null, w: 1060, l: 965 },
-  { kind: "spread", min: 0, max: 2, neutral: null, w: 1795, l: 1759 },
+  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 47, l: 20 },
+  { kind: "spread", min: 4, max: 6, neutral: true, w: 49, l: 37 },
+  { kind: "spread", min: 2, max: Infinity, neutral: null, w: 1057, l: 961 },
+  { kind: "spread", min: 0, max: 2, neutral: null, w: 1808, l: 1746 },
   { kind: "total", min: 6, max: Infinity, neutral: null, w: 153, l: 105 },
   { kind: "total", min: 4, max: 6, neutral: null, w: 377, l: 329 },
   { kind: "total", min: 2, max: 4, neutral: null, w: 977, l: 862 },
