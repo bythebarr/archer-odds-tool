@@ -7,9 +7,9 @@
  * 2026-27 to Dec 6, ratings from the games before each day only; spreads
  * re-run on v5 2026-12-08):
  *   - Where the model sat 6+ points off DraftKings' opening spread, the line
- *     then moved toward it in 88% of games, and its side won 68% at the
- *     opening number (79% at neutral sites, 62% elsewhere). At the closing
- *     number it won 52%: by the close the market has caught up.
+ *     then moved toward it in 89% of games, and its side won 68% at the
+ *     opening number (80% at neutral sites, 62% elsewhere). At the closing
+ *     number it won 51%: by the close the market has caught up.
  *   - So the edge is in the timing: a play is worth what the line still
  *     offers when it's taken. The records below are at the opening line; the
  *     live record grades each play at the line when the daily job froze it
@@ -54,12 +54,12 @@ export const PLAY_TIERS: PlayTier[] = [
     min: 6,
     max: Infinity,
     neutralOnly: true,
-    atOpen: { w: 53, l: 14 },
-    atClose: { w: 37, l: 30 },
-    moved: { toward: 59, of: 62 },
+    atOpen: { w: 51, l: 13 },
+    atClose: { w: 35, l: 29 },
+    moved: { toward: 57, of: 59 },
     seasons: [
-      { season: "2025-26", w: 30, l: 9 },
-      { season: "2026-27", w: 23, l: 5 },
+      { season: "2025-26", w: 30, l: 10 },
+      { season: "2026-27", w: 21, l: 3 },
     ],
   },
   {
@@ -71,10 +71,10 @@ export const PLAY_TIERS: PlayTier[] = [
     neutralOnly: false,
     atOpen: { w: 76, l: 47 },
     atClose: { w: 61, l: 62 },
-    moved: { toward: 88, of: 105 },
+    moved: { toward: 89, of: 105 },
     seasons: [
-      { season: "2025-26", w: 37, l: 24 },
-      { season: "2026-27", w: 39, l: 23 },
+      { season: "2025-26", w: 36, l: 24 },
+      { season: "2026-27", w: 40, l: 23 },
     ],
   },
   {
@@ -84,12 +84,12 @@ export const PLAY_TIERS: PlayTier[] = [
     min: 4,
     max: 6,
     neutralOnly: false,
-    atOpen: { w: 228, l: 176 },
-    atClose: { w: 212, l: 192 },
-    moved: { toward: 213, of: 296 },
+    atOpen: { w: 229, l: 169 },
+    atClose: { w: 214, l: 184 },
+    moved: { toward: 211, of: 297 },
     seasons: [
-      { season: "2025-26", w: 147, l: 112 },
-      { season: "2026-27", w: 81, l: 64 },
+      { season: "2025-26", w: 145, l: 107 },
+      { season: "2026-27", w: 84, l: 62 },
     ],
   },
   {

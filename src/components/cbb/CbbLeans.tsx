@@ -36,10 +36,10 @@ function LeanBlock({ lean, game }: { lean: GameLean & { h1Tier?: H1Tier | null; 
         {c && (
           <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[c.label]}`} title={
               lean.proxy
-                ? `v4's first-half side covered the proxy from the opening line ${c.w}–${c.l} at this full-game distance over the last two seasons`
-                : `v4's side covered the opening line ${c.w}–${c.l} at this distance over the last two seasons`
+                ? `The model's first-half side covered the proxy from the opening line ${c.w}–${c.l} at this full-game distance over the last two seasons. With that many games, the true rate is 95% likely between ${c.range[0]}% and ${c.range[1]}%.`
+                : `The model's side covered the opening line ${c.w}–${c.l} at this distance over the last two seasons. With that many games, the true rate is 95% likely between ${c.range[0]}% and ${c.range[1]}%.`
             }>
-            {c.score} · {c.label} ({c.w}–{c.l})
+            {c.score} <span className="font-normal opacity-80">({c.range[0]}–{c.range[1]})</span> · {c.label} · {c.w}–{c.l}
           </span>
         )}
         {(lean.tier || lean.h1Tier) && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Best play</span>}
@@ -90,8 +90,9 @@ export function CbbLeans({ games }: { games: PlayGame[] }) {
       <h2 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Every game: the lean, how confident, and why</h2>
       <p className="mt-1 text-[11px] text-muted-foreground">
         The side ARCHR&apos;s Four Factors line takes against the line on offer. <strong className="text-foreground">Confidence</strong> is how often
-        that side covered the opening line at the same distance from it over the last two seasons (the record is beside it): 52.4% breaks even at
-        −110, so a coin flip is a pass. <strong className="text-foreground">Why</strong> lists the parts of the projection in points (efficiency,
+        that side covered the opening line at the same distance from it over the last two seasons (the record is beside it). The range in brackets
+        is how exactly that record pins the rate down: 95% of the time the true rate sits inside it, and it narrows as games are added. 52.4% breaks
+        even at −110, so a coin flip is a pass. <strong className="text-foreground">Why</strong> lists the parts of the projection in points (efficiency,
         home court, each of the four factors, last season, the conference scale and the line itself); they add up to the gap. Winning more of the
         four-factor matchups did not add to the cover rate at the same distance, so it is shown but not scored.{" "}
         <strong className="text-foreground">1H</strong> rows are the same read × the first-half share, against a proxy line (the full-game line × the

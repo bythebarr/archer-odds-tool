@@ -168,6 +168,28 @@ ESPN's summaries also carry DraftKings' **opening** lines. On 5,725 games, the s
 - **Plays and confidence** were re-run on v5 for spreads (`docs/cbb-plays.md`). Spread 6+ went 59% → 62% and neutral 6+ went 81% → 79% (on 67 games, not 59). All spread plays went 59.6% → 60.1%.
 - **Also tested 2026-12-08, not used:** taking home court out of the four factors (`CBB_FACTOR_VENUE=1` on the `claude/cbb-factor-venue` branch). It moved v4 further from the close in both seasons, on spreads and totals (2026-27 spread 2.52 → 2.66).
 
+## The non-conference scale, blowouts only (shipped 2026-12-08)
+
+**Found** while checking a Houston (−10.5) vs Alabama neutral-site game that v5 read as Houston by 20. The data was clean, but the ×1.18 non-conference scale added 3 of those points. It was fit on all non-conference games, which are mostly buy games. Split by the opening line (v5 spread, 2,000 non-conference games):
+
+| Opening line | ×1.18 vs none, against the close (2025-26 / 2026-27) | Best fit |
+|---|---|---|
+| Under 8 | worse: 2.37 vs 2.12 / 2.31 vs 2.06 | ×0.88 / ×0.73 |
+| 8–15 | worse: 2.60 vs 2.23 / 2.38 vs 2.37 | ×1.10 / ×0.99 |
+| 15+ | better: 2.46 vs 4.30 / 3.14 vs 5.67 | ×1.20 / ×1.26 |
+
+**The fix** (`NON_CONFERENCE_MIN`): the ×1.18 applies only when the model's unscaled margin is 10+ points. It uses the model's own number, not the line. Over all games, against the final and against the close:
+
+| | 2025-26 final | 2025-26 close | 2026-27 final | 2026-27 close |
+|---|---|---|---|---|
+| Change in mean miss | −0.002 | −0.008 | **−0.053** (−0.097 to −0.009) | −0.038 (−0.076 to +0.001) |
+
+- The 2026-27 final gain clears the noise.
+- Cutoffs of 9 and 11 points agree.
+- Both seasons together, the spread misses the final by **9.077** (v4 9.100; DraftKings' open 9.090).
+- Plays were re-run (`docs/cbb-plays.md`): spread tiers held or improved, and all spread plays went 60.1% → 60.9%.
+- Alabama–Houston itself doesn't change: its unscaled margin (Houston by 17) is a blowout. The model sees Alabama 3–3 against real teams this season (losses to Baylor, and twice to Miami); the market leans on last season (#13), which v5 counts as 3 games.
+
 ## Next steps
 
 - **Done:**

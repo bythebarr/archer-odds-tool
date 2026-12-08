@@ -174,9 +174,13 @@ describe("v4: last season's prior and the conference scale", () => {
     expect(v5.version).toBe("cbb-4f-v5");
   });
 
-  it("scales conference margins down and non-conference margins up, and leans off the scaled projection", async () => {
-    const { MARGIN_SCALE } = await import("./fourFactors");
-    const a = team("A", { adjOe: 115 });
+  it("scales conference margins down and non-conference blowouts up, and leans off the scaled projection", async () => {
+    const { MARGIN_SCALE, NON_CONFERENCE_MIN } = await import("./fourFactors");
+    // A close non-conference game isn't scaled up (v5): the ×1.18 was fit on buy games.
+    const close = fourFactorsRead(g(), team("A", { adjOe: 115 }), team("H"), LG, none);
+    expect(Math.abs(close.projection.awayMargin)).toBeLessThan(NON_CONFERENCE_MIN);
+    expect(fourFactorsRead(g(), team("A", { adjOe: 115 }), team("H"), LG, none, { conference: false }).projection.awayMargin).toBeCloseTo(close.projection.awayMargin);
+    const a = team("A", { adjOe: 125 });
     const v3 = fourFactorsRead(g(), a, team("H"), LG, none).projection.awayMargin;
     expect(fourFactorsRead(g(), a, team("H"), LG, none, { conference: true }).projection.awayMargin).toBeCloseTo(v3 * MARGIN_SCALE.conference);
     const non = fourFactorsRead(g(), a, team("H"), LG, { awaySpread: -v3, total: null }, { conference: false });
