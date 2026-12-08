@@ -34,14 +34,14 @@ export interface ConfidenceBin {
  * at the same distance, so neither is in the score (docs/cbb-plays.md).
  */
 export const CONFIDENCE: ConfidenceBin[] = [
-  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 48, l: 11 },
-  { kind: "spread", min: 4, max: 6, neutral: true, w: 56, l: 31 },
-  { kind: "spread", min: 6, max: Infinity, neutral: null, w: 78, l: 54 },
-  { kind: "spread", min: 4, max: 6, neutral: null, w: 181, l: 150 },
-  { kind: "spread", min: 3, max: 4, neutral: null, w: 280, l: 235 },
-  { kind: "spread", min: 2, max: 3, neutral: null, w: 568, l: 479 },
-  { kind: "spread", min: 1, max: 2, neutral: null, w: 816, l: 763 },
-  { kind: "spread", min: 0, max: 1, neutral: null, w: 1009, l: 966 },
+  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 53, l: 14 },
+  { kind: "spread", min: 4, max: 6, neutral: true, w: 57, l: 29 },
+  { kind: "spread", min: 6, max: Infinity, neutral: null, w: 76, l: 47 },
+  { kind: "spread", min: 4, max: 6, neutral: null, w: 171, l: 147 },
+  { kind: "spread", min: 3, max: 4, neutral: null, w: 296, l: 247 },
+  { kind: "spread", min: 2, max: 3, neutral: null, w: 569, l: 465 },
+  { kind: "spread", min: 1, max: 2, neutral: null, w: 804, l: 757 },
+  { kind: "spread", min: 0, max: 1, neutral: null, w: 1010, l: 983 },
   { kind: "total", min: 6, max: Infinity, neutral: null, w: 147, l: 111 },
   { kind: "total", min: 4, max: 6, neutral: null, w: 387, l: 319 },
   { kind: "total", min: 2, max: 4, neutral: null, w: 986, l: 853 },
@@ -144,10 +144,11 @@ export function spreadLean(g: PlayGame): GameLean | null {
   // Efficiency (the base margin without home court).
   const hca = read.neutral ? 0 : HOME_COURT;
   const eff = read.adjustments.base.awayMargin + hca;
-  const e = read.efficiency;
+  // v5 builds the margin from the spread ratings (last season inside them); v4 from the plain ones.
+  const e = read.adjustments.spread?.efficiency ?? read.efficiency;
   const mine = side === "away" ? e.away : e.home;
   const theirs = side === "away" ? e.home : e.away;
-  const rank = (x: "away" | "home") => read.ranks[x];
+  const rank = (x: "away" | "home") => (read.adjustments.spread?.ranks ?? read.ranks)[x];
   parts.push({
     points: s * eff,
     text: `Efficiency: ${lean} is ${sgn(net(mine))} per 100 possessions (offense ${mine.adjOe.toFixed(1)}, defense ${mine.adjDe.toFixed(1)}, #${rank(side)}) against ${opp}'s ${sgn(net(theirs))} (#${rank(other)}), over ${r1(read.projection.possessions)} possessions.`,
@@ -158,7 +159,7 @@ export function spreadLean(g: PlayGame): GameLean | null {
     if (Math.abs(pts) >= 0.05) parts.push({ points: pts, text: factorText(read, key, g) });
   }
   const pr = read.adjustments.prior;
-  if (pr)
+  if (pr && !read.adjustments.spread)
     parts.push({
       points: s * pr.awayMargin,
       text: `Last season: the same matchup from last season's final ratings had ${pr.read.awayMargin >= 0 ? g.away : g.home} by ${Math.abs(pr.read.awayMargin).toFixed(1)}; it counts ${Math.round(pr.weight * 100)}% with ${pr.games} games played.`,
@@ -180,6 +181,9 @@ export function spreadLean(g: PlayGame): GameLean | null {
   const play = playsForGame(g).find((p) => p.tier.kind === "spread") ?? null;
   const notes = [
     `${lean} wins ${read.wins[side]} of the 8 four-factor matchups.`,
+    read.adjustments.spread && read.adjustments.prior
+      ? `Early season: each team's ratings start from its own last season, worth 3 games, which fades as games come in (${read.adjustments.prior.games} played).`
+      : null,
     moveNote(play?.open ?? (g.open?.awaySpread == null ? null : side === "away" ? g.open.awaySpread : -g.open.awaySpread), pick, play?.moved ?? (g.open?.awaySpread == null ? null : side === "away" ? g.open.awaySpread - sp : sp - g.open.awaySpread), line),
   ].filter((x): x is string => !!x);
   return {

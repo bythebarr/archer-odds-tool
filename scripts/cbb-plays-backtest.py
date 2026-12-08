@@ -11,12 +11,18 @@ Each game takes the first tier it fits, judged against the opening line;
 records at the open and at the close, and how often the line moved toward v4.
 Prints the numbers PLAY_TIERS carries.
 
-  python3 scripts/cbb-plays-backtest.py rows.json <cache>/summary
+  python3 scripts/cbb-plays-backtest.py rows.json <cache>/summary [spread-rows.json]
+
+v5 (the default since 2026-12-08): pass spread-rows.json, the same study run
+with CBB_TEAM_PRIOR=3,1 (each team's ratings pulled toward its own last season,
+ratings.ts SPREAD_TEAM_PRIOR). The margin then comes from those rows with no
+second blend of last season; the total stays on rows.json. Without it, v4.
 """
 import json, os, sys
 import numpy as np
 
 rows_path, summaries = sys.argv[1], sys.argv[2]
+spread_rows = {r["id"] + r["season"]: r for r in json.load(open(sys.argv[3]))} if len(sys.argv) > 3 else None
 SEASONS = {"2025": "2025-26", "2026": "2026-27"}
 
 
@@ -40,6 +46,8 @@ def v4(r):
     n = min(r["games"]["away"], r["games"]["home"])
     p, pr = r["proj"], r["prior"]
     m = p["margin"] + (3 / (3 + n) * (pr["margin"] - p["margin"]) if pr else 0)
+    if spread_rows is not None:
+        m = spread_rows[r["id"] + r["season"]]["proj"]["margin"]
     t = p["total"] + (6 / (6 + n) * 0.4 * (pr["total"] - p["total"]) if pr else 0)
     return m * (1 if r["conf"] is None else 0.91 if r["conf"] else 1.18), t
 

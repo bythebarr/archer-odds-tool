@@ -13,13 +13,13 @@
  *
  * Grading is the shared step in daily.ts (gradeFinals reads both model keys).
  */
-import { fourFactorsContext } from "./priorRatings";
+import { fourFactorsContext, priorRatingsFor, withSpread } from "./priorRatings";
 import { prisma } from "@/lib/prisma";
 import { createPredictionRunBulk, type PredictionInput } from "@/lib/predictions";
 import { fetchCbbDay } from "./espnSlate";
 import { fetchBoxScore, fetchD1Teams, type BoxSide, type CbbBox } from "./boxScores";
 import { FOUR_FACTORS_VERSION, fourFactorsRead, leagueOf, type FourFactorsRead } from "./fourFactors";
-import { computeRatings, MIN_GAMES, type TeamRating } from "./ratings";
+import { computeRatings, MIN_GAMES, SPREAD_TEAM_PRIOR, type TeamRating } from "./ratings";
 import { linesFromRows } from "./lines";
 import { FIRST_HALF_MARGIN_SHARE, FIRST_HALF_TOTAL_SHARE } from "./audit";
 
@@ -127,15 +127,26 @@ export async function pullBoxScores(
   return { days, found: todo.length, stored: res.count, failures: failures.slice(0, 20) };
 }
 
-/** Ratings from the season's stored Division I box scores before `asOf` (no lookahead). */
-export async function loadRatings(asOf: string): Promise<{ through: string; games: number; teams: TeamRating[] } | null> {
+/** Ratings from the season's stored Division I box scores before `asOf` (no lookahead), and v5's spread ratings when last season's table is for this season. */
+export async function loadRatings(asOf: string): Promise<{ through: string; games: number; teams: TeamRating[]; spreadTeams: TeamRating[] | null } | null> {
   const rows = await prisma.cbbGameBox.findMany({
     where: { season: cbbSeason(asOf), day: { lt: asOf }, homeD1: true, awayD1: true },
     select: { eventId: true, day: true, neutral: true, periods: true, home: true, away: true },
   });
   if (!rows.length) return null;
   const boxes: CbbBox[] = rows.map((r) => ({ eventId: r.eventId, day: r.day, neutral: r.neutral, periods: r.periods, home: r.home as unknown as BoxSide, away: r.away as unknown as BoxSide }));
-  return { through: rows.reduce((a, r) => (r.day > a ? r.day : a), ""), games: rows.length, teams: computeRatings(boxes) };
+  const last = priorRatingsFor(cbbSeason(asOf));
+  return {
+    through: rows.reduce((a, r) => (r.day > a ? r.day : a), ""),
+    games: rows.length,
+    teams: computeRatings(boxes),
+    spreadTeams: last ? computeRatings(boxes, { teamPrior: { ratings: last, ...SPREAD_TEAM_PRIOR } }) : null,
+  };
+}
+
+/** v5's spread ratings by team id and their league, for withSpread. */
+export function spreadTable(table: { spreadTeams: TeamRating[] | null }): { byId: Map<string, TeamRating>; lg: ReturnType<typeof leagueOf> } | null {
+  return table.spreadTeams ? { byId: new Map(table.spreadTeams.map((t) => [t.id, t])), lg: leagueOf(table.spreadTeams) } : null;
 }
 
 const H1_SHARE = { margin: FIRST_HALF_MARGIN_SHARE, total: FIRST_HALF_TOTAL_SHARE };
@@ -172,6 +183,7 @@ export async function freezeFourFactors(
   if (!table) return { games: 0, frozen: 0, surfaced: 0, skipped: ["no box scores stored for this season yet"] };
   const byId = new Map(table.teams.map((t) => [t.id, t]));
   const lg = leagueOf(table.teams);
+  const spread = spreadTable(table);
   const games = (await fetchCbbDay(asOf)).filter((g) => g.state === "pre" && new Date(g.startsAt) > now);
   const done = new Set(
     (await prisma.modelPrediction.findMany({ where: { eventRef: { in: games.map((g) => g.eventId) }, run: { modelKey: CBB_4F_MODEL_KEY } }, select: { eventRef: true }, distinct: ["eventRef"] })).map((d) => d.eventRef)
@@ -197,7 +209,7 @@ export async function freezeFourFactors(
       skipped.push(`${g.away} @ ${g.home}: no spread posted yet (left for the morning run)`);
       continue;
     }
-    const read = fourFactorsRead(g, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total }, fourFactorsContext(cbbSeason(asOf), a.id, h.id, g.conference));
+    const read = fourFactorsRead(g, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total }, withSpread(fourFactorsContext(cbbSeason(asOf), a.id, h.id, g.conference), spread, a.id, h.id));
     for (const { feature, marketKey } of fourFactorsPredictions(g.eventId, g.startsAt, read)) {
       if (feature.surfaced) surfaced++;
       preds.push({

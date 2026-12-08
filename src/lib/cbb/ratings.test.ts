@@ -122,6 +122,21 @@ describe("ratings from box scores", () => {
     expect(shrunk.adjOe - shrunk.adjDe).toBeLessThan(raw.adjOe - raw.adjDe);
     expect(shrunk.adjOe - shrunk.adjDe).toBeGreaterThan(0);
   });
+  it("v5's spread ratings pull each team toward its own last season instead, fading as games come in", () => {
+    const league = [game("A", 70, "B", 70), game("B", 70, "C", 70), game("C", 70, "A", 70)];
+    const plain = by(computeRatings(league));
+    const lastA = { ...plain.get("A")!, adjOe: plain.get("A")!.adjOe + 10 };
+    const last = new Map([...plain].map(([id, t]) => [id, id === "A" ? lastA : t]));
+    const pulled = by(computeRatings(league, { teamPrior: { ratings: last, games: 3, keep: 1 } }));
+    expect(pulled.get("A")!.adjOe).toBeGreaterThan(plain.get("A")!.adjOe + 1);
+    // More games, less pull.
+    const more = [...league, ...league, ...league, ...league];
+    const gap = (ls: typeof league) => by(computeRatings(ls, { teamPrior: { ratings: last, games: 3, keep: 1 } })).get("A")!.adjOe - by(computeRatings(ls)).get("A")!.adjOe;
+    expect(gap(more)).toBeLessThan(gap(league));
+    // A team with no last season is pulled toward the average as before.
+    const noA = new Map([...last].filter(([id]) => id !== "A"));
+    expect(by(computeRatings(league, { teamPrior: { ratings: noA, games: 3, keep: 1 } })).get("A")!.adjOe).toBeCloseTo(plain.get("A")!.adjOe, 0);
+  });
 });
 
 describe("board names → rated teams", () => {

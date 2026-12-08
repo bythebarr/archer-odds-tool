@@ -156,6 +156,24 @@ describe("v4: last season's prior and the conference scale", () => {
     expect(Math.abs(late.adjustments.prior!.awayMargin)).toBeLessThan(Math.abs(r.adjustments.prior!.awayMargin) / 4);
   });
 
+  it("v5: takes the margin, battles and factor corrections from the spread ratings, with no second blend of last season; the total is unchanged", () => {
+    const now = { a: team("A", { games: 4 }), h: team("H", { games: 6 }) };
+    const last = { away: team("A", { adjOe: 115, adjT: 72 }), home: team("H"), lg: LG };
+    const spread = { away: team("A", { games: 4, adjOe: 110, orb: 36 }), home: team("H", { games: 6 }), lg: LG };
+    const v4 = fourFactorsRead(g(false), now.a, now.h, LG, none, { prior: last, conference: true });
+    const v5 = fourFactorsRead(g(false), now.a, now.h, LG, none, { prior: last, conference: true, spread });
+    const sp = fourFactorsRead(g(false), spread.away, spread.home, LG, none);
+    expect(v5.projection.awayMargin).toBeCloseTo(sp.projection.awayMargin * 0.91);
+    expect(v5.projection.total).toBeCloseTo(v4.projection.total);
+    expect(v5.adjustments.prior!.awayMargin).toBe(0);
+    expect(v5.adjustments.prior!.total).toBeCloseTo(v4.adjustments.prior!.total);
+    expect(v5.adjustments.margin).toEqual(sp.adjustments.margin);
+    expect(v5.battles).toEqual(sp.battles);
+    expect(v5.adjustments.base.awayMargin).toBeCloseTo(sp.adjustments.base.awayMargin);
+    expect(v5.adjustments.spread?.efficiency.away.adjOe).toBe(110);
+    expect(v5.version).toBe("cbb-4f-v5");
+  });
+
   it("scales conference margins down and non-conference margins up, and leans off the scaled projection", async () => {
     const { MARGIN_SCALE } = await import("./fourFactors");
     const a = team("A", { adjOe: 115 });

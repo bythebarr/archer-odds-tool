@@ -18,11 +18,13 @@ So the engine lists the games where v4 sits far from the line on offer. It shows
 
 `scripts/cbb-plays-backtest.py` (rows from `scripts/cbb-transfer-study.ts`). Each game takes the first tier it fits, judged against the opening line, so the tiers don't overlap.
 
-| Tier | At the open | ROI at −110 | At the close | Line moved toward v4 | 2025-26 | 2026-27 |
+v5 since 2026-12-08: spreads re-run with the spread prior inside the ratings (the table below; v4's spread rows were 48–11, 78–54 and 237–181). Totals are unchanged.
+
+| Tier | At the open | ROI at −110 | At the close | Line moved toward the model | 2025-26 | 2026-27 |
 |---|---|---|---|---|---|---|
-| Neutral site, spread 6+ off | 48–11 (81%) | +55% | 34–25 (58%) | 52 of 53 | 28–8 | 20–3 |
-| Spread 6+ off (not neutral) | 78–54 (59%) | +13% | 64–68 (48%) | 82 of 111 | 33–21 | 45–33 |
-| Spread 4–6 off | 237–181 (57%) | +8% | 220–198 (53%) | 243 of 317 | 155–113 | 82–68 |
+| Neutral site, spread 6+ off | 53–14 (79%) | +51% | 37–30 (55%) | 59 of 62 | 30–9 | 23–5 |
+| Spread 6+ off (not neutral) | 76–47 (62%) | +18% | 61–62 (50%) | 88 of 105 | 37–24 | 39–23 |
+| Spread 4–6 off | 228–176 (56%) | +8% | 212–192 (52%) | 213 of 296 | 147–112 | 81–64 |
 | Total 6+ off | 147–111 (57%) | +9% | 127–131 (49%) | 190 of 231 | 100–80 | 47–31 |
 
 A −110 bet needs 52.4%.
@@ -112,14 +114,16 @@ A −110 bet needs 52.4%.
 
 | Gap (spread) | Cover rate at the open | Gap (total) | Cover rate at the open |
 |---|---|---|---|
-| 6+, neutral site | 48–11 (81%) | 6+ | 147–111 (57%) |
-| 4–6, neutral site | 56–31 (64%) | 4–6 | 387–319 (55%) |
-| 6+ | 78–54 (59%) | 2–4 | 986–853 (54%) |
-| 4–6 | 181–150 (55%) | 0–2 | 1,455–1,454 (50%) |
-| 3–4 | 280–235 (54%) | | |
-| 2–3 | 568–479 (54%) | | |
-| 1–2 | 816–763 (52%) | | |
-| 0–1 | 1,009–966 (51%) | | |
+| 6+, neutral site | 53–14 (79%) | 6+ | 147–111 (57%) |
+| 4–6, neutral site | 57–29 (66%) | 4–6 | 387–319 (55%) |
+| 6+ | 76–47 (62%) | 2–4 | 986–853 (54%) |
+| 4–6 | 171–147 (54%) | 0–2 | 1,455–1,454 (50%) |
+| 3–4 | 296–247 (55%) | | |
+| 2–3 | 569–465 (55%) | | |
+| 1–2 | 804–757 (52%) | | |
+| 0–1 | 1,010–983 (51%) | | |
+
+Spread bins are v5's (2026-12-08).
 
 - **Why, in points:** the read's own arithmetic, so the reasons are what the model actually did.
   - **Spread:** the projected margin is efficiency + home court + the four factors' fitted corrections + last season's prior + the conference scale. With the line counted as one more part, the parts add up to the gap.
@@ -141,25 +145,27 @@ A −110 bet needs 52.4%.
 
 | Tier | At the open (proxy) | At the close (proxy) | 2025-26 | 2026-27 | Used |
 |---|---|---|---|---|---|
-| Neutral site, spread 6+ off | 43–16 (73%) | 33–26 (56%) | 24–12 | 19–4 | yes |
-| Spread 6+ off (not neutral) | 65–67 (49%) | | | | no |
-| Spread 4–6 off | 224–194 (54%) | | | | no |
+| Neutral site, spread 6+ off | 47–20 (70%) | 37–30 (55%) | 26–13 | 21–7 | yes |
+| Spread 6+ off (not neutral) | 70–53 (57%) | 63–60 (51%) | 36–25 | 34–28 | no |
+| Spread 4–6 off | 210–194 (52%) | | | | no |
 | Total 6+ off | 153–105 (59%) | 141–117 (55%) | 112–68 | 41–37 | yes |
 | Total 4–6 off | 377–329 (53%) | | | | no |
 
 **What it says**
 - **Two first-half tiers:** neutral-site spreads 6+ off, and totals 6+ off (`H1_PLAY_TIERS` in `src/lib/cbb/h1.ts`).
-- **First-half spreads away from neutral sites are a coin flip at every distance** (49–56%, with no order to it), so they get no tier and their confidence bins are pooled.
+- **First-half spreads away from neutral sites are about a coin flip** (50–57%, with no order to it by distance), so they get no tier and their confidence bins are pooled.
 - **The first-half total held up better at the close than the full-game total** (55% vs 49%), but it was much stronger last season (62%) than this one so far (53%).
 
 **First-half confidence** (`H1_CONFIDENCE`): the first-half score's cover rate against the proxy from the open, by the full-game gap.
 
 | Gap (spread) | Cover rate | Gap (total) | Cover rate |
 |---|---|---|---|
-| 6+, neutral site | 43–16 (73%) | 6+ | 153–105 (59%) |
-| 4–6, neutral site | 49–38 (56%) | 4–6 | 377–329 (53%) |
-| 2+, other | 1,060–965 (52%) | 2–4 | 977–862 (53%) |
-| 0–2 | 1,795–1,759 (51%) | 0–2 | 1,448–1,461 (50%) |
+| 6+, neutral site | 47–20 (70%) | 6+ | 153–105 (59%) |
+| 4–6, neutral site | 49–37 (57%) | 4–6 | 377–329 (53%) |
+| 2+, other | 1,057–961 (52%) | 2–4 | 977–862 (53%) |
+| 0–2 | 1,808–1,746 (51%) | 0–2 | 1,448–1,461 (50%) |
+
+First-half spread rows are v5's (2026-12-08). On v5 the non-neutral 6+ first-half spread went 57%, but its neighbors are coin flips (4–6: 161–157), so it stays out: a tier is added only when its distance band holds up as a whole.
 
 **On the Best plays tab**
 - **Best 1st-half plays** (`CbbH1Plays.tsx`), under the full-game plays: the pick at the proxy line, ours, the gap, and the tiers' records.
