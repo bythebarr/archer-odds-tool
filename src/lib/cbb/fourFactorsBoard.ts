@@ -18,6 +18,8 @@ import { etDayBoundsUtc } from "@/lib/dateEt";
 import { fetchCbbDay } from "./espnSlate";
 import { matchBoardGame } from "./projections";
 import { gradePlays, type FrozenPlayInput, type LiveTierRecord, type PlayGame } from "./plays";
+import { gradeH1Plays, type H1FrozenInput, type H1LiveRecord } from "./h1";
+import { spreadLean, totalLean } from "./leans";
 import type { BoxSide } from "./boxScores";
 
 export interface Cbb4fView {
@@ -183,7 +185,7 @@ export const getCbbPlayGames = unstable_cache(
  * line the free poll stored before tip. Built at most once an hour.
  */
 export const getCbbPlaysRecord = unstable_cache(
-  async (): Promise<{ records: LiveTierRecord[]; games: number }> => {
+  async (): Promise<{ records: LiveTierRecord[]; h1: H1LiveRecord[]; games: number }> => {
     const from = new Date(`${seasonStart(cbbSeason(todayEt()))}T12:00:00Z`);
     const preds = await prisma.modelPrediction.findMany({
       where: { scheduledStartUtc: { gte: from }, settlement: { isNot: null }, marketKey: "cbb4f:spread", run: { modelKey: CBB_4F_MODEL_KEY } },
@@ -194,6 +196,7 @@ export const getCbbPlaysRecord = unstable_cache(
     const boxes = new Map((await prisma.cbbGameBox.findMany({ where: { eventId: { in: ids } }, select: { eventId: true, home: true, away: true } })).map((b) => [b.eventId, b]));
     const lineRows = await prisma.sportEventLine.findMany({ where: { eventId: { in: ids } } });
     const inputs: FrozenPlayInput[] = [];
+    const h1Inputs: H1FrozenInput[] = [];
     for (const p of v4) {
       const box = boxes.get(p.eventRef);
       if (!box) continue;
@@ -207,9 +210,11 @@ export const getCbbPlaysRecord = unstable_cache(
         close: { awaySpread: close.awaySpread, total: close.total },
         final: { margin: away.pts - home.pts, total: away.pts + home.pts },
       });
+      // First half: the box score's first-half points, where stored.
+      if (away.h1 !== undefined && home.h1 !== undefined) h1Inputs.push({ game: inputs.at(-1)!.game, close: inputs.at(-1)!.close, h1: { margin: away.h1 - home.h1, total: away.h1 + home.h1 } });
     }
-    return { records: gradePlays(inputs), games: inputs.length };
+    return { records: gradePlays(inputs), h1: gradeH1Plays(h1Inputs, (g) => ({ spread: spreadLean(g), total: totalLean(g) })), games: inputs.length };
   },
-  ["cbb-plays-record-v1"],
+  ["cbb-plays-record-v2"],
   { revalidate: 3600 }
 );

@@ -119,3 +119,46 @@ print("\nfour-factor matchups at the same distance (spread, at the open):")
 for k in sorted(bat):
     w, l = bat[k]
     print(f"  {k[1]:4} {k[0]:24} {w}-{l} {w / max(1, w + l):.1%}")
+
+# ---- First half (src/lib/cbb/plays.ts H1_PLAY_TIERS, leans.ts H1_CONFIDENCE). No free feed posts first-half
+# lines, so the line is a proxy: the full-game line x the D1 first-half share (53.5% of the margin, 46.8% of
+# the total, audit.ts), graded on the first-half score. Tiers and bins use the full-game distance from the line
+# (the first-half distance is the same times the share).
+MS, TS = 0.535, 0.468
+H1_TIERS = [("neutral6", "spread", 6, 1e9, True), ("spread6", "spread", 6, 1e9, False), ("spread4", "spread", 4, 6, False), ("total6", "total", 6, 1e9, False), ("total4", "total", 4, 6, False)]
+h1 = {t[0]: {"open": [0, 0, 0], "close": [0, 0, 0], "seasons": {s: [0, 0] for s in SEASONS}} for t in H1_TIERS}
+h1cal = {b: [0, 0] for b in BINS}
+for r in rows:
+    if r.get("h1Margin") is None:
+        continue
+    om, ot = opening(r["id"])
+    m, t = v4(r)
+    for kind, model, op, cl, actual, share in (("spread", m, om, r["closeMargin"], r["h1Margin"], MS), ("total", t, ot, r["closeTotal"], r["h1Total"], TS)):
+        if op is None or cl is None:
+            continue
+        gap = abs(model - op)
+        side = np.sign(model - op)
+        if side == 0:
+            continue
+        x = np.sign(actual - op * share) * side
+        if x != 0:
+            b = next(b for b in BINS if b[0] == kind and b[1] <= gap < b[2] and (b[3] is None or r["neutral"]))
+            h1cal[b][0 if x > 0 else 1] += 1
+        tier = next((k for k, kk, lo, hi, neu in H1_TIERS if kk == kind and lo <= gap < hi and (not neu or r["neutral"])), None)
+        if not tier:
+            continue
+        o = h1[tier]
+        for key, line in (("open", op * share), ("close", cl * share)):
+            y = np.sign(actual - line) * side
+            o[key][0 if y > 0 else 1 if y < 0 else 2] += 1
+            if key == "open" and y != 0:
+                o["seasons"][r["season"]][0 if y > 0 else 1] += 1
+print("\nfirst half, against the proxy (full-game line x share), first-half score:")
+for k, *_ in H1_TIERS:
+    o = h1[k]
+    w, l, p = o["open"]
+    cw, cl_, cp = o["close"]
+    print(f"  {k:9} open {w}-{l}-{p} {w / max(1, w + l):.1%} | close {cw}-{cl_}-{cp} {cw / max(1, cw + cl_):.1%} | " + "  ".join(f"{SEASONS[s]} {a}-{b}" for s, (a, b) in o["seasons"].items()))
+print("first-half confidence bins (full-game distance from the open):")
+for b, (w, l) in h1cal.items():
+    print(f"  {b[0]:6} {b[1]}-{'' if b[2] > 1e8 else b[2]} {'neutral' if b[3] else 'all':7} {w}-{l} {w / max(1, w + l):.1%}")
