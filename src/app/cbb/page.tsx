@@ -17,6 +17,9 @@ import { cbbProjection, findCbbGame } from "@/lib/cbb/projections";
 import { getCbbFourFactorsDay, getCbbFourFactorsRecords, getCbbPlayGames, getCbbPlaysRecord } from "@/lib/cbb/fourFactorsBoard";
 import { CbbPlays } from "@/components/cbb/CbbPlays";
 import { CbbLeans } from "@/components/cbb/CbbLeans";
+import { CbbH1Plays } from "@/components/cbb/CbbH1Plays";
+import { cbbH1Plays } from "@/lib/cbb/h1";
+import { spreadLean, totalLean } from "@/lib/cbb/leans";
 import { cbbPlays } from "@/lib/cbb/plays";
 import { getCbbAudit } from "@/lib/cbb/auditBoard";
 import { fourFactorsH1, withFourFactors } from "@/lib/cbb/projections";
@@ -171,6 +174,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
       {view === "plays" && (
         <>
           <CbbPlays plays={cbbPlays(playGames)} live={playsRecord} date={date} />
+          <CbbH1Plays plays={cbbH1Plays(playGames, (g) => ({ spread: spreadLean(g), total: totalLean(g) }))} live={playsRecord?.h1 ?? null} />
           <CbbLeans games={playGames} />
         </>
       )}

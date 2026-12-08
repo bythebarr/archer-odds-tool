@@ -130,3 +130,43 @@ A −110 bet needs 52.4%.
   - At the same gap, neither added consistently. At 2–4 points, the lean side covered 51.0% when the weighted edge backed it and 56.8% when it didn't.
   - So they are shown as context, not counted in the score.
   - To recheck, the transfer study's rows now carry each game's battles.
+
+## First-half plays, against a proxy line (2026-12-08)
+
+**No real first-half lines.** No free feed we read posts them for college basketball. ESPN's odds API carries DraftKings' full game only, and its prop-bet endpoint returns nothing. So the first half is judged against a **proxy**:
+- the full-game line × the share Division I teams score in the first half: **53.5% of the margin, 46.8% of the total** (`FIRST_HALF_MARGIN_SHARE` / `FIRST_HALF_TOTAL_SHARE` in `audit.ts`);
+- our first-half number is v4's full-game number × the same share, so the first-half gap is the full-game gap × the share. Tiers and bins are keyed on the full-game gap.
+
+**The backtest** (`scripts/cbb-plays-backtest.py`, first-half section): the same 2025-26 and 2026-27 games, graded on the **first-half score** against the proxy built from DraftKings' opening line, and from the close.
+
+| Tier | At the open (proxy) | At the close (proxy) | 2025-26 | 2026-27 | Used |
+|---|---|---|---|---|---|
+| Neutral site, spread 6+ off | 43–16 (73%) | 33–26 (56%) | 24–12 | 19–4 | yes |
+| Spread 6+ off (not neutral) | 65–67 (49%) | | | | no |
+| Spread 4–6 off | 224–194 (54%) | | | | no |
+| Total 6+ off | 153–105 (59%) | 141–117 (55%) | 112–68 | 41–37 | yes |
+| Total 4–6 off | 377–329 (53%) | | | | no |
+
+**What it says**
+- **Two first-half tiers:** neutral-site spreads 6+ off, and totals 6+ off (`H1_PLAY_TIERS` in `src/lib/cbb/h1.ts`).
+- **First-half spreads away from neutral sites are a coin flip at every distance** (49–56%, with no order to it), so they get no tier and their confidence bins are pooled.
+- **The first-half total held up better at the close than the full-game total** (55% vs 49%), but it was much stronger last season (62%) than this one so far (53%).
+
+**First-half confidence** (`H1_CONFIDENCE`): the first-half score's cover rate against the proxy from the open, by the full-game gap.
+
+| Gap (spread) | Cover rate | Gap (total) | Cover rate |
+|---|---|---|---|
+| 6+, neutral site | 43–16 (73%) | 6+ | 153–105 (59%) |
+| 4–6, neutral site | 49–38 (56%) | 4–6 | 377–329 (53%) |
+| 2+, other | 1,060–965 (52%) | 2–4 | 977–862 (53%) |
+| 0–2 | 1,795–1,759 (51%) | 0–2 | 1,448–1,461 (50%) |
+
+**On the Best plays tab**
+- **Best 1st-half plays** (`CbbH1Plays.tsx`), under the full-game plays: the pick at the proxy line, ours, the gap, and the tiers' records.
+- **Every game** also gets a first-half spread and total lean: the full-game lean's side, its numbers and reasons × the share, with first-half confidence and a note that the line is a proxy.
+- **Live record:** each frozen read's first-half play, graded on the stored first-half score against the proxy from the frozen line and from the close (`gradeH1Plays`, in `getCbbPlaysRecord`).
+
+**Caveats**
+- **A proxy isn't a book's line.** Books set first halves on their own (rounded, shaded, and usually a little different from a straight share), so real first-half prices can take some of this back. Check the actual number before betting.
+- The proxy rates aren't comparable to the full-game ones for the same reason.
+- To grade against real first-half lines, a first-half odds feed is needed. That's a paid plan, so it's left for later.

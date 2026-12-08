@@ -1,5 +1,6 @@
 import { spreadLean, totalLean, type GameLean } from "@/lib/cbb/leans";
 import { pickLabel, type PlayGame } from "@/lib/cbb/plays";
+import { h1Lean, type H1Tier } from "@/lib/cbb/h1";
 
 /**
  * Every game's lean on the best-plays tab (lib/cbb/leans.ts): the side the
@@ -19,22 +20,29 @@ const TONE: Record<string, string> = {
   "Coin flip": "bg-muted text-muted-foreground",
 };
 
-function LeanBlock({ lean, game }: { lean: GameLean; game: PlayGame }) {
+function LeanBlock({ lean, game }: { lean: GameLean & { h1Tier?: H1Tier | null; proxy?: true }; game: PlayGame }) {
   const c = lean.confidence;
   return (
     <div className="mt-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="w-12 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{lean.kind}</span>
+        <span className="w-12 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+          {lean.proxy ? "1H " : ""}
+          {lean.kind}
+        </span>
         <span className="text-sm font-bold text-foreground">{pickLabel({ side: lean.side, line: lean.line, away: game.away, home: game.home })}</span>
         <span className="text-[11px] text-muted-foreground">
-          ours <span className="font-mono text-foreground">{num(lean, lean.model)}</span> · {lean.gap.toFixed(1)} pts off
+          {lean.proxy ? "proxy line · " : ""}ours <span className="font-mono text-foreground">{num(lean, lean.model)}</span> · {lean.gap.toFixed(1)} pts off
         </span>
         {c && (
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[c.label]}`} title={`v4's side covered the opening line ${c.w}–${c.l} at this distance over the last two seasons`}>
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${TONE[c.label]}`} title={
+              lean.proxy
+                ? `v4's first-half side covered the proxy from the opening line ${c.w}–${c.l} at this full-game distance over the last two seasons`
+                : `v4's side covered the opening line ${c.w}–${c.l} at this distance over the last two seasons`
+            }>
             {c.score} · {c.label} ({c.w}–{c.l})
           </span>
         )}
-        {lean.tier && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Best play</span>}
+        {(lean.tier || lean.h1Tier) && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Best play</span>}
       </div>
       <details className="ml-14 mt-1 text-[11px]">
         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Why</summary>
@@ -85,7 +93,10 @@ export function CbbLeans({ games }: { games: PlayGame[] }) {
         that side covered the opening line at the same distance from it over the last two seasons (the record is beside it): 52.4% breaks even at
         −110, so a coin flip is a pass. <strong className="text-foreground">Why</strong> lists the parts of the projection in points (efficiency,
         home court, each of the four factors, last season, the conference scale and the line itself); they add up to the gap. Winning more of the
-        four-factor matchups did not add to the cover rate at the same distance, so it is shown but not scored.
+        four-factor matchups did not add to the cover rate at the same distance, so it is shown but not scored.{" "}
+        <strong className="text-foreground">1H</strong> rows are the same read × the first-half share, against a proxy line (the full-game line × the
+        same share: no free feed posts first-half lines), with their own confidence from the first-half score; first-half spreads away from neutral
+        sites have been a coin flip at every distance.
       </p>
       {rows.length === 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">No game on this day has both a read and a line yet. Lines post the evening before.</p>
@@ -104,6 +115,8 @@ export function CbbLeans({ games }: { games: PlayGame[] }) {
               </p>
               {spread && <LeanBlock lean={spread} game={g} />}
               {total && <LeanBlock lean={total} game={g} />}
+              {spread && <LeanBlock lean={h1Lean(spread, g)!} game={g} />}
+              {total && <LeanBlock lean={h1Lean(total, g)!} game={g} />}
             </li>
           ))}
         </ul>
