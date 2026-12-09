@@ -46,6 +46,15 @@ export interface SlateOdds {
   posted: { open: number | null; current: number | null };
   moneyline: { open: SlateMoneyline; current: SlateMoneyline };
   check: { open: LineCheck; current: LineCheck };
+  /** The prices posted with each moment's spread and total (American); null where not posted. */
+  prices: { open: SlatePrices; current: SlatePrices };
+}
+
+export interface SlatePrices {
+  awaySpread: number | null;
+  homeSpread: number | null;
+  over: number | null;
+  under: number | null;
 }
 
 /** Both moneylines (American) at one moment; null where not posted. */
@@ -99,6 +108,12 @@ export function slateOdds(o: RawOdds | null | undefined): SlateOdds | null {
       awaySpread: away ?? (home === null ? null : home === 0 ? 0 : -home),
       total: lineNum(o.total?.over?.[when]?.line) ?? lineNum(o.total?.under?.[when]?.line),
       ml: { away: priceNum(o.moneyline?.away?.[when]?.odds), home: priceNum(o.moneyline?.home?.[when]?.odds) },
+      prices: {
+        awaySpread: priceNum(o.pointSpread?.away?.[when]?.odds),
+        homeSpread: priceNum(o.pointSpread?.home?.[when]?.odds),
+        over: priceNum(o.total?.over?.[when]?.odds),
+        under: priceNum(o.total?.under?.[when]?.odds),
+      },
     };
   };
   const open = at("open");
@@ -107,6 +122,7 @@ export function slateOdds(o: RawOdds | null | undefined): SlateOdds | null {
   const cur = close.awaySpread !== null ? close : open;
   const currentMl = close.ml.away !== null && close.ml.home !== null ? close.ml : open.ml;
   const currentTotal = close.total ?? open.total;
+  const totalAt = close.total !== null ? close : open;
   if (open.awaySpread === null && open.total === null && cur.awaySpread === null && currentTotal === null) return null;
   const check = { open: checkSpread(open.awaySpread, open.ml.away, open.ml.home), current: checkSpread(cur.awaySpread, cur.ml.away, cur.ml.home) };
   return {
@@ -115,6 +131,11 @@ export function slateOdds(o: RawOdds | null | undefined): SlateOdds | null {
     posted: { open: open.awaySpread, current: cur.awaySpread },
     moneyline: { open: open.ml, current: currentMl },
     check,
+    // Each price from the same moment as its number: the spread's with the current spread, the total's with the current total.
+    prices: {
+      open: open.prices,
+      current: { awaySpread: cur.prices.awaySpread, homeSpread: cur.prices.homeSpread, over: totalAt.prices.over, under: totalAt.prices.under },
+    },
   };
 }
 

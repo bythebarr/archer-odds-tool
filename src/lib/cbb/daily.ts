@@ -27,6 +27,7 @@ import { pullStats, type TrRow } from "./teamRankings";
 import { trResolver } from "./teams";
 import { linesFromRows } from "./lines";
 import { CBB_4F_MODEL_KEY, freezeFourFactors, pullBoxScores } from "./fourFactorsDaily";
+import { settleDecisions } from "./decisionTrack";
 
 export { linesFromRows };
 
@@ -219,7 +220,8 @@ export async function runCbbDaily(now = new Date(), opts: { force?: boolean } = 
   const boxes = await settle(() => pullBoxScores(asOf));
   const fourFactors = await settle(() => freezeFourFactors(asOf, now, { when: "morning" }));
   const grade = await gradeFinals(now);
-  return { asOf, pull, freeze, boxes, fourFactors, grade };
+  const decisions = await settle(() => settleDecisions(now));
+  return { asOf, pull, freeze, boxes, fourFactors, grade, decisions };
 }
 
 /** The ET day whose games the evening run freezes: tomorrow, read 6 hours ahead so a run that GitHub starts after midnight still picks the right day. */
@@ -242,5 +244,6 @@ export async function runCbbEvening(now = new Date()) {
   };
   const boxes = await settle(() => pullBoxScores(asOf));
   const fourFactors = await settle(() => freezeFourFactors(asOf, now, { requireLine: true, when: "evening" }));
-  return { asOf, boxes, fourFactors };
+  const decisions = await settle(() => settleDecisions(now));
+  return { asOf, boxes, fourFactors, decisions };
 }
