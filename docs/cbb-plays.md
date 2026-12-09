@@ -104,6 +104,8 @@ A −110 bet needs 52.4%.
 
 **At the top: the best plays and the tiers' records** (`CbbPlays.tsx`), as above.
 
+**The ⓘ details** (2026-12-09, `Info.tsx`): every row shows the at-a-glance read (the pick, the tier's win rate or the confidence score, our number and the gap) and folds the rest behind a circled i. Tap anywhere on the row to open it: the matchup, the line's move since the open and the tier's record on the best plays; the full why (each part of the projection in points) on every game. The section intros, the tier tables and each game's first-half leans fold the same way. It is native `<details>`, so it needs no JavaScript and nothing is fetched on tap.
+
 **Below: every game** (`CbbLeans.tsx`, `src/lib/cbb/leans.ts`), highest confidence first. Each game gets:
 - **The lean:** the side v4 takes against the line on offer, on the spread and on the total, with our number and the gap.
 - **A confidence score:** how often v4's side covered the opening line at the same gap over the last two seasons (`CONFIDENCE`, from `scripts/cbb-plays-backtest.py`). Neutral-site games have their own bins from 4 points up. The record sits beside the score, and labels are:
