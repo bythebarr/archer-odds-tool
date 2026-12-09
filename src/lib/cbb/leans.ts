@@ -33,26 +33,34 @@ export interface ConfidenceBin {
  * rest. Only the distance (and the site) is used: winning more of the eight
  * four-factor matchups, or the weighted factor edge, did not add consistently
  * at the same distance, so neither is in the score (docs/cbb-plays.md).
+ *
+ * Rebuilt 2026-12-09 without the 59 opening spreads that contradict their own
+ * opening moneyline (a feed error: the teams swapped; lineIntegrity.ts). Those
+ * games' totals stay in. Before: neutral 6+ 50–14, neutral 4–6 66–28, 6+
+ * 89–49 (docs/cbb-market-audit.md, data quality).
  */
 export const CONFIDENCE: ConfidenceBin[] = [
-  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 50, l: 14 },
-  { kind: "spread", min: 4, max: 6, neutral: true, w: 66, l: 28 },
-  { kind: "spread", min: 6, max: Infinity, neutral: null, w: 89, l: 49 },
+  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 18, l: 10 },
+  { kind: "spread", min: 4, max: 6, neutral: true, w: 60, l: 25 },
+  { kind: "spread", min: 6, max: Infinity, neutral: null, w: 84, l: 49 },
   { kind: "spread", min: 4, max: 6, neutral: null, w: 208, l: 152 },
-  { kind: "spread", min: 3, max: 4, neutral: null, w: 291, l: 259 },
-  { kind: "spread", min: 2, max: 3, neutral: null, w: 581, l: 461 },
+  { kind: "spread", min: 3, max: 4, neutral: null, w: 291, l: 257 },
+  { kind: "spread", min: 2, max: 3, neutral: null, w: 579, l: 459 },
   { kind: "spread", min: 1, max: 2, neutral: null, w: 808, l: 766 },
-  { kind: "spread", min: 0, max: 1, neutral: null, w: 960, l: 957 },
+  { kind: "spread", min: 0, max: 1, neutral: null, w: 958, l: 956 },
   { kind: "total", min: 6, max: Infinity, neutral: null, w: 147, l: 111 },
   { kind: "total", min: 4, max: 6, neutral: null, w: 388, l: 323 },
   { kind: "total", min: 2, max: 4, neutral: null, w: 987, l: 855 },
   { kind: "total", min: 0, max: 2, neutral: null, w: 1458, l: 1457 },
 ];
 
+/** Fewer decided games than this and a bin gets no grade, only "Small sample" (the audit's minimum cell, docs/cbb-market-audit.md). */
+export const MIN_CONFIDENCE_SAMPLE = 50;
+
 export interface Confidence {
   /** v4's side's cover rate at the opening line in the backtest, at this distance (0–100). */
   score: number;
-  label: "Strong" | "Solid" | "Lean" | "Coin flip";
+  label: ConfidenceLabel;
   w: number;
   l: number;
   /** The 95% range for the true rate behind the score (Wilson), 0–100: how exactly the backtest pins it down. */
@@ -65,13 +73,27 @@ export function confidenceRange(w: number, l: number): [number, number] {
   return [Math.round(r[0] * 100), Math.round(r[1] * 100)];
 }
 
+export type ConfidenceLabel = "Strong" | "Solid" | "Lean" | "Coin flip" | "Small sample";
+
+/**
+ * A bin's record as a confidence: the score is its cover rate; the label
+ * needs the evidence behind it. Under MIN_CONFIDENCE_SAMPLE decided games
+ * it's "Small sample", whatever the rate. "Strong" (65+) also needs the 95%
+ * range's low end at Solid's 57 or better, else it shows as Solid.
+ */
+export function confidenceOf(w: number, l: number): Confidence | null {
+  if (w + l === 0) return null;
+  const score = Math.round((100 * w) / (w + l));
+  const range = confidenceRange(w, l);
+  // −110 needs 52.4%.
+  const label: ConfidenceLabel =
+    w + l < MIN_CONFIDENCE_SAMPLE ? "Small sample" : score >= 65 && range[0] >= 57 ? "Strong" : score >= 57 ? "Solid" : score >= 53 ? "Lean" : "Coin flip";
+  return { score, label, w, l, range };
+}
+
 export function confidenceFor(kind: "spread" | "total", gap: number, neutral: boolean): Confidence | null {
   const b = CONFIDENCE.find((c) => c.kind === kind && gap >= c.min && gap < c.max && (c.neutral === null || c.neutral === neutral));
-  if (!b || b.w + b.l === 0) return null;
-  const score = Math.round((100 * b.w) / (b.w + b.l));
-  // −110 needs 52.4%.
-  const label = score >= 65 ? "Strong" : score >= 57 ? "Solid" : score >= 53 ? "Lean" : "Coin flip";
-  return { score, label, w: b.w, l: b.l, range: confidenceRange(b.w, b.l) };
+  return b ? confidenceOf(b.w, b.l) : null;
 }
 
 export interface Reason {

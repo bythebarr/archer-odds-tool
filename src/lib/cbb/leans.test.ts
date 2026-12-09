@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TeamRating } from "./ratings";
 import { fourFactorsRead, type League } from "./fourFactors";
-import { CONFIDENCE, confidenceFor, spreadLean, totalLean } from "./leans";
+import { CONFIDENCE, MIN_CONFIDENCE_SAMPLE, confidenceFor, confidenceOf, spreadLean, totalLean } from "./leans";
 import type { PlayGame } from "./plays";
 
 const team = (team: string, o: Partial<TeamRating> = {}): TeamRating => ({
@@ -91,12 +91,15 @@ describe("game leans", () => {
   });
 
   it("scores confidence from the backtest bin at that distance, neutral sites apart from 4 points up", () => {
-    expect(confidenceFor("spread", 7, true)).toMatchObject({ score: 78, label: "Strong", w: 50, l: 14, range: [67, 86] });
+    // Neutral 6+: 18–10 once the contradicted openers are out, under the 50-game minimum: no grade.
+    expect(confidenceFor("spread", 7, true)).toMatchObject({ score: 64, label: "Small sample", w: 18, l: 10 });
+    // Neutral 4–6: 60–25 (71%), range low end 60: Strong holds.
+    expect(confidenceFor("spread", 5, true)).toMatchObject({ score: 71, label: "Strong", w: 60, l: 25, range: [60, 79] });
     // A big bin pins the rate down tighter than a small one.
     const wide = (c: ReturnType<typeof confidenceFor>) => c!.range[1] - c!.range[0];
     expect(wide(confidenceFor("spread", 2.5, false))).toBeLessThan(wide(confidenceFor("spread", 7, true)));
     expect(confidenceFor("spread", 2.5, false)!.range).toEqual([53, 59]);
-    expect(confidenceFor("spread", 7, false)).toMatchObject({ score: 64, label: "Solid" });
+    expect(confidenceFor("spread", 7, false)).toMatchObject({ score: 63, label: "Solid", w: 84, l: 49 });
     expect(confidenceFor("spread", 2.5, true)).toMatchObject({ score: 56, label: "Lean" });
     expect(confidenceFor("spread", 0.4, false)!.label).toBe("Coin flip");
     expect(confidenceFor("total", 7, false)).toMatchObject({ score: 57, label: "Solid" });
@@ -104,6 +107,17 @@ describe("game leans", () => {
     // Every distance has a bin.
     for (const kind of ["spread", "total"] as const) for (const gap of [0, 0.5, 1, 2, 3, 4, 5, 6, 30]) expect(confidenceFor(kind, gap, false)).not.toBeNull();
     expect(CONFIDENCE.every((b) => b.w + b.l > 0)).toBe(true);
+  });
+
+  it("grades a record only on enough evidence", () => {
+    // Under 50 decided games: Small sample, whatever the rate.
+    expect(confidenceOf(40, 9)!.label).toBe("Small sample");
+    expect(confidenceOf(40, 10)!.label).toBe("Strong"); // 80%, low end 67
+    // 65%+ but the range's low end under 57: Solid, not Strong.
+    expect(confidenceOf(33, 17)).toMatchObject({ score: 66, label: "Solid" });
+    expect(confidenceOf(130, 70)).toMatchObject({ score: 65, label: "Strong" });
+    expect(confidenceOf(0, 0)).toBeNull();
+    expect(MIN_CONFIDENCE_SAMPLE).toBe(50);
   });
 
   it("flags a lean that is also a best play", () => {

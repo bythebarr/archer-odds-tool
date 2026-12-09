@@ -30,6 +30,7 @@ const TONE: Record<string, string> = {
     "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200",
   Lean: "bg-muted text-foreground",
   "Coin flip": "bg-muted text-muted-foreground",
+  "Small sample": "border border-dashed border-border text-muted-foreground",
 };
 
 type AnyLean = GameLean & { h1Tier?: H1Tier | null; proxy?: true };
@@ -173,7 +174,11 @@ export function CbbLeans({ games }: { games: PlayGame[] }) {
         last two seasons (the record is beside it). The range in brackets is how
         exactly that record pins the rate down: 95% of the time the true rate
         sits inside it, and it narrows as games are added. 52.4% breaks even at
-        −110, so a coin flip is a pass.{" "}
+        −110, so a coin flip is a pass. Under 50 graded games a bin shows{" "}
+        <strong className="text-foreground">Small sample</strong> instead of a
+        grade, and Strong also needs the range&apos;s low end at 57 or more.
+        Opening spreads that contradict their own moneyline (a feed error) are
+        left out of every record.{" "}
         <strong className="text-foreground">Why</strong> lists the parts of the
         projection in points (efficiency, home court, each of the four factors,
         last season, the conference scale and the line itself); they add up to

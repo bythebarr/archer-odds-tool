@@ -257,7 +257,7 @@ describe("ESPN slate and lines", () => {
       { bookKey: "draftkings", market: "total", period: "game", side: "under", point: 150.5, priceAmerican: -110 },
       { bookKey: "draftkings", market: "spread", period: "1h", side: "away", point: 2.5, priceAmerican: -110 },
     ]);
-    expect(l).toEqual({ awaySpread: 4.5, awaySpreadPrice: -112, homeSpreadPrice: -108, total: 150.5, overPrice: -110, underPrice: -110 });
+    expect(l).toEqual({ awaySpread: 4.5, postedAwaySpread: 4.5, awayMl: null, homeMl: null, spreadCheck: "unchecked", awaySpreadPrice: -112, homeSpreadPrice: -108, total: 150.5, overPrice: -110, underPrice: -110 });
     expect(linesFromRows([])).toMatchObject({ awaySpread: null, total: null });
   });
 

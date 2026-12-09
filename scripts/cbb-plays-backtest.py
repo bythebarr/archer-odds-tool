@@ -22,26 +22,68 @@ ratings.ts SPREAD_TEAM_PRIOR). The margin then comes from those rows with no
 second blend of last season; the total stays on rows.json. Without it, v4.
 """
 import json, os, sys
+from statistics import NormalDist
 import numpy as np
 
-rows_path, summaries = sys.argv[1], sys.argv[2]
-spread_rows = {r["id"] + r["season"]: r for r in json.load(open(sys.argv[3]))} if len(sys.argv) > 3 else None
+# --raw: keep the opening spreads that contradict their own moneyline (the records shipped before 2026-12-09).
+CHECK = "--raw" not in sys.argv
+args = [a for a in sys.argv[1:] if a != "--raw"]
+rows_path, summaries = args[0], args[1]
+spread_rows = {r["id"] + r["season"]: r for r in json.load(open(args[2]))} if len(args) > 2 else None
 SEASONS = {"2025": "2025-26", "2026": "2026-27"}
 
 
+def american_prob(x):
+    return 100 / (x + 100) if x > 0 else -x / (-x + 100)
+
+
+def check_spread(away_spread, ml_away, ml_home):
+    """src/lib/cbb/lineIntegrity.ts checkSpread: the spread against the moneyline quoted with it."""
+    if away_spread is None or ml_away is None or ml_home is None or abs(ml_away) < 100 or abs(ml_home) < 100:
+        return "unchecked"
+    a, h = american_prob(ml_away), american_prob(ml_home)
+    p = a / (a + h)
+    s = -away_spread
+    ml_fav, sp_fav = np.sign(p - 0.5), np.sign(s)
+    if ml_fav == 0 or sp_fav == 0 or ml_fav == sp_fav:
+        return "ok"
+    m = 11.4 * NormalDist().inv_cdf(p)
+    return "contradicted" if abs(-s - m) + 2 <= abs(s - m) else "mismatch"
+
+
+def price(x):
+    try:
+        x = str(x).strip()
+        return 100.0 if x.upper() == "EVEN" else float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+CHECKS = {}
+
+
 def opening(event_id):
+    """DraftKings' opening spread (as an away margin) and total. A spread that contradicts the opening
+    moneyline (CHECK) is None: excluded, not flipped; the cached summary is left as it is. Totals are kept."""
     p = os.path.join(summaries, event_id[5:] + ".json")
     if not os.path.exists(p):
         return None, None
     pc = (json.load(open(p)).get("pickcenter") or [{}])[0]
     try:
-        spread = -float(pc["pointSpread"]["away"]["open"]["line"])  # as an away margin
+        away_line = float(pc["pointSpread"]["away"]["open"]["line"])
+        spread = -away_line  # as an away margin
     except (KeyError, TypeError, ValueError):
-        spread = None
+        away_line = spread = None
     try:
         total = float(pc["total"]["over"]["open"]["line"].lstrip("ou"))
     except (KeyError, TypeError, ValueError, AttributeError):
         total = None
+    ml = pc.get("moneyline") or {}
+    q = lambda side: price(((ml.get(side) or {}).get("open") or {}).get("odds"))
+    c = check_spread(away_line, q("away"), q("home"))
+    CHECKS[event_id] = c
+    if c == "contradicted" and CHECK:
+        spread = None
     return spread, total
 
 
@@ -95,6 +137,8 @@ for r in rows:
             o["moved"][1] += 1
             o["moved"][0] += int(mv == side)
 
+from collections import Counter
+print("opening spread vs its moneyline:", dict(Counter(CHECKS[r["id"]] for r in rows if r["id"] in CHECKS)), "(contradicted excluded)" if CHECK else "(--raw: all kept)")
 print(f"games with an opening spread: {len(mae['v4'])}; mean miss: open {np.mean(mae['open']):.3f}, close {np.mean(mae['close']):.3f}, v4 {np.mean(mae['v4']):.3f}")
 for k, kind, lo, hi, neu in TIERS:
     o = out[k]
