@@ -13,12 +13,12 @@ import { CbbHalfRow } from "@/components/cbb/CbbHalfRow";
 import { SportCarousel } from "@/components/book/SportCarousel";
 import { AllSportEventRow, AllSportListHeader } from "@/components/allSports/AllSportEventRow";
 import { getSportBoard, type BoardEvent } from "@/lib/queries/allSports";
-import { cbbProjection, findCbbGame } from "@/lib/cbb/projections";
+import { cbbProjection, findCbbGame, matchBoardGame } from "@/lib/cbb/projections";
 import { getCbbFourFactorsDay, getCbbFourFactorsRecords, getCbbPlayGames, getCbbPlaysRecord } from "@/lib/cbb/fourFactorsBoard";
 import { CbbPlays } from "@/components/cbb/CbbPlays";
 import { CbbLeans } from "@/components/cbb/CbbLeans";
 import { CbbH1Plays } from "@/components/cbb/CbbH1Plays";
-import { cbbH1Plays } from "@/lib/cbb/h1";
+import { cbbH1Plays, h1Edges } from "@/lib/cbb/h1";
 import { spreadLean, totalLean } from "@/lib/cbb/leans";
 import { cbbPlays } from "@/lib/cbb/plays";
 import { getCbbAudit } from "@/lib/cbb/auditBoard";
@@ -132,7 +132,14 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
   const ffRecords = view === "1h" || view === "model" ? await getCbbFourFactorsRecords().catch(() => []) : [];
   const liveAudit = view === "model" ? await getCbbAudit().catch(() => null) : null;
   // Best plays tab (lib/cbb/plays.ts, leans.ts): the day's games cached 15 minutes per day; the live record once an hour.
-  const [playGames, playsRecord] = view === "plays" ? await Promise.all([getCbbPlayGames(date).catch(() => []), getCbbPlaysRecord().catch(() => null)]) : [[], null];
+  const [playGames, playsRecord] =
+    view === "plays" || view === "1h" ? await Promise.all([getCbbPlayGames(date).catch(() => []), view === "plays" ? getCbbPlaysRecord().catch(() => null) : null]) : [[], null];
+  const leanOf = (g: (typeof playGames)[number]) => ({ spread: spreadLean(g), total: totalLean(g) });
+  // 1st half: the proxy-line leans for a game not yet started with a line on offer, the same reads Best plays ranks.
+  const halfEdges = (e: { id: string; away: string; home: string }) => {
+    const g = matchBoardGame(playGames, e);
+    return g ? { ...h1Edges(g, leanOf), away: g.away, home: g.home } : null;
+  };
   const surfacedCount = board.games.reduce((a, g) => a + g.reads.filter((r) => r.surfaced).length, 0);
   const rec = (key: string, surfaced: boolean) => board.records.find((r) => r.key === key && r.surfaced === surfaced);
   const events: BoardEvent[] =
@@ -174,7 +181,7 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
       {view === "plays" && (
         <>
           <CbbPlays plays={cbbPlays(playGames)} live={playsRecord} date={date} />
-          <CbbH1Plays plays={cbbH1Plays(playGames, (g) => ({ spread: spreadLean(g), total: totalLean(g) }))} live={playsRecord?.h1 ?? null} />
+          <CbbH1Plays plays={cbbH1Plays(playGames, leanOf)} live={playsRecord?.h1 ?? null} />
           <CbbLeans games={playGames} />
         </>
       )}
@@ -199,10 +206,13 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
       {view === "1h" && (
         <section className="mt-5">
           <p className="mb-3 text-[11px] text-muted-foreground">
-            First-half spread and total from ARCHR&apos;s Four Factors projection (opponent-adjusted efficiency and tempo) × the share Division I teams
-            score in the first half: 53.5% of the margin, 46.8% of the total. It missed this season&apos;s first halves by far less than the composite&apos;s
-            own first-half line (see the audit under Matchup composite), which still fills in where a team has under 3 rated games. No book in our free
-            feed posts first-half prices, so these are ARCHR&apos;s own lines; no first-half moneyline yet.
+            No book in our free feed posts first-half lines, so each game is read against a <strong className="text-foreground">proxy line</strong>: the
+            current full-game line × the share Division I teams score in the first half (53.5% of the margin, 46.8% of the total), shown as{" "}
+            <span className="font-mono">1H +3.7</span> the way a book&apos;s line would be. ARCHR&apos;s number under it is the Four Factors projection × the
+            same share. Green is the side our line takes, red the other; <strong className="text-foreground">PLAY</strong> marks a side in a first-half
+            tier that held in both seasons (the same as Best plays). Confidence is how often that side covered the proxy at the same distance in the
+            backtest. Books set real first-half lines on their own, so check the actual number before betting. Games already under way, or without a
+            line, show ARCHR&apos;s own lines alone; no first-half moneyline yet.
           </p>
           <HalfRecord records={ffRecords} />
           {halfRows.length + halfExtra.length === 0 ? (
@@ -212,10 +222,10 @@ export default async function CbbPage({ searchParams }: { searchParams: Promise<
               <AllSportListHeader threeWay={false} vs />
               <div className="space-y-2">
                 {halfRows.map(({ event: e, game }) => (
-                  <CbbHalfRow key={e.id} href={eventHref(e.id)} startsAt={e.startsAt.toISOString()} away={e.away} home={e.home} awayLogo={e.awayLogo} homeLogo={e.homeLogo} {...halfLines(e, game)} />
+                  <CbbHalfRow key={e.id} href={eventHref(e.id)} startsAt={e.startsAt.toISOString()} away={e.away} home={e.home} awayLogo={e.awayLogo} homeLogo={e.homeLogo} {...halfLines(e, game)} edges={halfEdges(e)} />
                 ))}
                 {halfExtra.map((g) => (
-                  <CbbHalfRow key={g.eventId} href={eventHref(g.eventId)} startsAt={g.startsAt} away={g.away} home={g.home} lines={halfLines({ id: g.eventId, away: g.away, home: g.home }, g).lines} />
+                  <CbbHalfRow key={g.eventId} href={eventHref(g.eventId)} startsAt={g.startsAt} away={g.away} home={g.home} lines={halfLines({ id: g.eventId, away: g.away, home: g.home }, g).lines} edges={halfEdges({ id: g.eventId, away: g.away, home: g.home })} />
                 ))}
               </div>
             </>
