@@ -77,6 +77,8 @@ interface TeamGame {
   oe: number;
   de: number;
   tempo: number;
+  /** Study weight (1 in the model). */
+  w: number;
   /** Raw four factors: own offense, and what the opponent did. */
   off: Record<FKey, number>;
   def: Record<FKey, number>;
@@ -93,7 +95,16 @@ function factorsOf(own: BoxLine, opp: BoxLine, poss: number): Record<FKey, numbe
 }
 
 /** Pure: box scores (Division I against Division I) → a rating for every team in them. */
-export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; iterations?: number; teamPrior?: { ratings: Map<string, TeamRating>; games: number; keep: number } } = {}): TeamRating[] {
+export interface RatingsStudyOptions {
+  /** Weight each game by 0.5^(days before the latest game / halfLife). Off (equal weights) in the model. */
+  halfLife?: number;
+  /** Cap a game's opponent-adjusted efficiency margin at this many points per 100 possessions. Off in the model. */
+  marginCap?: number;
+  /** Adjust for opponents additively (efficiency − (opponent's rating − average)) instead of multiplicatively. */
+  additive?: boolean;
+}
+
+export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; iterations?: number; teamPrior?: { ratings: Map<string, TeamRating>; games: number; keep: number }; study?: RatingsStudyOptions } = {}): TeamRating[] {
   const k = opts.priorGames ?? PRIOR_GAMES;
   const iterations = opts.iterations ?? 100;
   if (!boxes.length) return [];
@@ -114,6 +125,10 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
   const avgT = tempoSum / boxes.length;
   const hEff = (HOME_COURT / 2 / avgT) * 100;
 
+  const study = opts.study ?? {};
+  const lastDay = boxes.reduce((a, b) => (b.day > a ? b.day : a), "");
+  const dayMs = (d: string) => Date.parse(`${d}T12:00:00Z`);
+  const weightOf = (b: CbbBox) => (study.halfLife ? 0.5 ** ((dayMs(lastDay) - dayMs(b.day)) / 864e5 / study.halfLife) : 1);
   const games = new Map<string, TeamGame[]>();
   const opp3 = new Map<string, { m: number; a: number }>();
   const meta = new Map<string, { location: string; team: string }>();
@@ -130,7 +145,7 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
       o3.m += them.tpm;
       o3.a += them.tpa ?? 0;
       const list = games.get(me.id) ?? games.set(me.id, []).get(me.id)!;
-      list.push({ opp: them.id, oe: oeRaw - h, de: deRaw + h, tempo, off: factorsOf(me, them, p), def: factorsOf(them, me, p) });
+      list.push({ opp: them.id, oe: oeRaw - h, de: deRaw + h, tempo, w: weightOf(b), off: factorsOf(me, them, p), def: factorsOf(them, me, p) });
     }
   }
   const ids = [...games.keys()];
@@ -176,17 +191,26 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
       let t = 0;
       const off = { efg: 0, tov: 0, orb: 0, ftr: 0 };
       const def = { efg: 0, tov: 0, orb: 0, ftr: 0 };
+      let n = 0;
       for (const g of gs) {
         const opp = r.get(g.opp)!;
-        o += (g.oe * avgEff) / opp.d;
-        d += (g.de * avgEff) / opp.o;
-        t += (g.tempo * avgT) / opp.t;
-        for (const f of FACTOR_KEYS) {
-          off[f] += g.off[f] - (opp.def[f] - lgF[f]);
-          def[f] += g.def[f] - (opp.off[f] - lgF[f]);
+        let go = study.additive ? g.oe - (opp.d - avgEff) : (g.oe * avgEff) / opp.d;
+        let gd = study.additive ? g.de - (opp.o - avgEff) : (g.de * avgEff) / opp.o;
+        if (study.marginCap !== undefined && Math.abs(go - gd) > study.marginCap) {
+          const extra = (Math.abs(go - gd) - study.marginCap) / 2;
+          const sgn = Math.sign(go - gd);
+          go -= sgn * extra;
+          gd += sgn * extra;
         }
+        o += g.w * go;
+        d += g.w * gd;
+        t += g.w * ((g.tempo * avgT) / opp.t);
+        for (const f of FACTOR_KEYS) {
+          off[f] += g.w * (g.off[f] - (opp.def[f] - lgF[f]));
+          def[f] += g.w * (g.def[f] - (opp.off[f] - lgF[f]));
+        }
+        n += g.w;
       }
-      const n = gs.length;
       // Damped: half the new estimate, half the last. Offense is solved from defenses and defense from
       // offenses, so an undamped step can flip between two answers instead of settling.
       const prev = r.get(id)!;
