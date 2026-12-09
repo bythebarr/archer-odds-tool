@@ -65,6 +65,14 @@ export interface TeamRating {
   ftrD: number;
   /** Opponents' 3P% this season, raw (0.33 = 33%): mostly luck, not defense (see docs/cbb-factor-study.md). */
   opp3: number;
+  /**
+   * v6's 3-point luck (docs/cbb-sos-metrics-study.md): the team's 3P% (per game, averaged) and what its opponents
+   * shot (percent, 35.1 = 35.1%), each adjusted additively for the opponents' other end. Hot and cold 3-point runs
+   * regress, so the spread fades them (fourFactors.ts THREE_LUCK). Absent on ratings stored before v6, and
+   * undefined for a team with no 3-point attempts recorded.
+   */
+  tp3?: number;
+  tp3D?: number;
 }
 
 const FACTOR_KEYS = ["efg", "tov", "orb", "ftr"] as const;
@@ -235,6 +243,29 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
     r = next;
   }
 
+  // v6's 3-point luck: per-game 3P%, offense and allowed, adjusted for the opponents' other end (the study's form).
+  const p3 = new Map<string, { off: number[]; def: number[]; opps: string[] }>();
+  for (const b of boxes)
+    for (const [me, them] of [
+      [b.home, b.away],
+      [b.away, b.home],
+    ] as const) {
+      const t = p3.get(me.id) ?? p3.set(me.id, { off: [], def: [], opps: [] }).get(me.id)!;
+      t.opps.push(them.id);
+      if (me.tpa > 0) t.off.push((100 * me.tpm) / me.tpa);
+      if (them.tpa > 0) t.def.push((100 * them.tpm) / them.tpa);
+    }
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : NaN);
+  const allOff = [...p3.values()].flatMap((t) => t.off);
+  const lgTp3 = mean(allOff);
+  const tp3Of = (id: string, end: "off" | "def"): number | undefined => {
+    const t = p3.get(id);
+    const raw = t ? mean(t[end]) : NaN;
+    if (!Number.isFinite(raw)) return undefined;
+    const opp = mean(t!.opps.map((q) => mean(p3.get(q)?.[end === "off" ? "def" : "off"] ?? [])).filter(Number.isFinite));
+    return raw - (Number.isFinite(opp) ? opp - lgTp3 : 0);
+  };
+
   // League 3P%, for a team with no recorded attempts (box scores stored before 3PA was kept).
   let m3 = 0;
   let a3 = 0;
@@ -265,6 +296,8 @@ export function computeRatings(boxes: CbbBox[], opts: { priorGames?: number; ite
         const o = opp3.get(id)!;
         return o.a > 0 ? o.m / o.a : lg3;
       })(),
+      tp3: tp3Of(id, "off"),
+      tp3D: tp3Of(id, "def"),
     };
   });
   out.sort((a, b) => b.adjOe - b.adjDe - (a.adjOe - a.adjDe));

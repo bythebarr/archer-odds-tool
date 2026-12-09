@@ -45,6 +45,9 @@ def opening(event_id):
 
 
 def v5(r):
+    """The shipped model: v6's margin when the rows carry it (scripts/cbb-sos-study.ts), else v5 rebuilt."""
+    if "v6" in r:
+        return r["v6"]["margin"], r["v6"]["total"]
     n = min(r["games"]["away"], r["games"]["home"])
     m = r["spread"]
     m *= 1 if r["conf"] is None else 0.91 if r["conf"] else (1.18 if abs(m) >= 10 else 1)

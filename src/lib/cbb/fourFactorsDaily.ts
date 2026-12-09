@@ -65,8 +65,8 @@ async function pool<T>(items: T[], limit: number, fn: (x: T) => Promise<void>): 
 /** Step 1: store the box score of every final game not yet stored, from the season's start (or the last stored day − 3) through yesterday. */
 export async function pullBoxScores(
   asOf: string,
-  opts: { maxGames?: number; concurrency?: number; fetcher?: typeof fetch } = {}
-): Promise<{ days: number; found: number; stored: number; failures: string[] }> {
+  opts: { maxGames?: number; maxRepair?: number; concurrency?: number; fetcher?: typeof fetch } = {}
+): Promise<{ days: number; found: number; stored: number; repaired: number; failures: string[] }> {
   const season = cbbSeason(asOf);
   const last = await prisma.cbbGameBox.findFirst({ where: { season }, orderBy: { day: "desc" }, select: { day: true } });
   let day = last ? addDays(last.day, -3) : seasonStart(season);
@@ -124,7 +124,28 @@ export async function pullBoxScores(
     })),
     skipDuplicates: true,
   });
-  return { days, found: todo.length, stored: res.count, failures: failures.slice(0, 20) };
+  // Box scores stored before 3-point attempts were kept (2026-12-04): fetch them again, so v6's 3-point luck
+  // (ratings.ts tp3) reads every game. Keeps any first-half points already added.
+  const season0 = await prisma.cbbGameBox.findMany({ where: { season }, select: { eventId: true, home: true, away: true } });
+  const missing = season0.filter((b) => (b.home as unknown as BoxSide).tpa === undefined).slice(0, opts.maxRepair ?? 3000);
+  let repaired = 0;
+  await pool(missing, opts.concurrency ?? 4, async (row) => {
+    try {
+      const { box } = await fetchBoxScore(row.eventId.replace(/^espn:/, ""), opts.fetcher);
+      if (!box) return;
+      const home = row.home as unknown as BoxSide;
+      const away = row.away as unknown as BoxSide;
+      if (box.home.id !== home.id || box.away.id !== away.id) return;
+      await prisma.cbbGameBox.update({
+        where: { eventId: row.eventId },
+        data: { home: JSON.parse(JSON.stringify({ ...box.home, h1: box.home.h1 ?? home.h1 })), away: JSON.parse(JSON.stringify({ ...box.away, h1: box.away.h1 ?? away.h1 })) },
+      });
+      repaired++;
+    } catch (e) {
+      failures.push(`${row.eventId} (3PA repair): ${(e as Error).message}`);
+    }
+  });
+  return { days, found: todo.length, stored: res.count, repaired, failures: failures.slice(0, 20) };
 }
 
 /** Ratings from the season's stored Division I box scores before `asOf` (no lookahead), and v5's spread ratings when last season's table is for this season. */

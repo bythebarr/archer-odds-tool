@@ -81,6 +81,15 @@ export const MARGIN_SCALE = { conference: 0.91, nonConference: 1.18 } as const;
  * final and the close (docs/cbb-edge-study.md, "The non-conference scale, blowouts only").
  */
 export const NON_CONFERENCE_MIN = 10;
+/**
+ * v6 (2026-12-09): 3-point luck on the spread. Points added to the away margin per point of the 3P% edge:
+ * (away 3P% + what home's opponents shoot) − (home 3P% + what away's opponents shoot), from the spread ratings
+ * (ratings.ts tp3, tp3D). A team that has shot hot from three, or whose opponents have shot cold, is over-rated by
+ * the open and by v5; the runs regress (KenPom found the same). Fit on 2025-26 and 2026-27; each season's fit,
+ * scored on the other, added plays 4+ off the open at a higher rate (docs/cbb-sos-metrics-study.md). Spread only:
+ * on the total it added nothing.
+ */
+export const THREE_LUCK = -0.073;
 
 /** What v4 adds to a read beyond the two teams' ratings. */
 export interface FourFactorsContext {
@@ -177,6 +186,8 @@ export interface FourFactorsRead {
     spread?: { efficiency: FourFactorsRead["efficiency"]; ranks: FourFactorsRead["ranks"] };
     /** v4: the margin's scale (conference / non-conference), 1 when unknown. */
     scale?: number;
+    /** v6: points the 3-point luck correction moved the margin (after the scale), and the 3P% edge it read. */
+    threeLuck?: { awayMargin: number; edge: number } | null;
   };
   battles: Battle[];
   wins: { away: number; home: number };
@@ -192,10 +203,10 @@ export interface FourFactorsRead {
 
 export type Confidence = "high" | "medium" | "low";
 
-/** v5: the spread's early prior moves inside the ratings (each team pulled toward its own last season); the total keeps v4's. v4: last season's ratings as an early prior, and the conference / non-conference scale. v3: fitted factor and 3-point-luck corrections. v2: ratings built from ESPN box scores (v1 read T-Rank's). */
-export const FOUR_FACTORS_VERSION = "cbb-4f-v5";
-/** Versions whose frozen reads the plays and their record use (v5 changed the spread's early prior only). */
-export const PLAY_VERSIONS: readonly string[] = ["cbb-4f-v4", "cbb-4f-v5"];
+/** v6: 3-point luck on the spread. v5: the spread's early prior moves inside the ratings (each team pulled toward its own last season); the total keeps v4's. v4: last season's ratings as an early prior, and the conference / non-conference scale. v3: fitted factor and 3-point-luck corrections. v2: ratings built from ESPN box scores (v1 read T-Rank's). */
+export const FOUR_FACTORS_VERSION = "cbb-4f-v6";
+/** Versions whose frozen reads the plays and their record use (v5 and v6 changed the spread only). */
+export const PLAY_VERSIONS: readonly string[] = ["cbb-4f-v4", "cbb-4f-v5", "cbb-4f-v6"];
 
 /** Pure: the full read for one game. */
 export function fourFactorsRead(
@@ -264,7 +275,12 @@ export function fourFactorsRead(
     : null;
   const unscaled = v3.awayMargin + (prior?.awayMargin ?? 0);
   const scale = ctx.conference == null ? 1 : ctx.conference ? MARGIN_SCALE.conference : Math.abs(unscaled) >= NON_CONFERENCE_MIN ? MARGIN_SCALE.nonConference : 1;
-  const awayMargin = unscaled * scale;
+  // v6: 3-point luck, from the spread ratings, after the scale (as fit).
+  const sa = ctx.spread?.away;
+  const sh = ctx.spread?.home;
+  const luckEdge = sa?.tp3 !== undefined && sa.tp3D !== undefined && sh?.tp3 !== undefined && sh.tp3D !== undefined ? sa.tp3 + sh.tp3D - (sh.tp3 + sa.tp3D) : null;
+  const threeLuck = luckEdge === null ? null : { awayMargin: THREE_LUCK * luckEdge, edge: luckEdge };
+  const awayMargin = unscaled * scale + (threeLuck?.awayMargin ?? 0);
   const total = v3.total + (prior?.total ?? 0);
   const awayPts = (total + awayMargin) / 2;
   const homePts = (total - awayMargin) / 2;
@@ -313,7 +329,7 @@ export function fourFactorsRead(
     v3,
     conference: ctx.conference ?? null,
     projection: { possessions, awayPts, homePts, awayMargin, total },
-    adjustments: { base: { awayMargin: baseMargin, total: baseAway + baseHome }, margin: marginAdj, totalOpp3, totalShooting, prior, scale, ...(sp ? { spread: { efficiency: sp.efficiency, ranks: sp.ranks } } : {}) },
+    adjustments: { base: { awayMargin: baseMargin, total: baseAway + baseHome }, margin: marginAdj, totalOpp3, totalShooting, prior, scale, ...(sp ? { threeLuck } : {}), ...(sp ? { spread: { efficiency: sp.efficiency, ranks: sp.ranks } } : {}) },
     battles,
     wins,
     factorEdge,

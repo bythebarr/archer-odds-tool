@@ -1,15 +1,15 @@
 /**
  * The day's best college basketball plays (docs/cbb-plays.md): games where the
- * four-factors line (v5; v4 before 2026-12-08) sits far from the book's line, in the tiers that won
+ * four-factors line (v6; v5 before 2026-12-09, v4 before 2026-12-08) sits far from the book's line, in the tiers that won
  * in both of the last two seasons. Pure.
  *
  * What the backtest found (scripts/cbb-plays-backtest.py, 2025-26 and
- * 2026-27 to Dec 6, ratings from the games before each day only; spreads
- * re-run on v5 2026-12-08):
+ * 2026-27 to Dec 7, ratings from the games before each day only; spreads
+ * re-run on v6 2026-12-09):
  *   - Where the model sat 6+ points off DraftKings' opening spread, the line
- *     then moved toward it in 89% of games, and its side won 68% at the
- *     opening number (80% at neutral sites, 62% elsewhere). At the closing
- *     number it won 51%: by the close the market has caught up.
+ *     then moved toward it in 91% of games, and its side won 69% at the
+ *     opening number (78% at neutral sites, 64% elsewhere). At the closing
+ *     number it won 52%: by the close the market has caught up.
  *   - So the edge is in the timing: a play is worth what the line still
  *     offers when it's taken. The records below are at the opening line; the
  *     live record grades each play at the line when the daily job froze it
@@ -54,12 +54,12 @@ export const PLAY_TIERS: PlayTier[] = [
     min: 6,
     max: Infinity,
     neutralOnly: true,
-    atOpen: { w: 51, l: 13 },
-    atClose: { w: 35, l: 29 },
-    moved: { toward: 57, of: 59 },
+    atOpen: { w: 50, l: 14 },
+    atClose: { w: 34, l: 30 },
+    moved: { toward: 58, of: 59 },
     seasons: [
-      { season: "2025-26", w: 30, l: 10 },
-      { season: "2026-27", w: 21, l: 3 },
+      { season: "2025-26", w: 29, l: 10 },
+      { season: "2026-27", w: 21, l: 4 },
     ],
   },
   {
@@ -69,12 +69,12 @@ export const PLAY_TIERS: PlayTier[] = [
     min: 6,
     max: Infinity,
     neutralOnly: false,
-    atOpen: { w: 76, l: 47 },
-    atClose: { w: 61, l: 62 },
-    moved: { toward: 89, of: 105 },
+    atOpen: { w: 89, l: 49 },
+    atClose: { w: 70, l: 68 },
+    moved: { toward: 106, of: 122 },
     seasons: [
-      { season: "2025-26", w: 36, l: 24 },
-      { season: "2026-27", w: 40, l: 23 },
+      { season: "2025-26", w: 40, l: 23 },
+      { season: "2026-27", w: 49, l: 26 },
     ],
   },
   {
@@ -84,12 +84,12 @@ export const PLAY_TIERS: PlayTier[] = [
     min: 4,
     max: 6,
     neutralOnly: false,
-    atOpen: { w: 229, l: 169 },
-    atClose: { w: 214, l: 184 },
-    moved: { toward: 211, of: 297 },
+    atOpen: { w: 274, l: 180 },
+    atClose: { w: 255, l: 199 },
+    moved: { toward: 252, of: 347 },
     seasons: [
-      { season: "2025-26", w: 145, l: 107 },
-      { season: "2026-27", w: 84, l: 62 },
+      { season: "2025-26", w: 179, l: 119 },
+      { season: "2026-27", w: 95, l: 61 },
     ],
   },
   {

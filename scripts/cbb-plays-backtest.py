@@ -13,7 +13,10 @@ Prints the numbers PLAY_TIERS carries.
 
   python3 scripts/cbb-plays-backtest.py rows.json <cache>/summary [spread-rows.json]
 
-v5 (the default since 2026-12-08): pass spread-rows.json, the same study run
+v6 (the default since 2026-12-09): pass the rows from scripts/cbb-sos-study.ts as both files; the margin is the
+shipped read's (fourFactorsRead with the prior, the conference flag and the spread ratings: v5 plus 3-point luck).
+
+v5: pass spread-rows.json, the same study run
 with CBB_TEAM_PRIOR=3,1 (each team's ratings pulled toward its own last season,
 ratings.ts SPREAD_TEAM_PRIOR). The margin then comes from those rows with no
 second blend of last season; the total stays on rows.json. Without it, v4.
@@ -46,9 +49,13 @@ def v4(r):
     n = min(r["games"]["away"], r["games"]["home"])
     p, pr = r["proj"], r["prior"]
     m = p["margin"] + (3 / (3 + n) * (pr["margin"] - p["margin"]) if pr else 0)
-    if spread_rows is not None:
-        m = spread_rows[r["id"] + r["season"]]["proj"]["margin"]
     t = p["total"] + (6 / (6 + n) * 0.4 * (pr["total"] - p["total"]) if pr else 0)
+    if spread_rows is not None:
+        sr = spread_rows[r["id"] + r["season"]]
+        # v6: rows from scripts/cbb-sos-study.ts carry the shipped read's margin (scale and 3-point luck in it).
+        if "v6" in sr:
+            return sr["v6"]["margin"], t
+        m = sr["proj"]["margin"]
     # v5: non-conference x1.18 only on projected blowouts (fourFactors.ts NON_CONFERENCE_MIN); v4 scaled every one.
     nc = 1.18 if (spread_rows is None or abs(m) >= 10) else 1
     return m * (1 if r["conf"] is None else 0.91 if r["conf"] else nc), t

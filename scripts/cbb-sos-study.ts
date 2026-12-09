@@ -170,6 +170,11 @@ for (let i = 0; i + 1 < spans.length; i += 2) {
       const sa = spById.get(box.away.id)!;
       const sh = spById.get(box.home.id)!;
       const sread = fourFactorsRead(gm, sa, sh, spLg, { awaySpread: null, total: null });
+      // The read as the board makes it (fourFactorsDaily.ts): last season's prior, the conference flag, the spread
+      // ratings. v6's margin, total and 3-point luck, exactly as shipped.
+      const pa0 = last?.plain.get(box.away.id);
+      const ph0 = last?.plain.get(box.home.id);
+      const full = fourFactorsRead(gm, a, h, lg, { awaySpread: null, total: null }, { prior: last && pa0 && ph0 ? { away: pa0, home: ph0, lg: last.lg } : null, conference: x.conf, spread: last ? { away: sa, home: sh, lg: spLg } : null });
       let prior: { margin: number; total: number } | null = null;
       if (last) {
         const pa = last.plain.get(box.away.id);
@@ -187,6 +192,7 @@ for (let i = 0; i + 1 < spans.length; i += 2) {
         conf: x.conf,
         proj: { margin: read.projection.awayMargin, total: read.projection.total, poss: read.projection.possessions },
         spread: sread.projection.awayMargin,
+        v6: { margin: full.projection.awayMargin, total: full.projection.total, luck: full.adjustments.threeLuck?.awayMargin ?? 0, edge: full.adjustments.threeLuck?.edge ?? null },
         prior,
         games: { away: a.games, home: h.games },
         closeMargin: x.close?.awaySpread == null ? null : -x.close.awaySpread,

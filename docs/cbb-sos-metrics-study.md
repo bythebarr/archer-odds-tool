@@ -48,7 +48,7 @@ Fourteen metrics per team from ESPN's box scores, offense and allowed, adjusted 
 
 - **It holds in both directions:** more plays, at a higher rate. A shuffled version of the same feature almost never does as well.
 - **As a line, the gain is small and within noise.** It's a play-finder more than a better line.
-- **Not yet shipped.** It needs own 3P% (offense and allowed) in the ratings, the tiers and confidence bins re-run, and a new version for frozen plays.
+- **Shipped as v6 on 2026-12-09** (section 4).
 
 ## 3. First half: fast and slow starters
 
@@ -60,6 +60,45 @@ Each side's first-half share of its points (and what its opponent allows), appli
 | 2026-27 | +0.005 | 7.618 → 7.800 | +0.010 | 8.149 → 8.384 |
 
 **Team first-half tendencies are noise.** Using them makes the first-half number worse. The flat share stays.
+
+## 4. v6: 3-point luck on the spread (shipped 2026-12-09)
+
+**What changed**
+- `computeRatings` adds each team's 3P% (`tp3`) and what its opponents shoot (`tp3D`), per game and averaged, adjusted for the opponents' other end: the study's own form.
+- `fourFactorsRead` adds `THREE_LUCK` (−0.073) × the 3P% edge to the margin, after the scale, from the spread ratings. The total is unchanged. The breakdown lists it as "3-point luck".
+- The first-half number is the full game × 53.5%, so it carries the correction too.
+- The daily box-score pull re-fetches this season's box scores stored before 3-point attempts were kept (2026-12-04), up to 3,000 a run, so the 3P% reads every game.
+
+**Checks**
+- **The shipped read matches the study.** `scripts/cbb-sos-study.ts` now writes the read exactly as the board makes it (`v6` in its rows). Less the luck, it equals the v5 rebuild to 0.0000 points in all 5,739 games.
+- **The constant.** Refit on the shipped feature: −0.068 (2025-26), −0.086 (2026-27), −0.074 pooled. Each season's fit, scored on the other:
+  - 2026-27: miss 9.591 → 9.564; plays 4+ off the open 148–89 → 165–89.
+  - 2025-26: miss 8.967 → 8.960; plays 211–141 → 254–159.
+- **The first half:** first-half spreads 4+ off the proxy went 327–262 → 374–282 with the shipped constant. Neutral 6+ and non-neutral 4+ with each season's fit scored on the other: 279–227 → 326–243. The neutral 6+ tier gave back two games; the non-neutral 6+ band now holds in both seasons and became a tier (`docs/cbb-plays.md`).
+
+**Against the books, 5,739 games with both DraftKings lines** (spread, mean miss against the final)
+
+| | 2025-26 (4,738) | 2026-27 (1,001) | Both |
+|---|---|---|---|
+| v5 | 8.967 | 9.591 | 9.076 |
+| **v6** | **8.960** | **9.563** | **9.065** |
+| DraftKings open | 8.963 | 9.683 | 9.088 |
+| DraftKings close | 8.863 | 9.461 | 8.968 |
+
+| Plays at the open (spread, 4+ off) | Record | ROI at −110 | At the close |
+|---|---|---|---|
+| v5 | 359–230 (61.0%) | +16.4% | 311–278 (52.8%) |
+| **v6** | **413–243 (63.0%)** | **+20.2%** | **359–297 (54.7%)** |
+
+- **v6 beats the opening spread as a line, by 0.023 points a game.** That's within noise as a line; the close is still 0.097 better.
+- **The edge is in the plays.** 67 more plays at a higher rate, about +36 units on 1-unit bets over the two seasons. They win at the close too now: 54.7%, above the 52.4% a −110 bet needs.
+
+## 5. Also checked after v6
+
+Every metric in section 2 was scanned again against v6's misses:
+- **3-point luck is fully absorbed:** its correlation with v6's miss is +0.003 / −0.009.
+- **Assist rate** (a team that assists more of its baskets) is the strongest thing left against the model's miss (r +0.08 / +0.06), and it makes the line a little better (−0.025 / −0.017 points out of sample). But the open already prices it (r +0.02 / −0.02), and it cost plays in both seasons (4+: 165–91 → 146–78; 248–152 → 215–136). It moves the model toward the books rather than past them, so it isn't shipped.
+- **Totals:** free-throw rate and foul rate pass the model's miss in one season only; out of sample they made the total 6+ plays worse or no better. Nothing ships on the total.
 
 ## Not testable from free box scores
 

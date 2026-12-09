@@ -3,7 +3,7 @@
 **Question.** Which of the day's games fall into categories that have actually won, by the audit numbers?
 
 **Answer.** The plays that win are the ones taken **before the line moves**.
-- Four Factors v4 is about as accurate as DraftKings' **opening** line: it misses by 9.10 points, against the open's 9.09.
+- Four Factors is a little more accurate than DraftKings' **opening** spread: v6 misses the final by 9.065 points, against the open's 9.088 (5,739 games, 2025-26 and 2026-27 to Dec 7). The close is still ahead, at 8.968.
 - Where v4 and the open disagree by a lot, the line usually moves toward v4 by the close.
 - v4's side wins against the opening number, but only about half the time against the closing number.
 
@@ -18,13 +18,13 @@ So the engine lists the games where v4 sits far from the line on offer. It shows
 
 `scripts/cbb-plays-backtest.py` (rows from `scripts/cbb-transfer-study.ts`). Each game takes the first tier it fits, judged against the opening line, so the tiers don't overlap.
 
-v5 since 2026-12-08: spreads re-run with the spread prior inside the ratings and the non-conference ×1.18 on projected blowouts only (the table below; v4's spread rows were 48–11, 78–54 and 237–181). Totals are unchanged.
+v6 since 2026-12-09: spreads re-run with 3-point luck (`THREE_LUCK`, docs/cbb-sos-metrics-study.md), through Dec 7 (the table below). v5's spread rows over the same games were 51–13, 77–48 and 231–169; v4's 48–11, 78–54 and 237–181. Rows now come from `scripts/cbb-sos-study.ts`, whose margin is the shipped read's own. Totals are unchanged.
 
 | Tier | At the open | ROI at −110 | At the close | Line moved toward the model | 2025-26 | 2026-27 |
 |---|---|---|---|---|---|---|
-| Neutral site, spread 6+ off | 51–13 (80%) | +52% | 35–29 (55%) | 57 of 59 | 30–10 | 21–3 |
-| Spread 6+ off (not neutral) | 76–47 (62%) | +18% | 61–62 (50%) | 89 of 105 | 36–24 | 40–23 |
-| Spread 4–6 off | 229–169 (58%) | +10% | 214–184 (54%) | 211 of 297 | 145–107 | 84–62 |
+| Neutral site, spread 6+ off | 50–14 (78%) | +49% | 34–30 (53%) | 58 of 59 | 29–10 | 21–4 |
+| Spread 6+ off (not neutral) | 89–49 (64%) | +23% | 70–68 (51%) | 106 of 122 | 40–23 | 49–26 |
+| Spread 4–6 off | 274–180 (60%) | +15% | 255–199 (56%) | 252 of 347 | 179–119 | 95–61 |
 | Total 6+ off | 147–111 (57%) | +9% | 127–131 (49%) | 190 of 231 | 100–80 | 47–31 |
 
 A −110 bet needs 52.4%.
@@ -114,23 +114,23 @@ A −110 bet needs 52.4%.
 
 | Gap (spread) | Cover rate at the open | Gap (total) | Cover rate at the open |
 |---|---|---|---|
-| 6+, neutral site | 51–13 (80%) | 6+ | 147–111 (57%) |
-| 4–6, neutral site | 59–24 (71%) | 4–6 | 387–319 (55%) |
-| 6+ | 76–47 (62%) | 2–4 | 986–853 (54%) |
-| 4–6 | 170–145 (54%) | 0–2 | 1,455–1,454 (50%) |
-| 3–4 | 303–234 (56%) | | |
-| 2–3 | 547–460 (54%) | | |
-| 1–2 | 832–784 (51%) | | |
-| 0–1 | 993–987 (50%) | | |
+| 6+, neutral site | 50–14 (78%) | 6+ | 147–111 (57%) |
+| 4–6, neutral site | 66–28 (70%) | 4–6 | 388–323 (55%) |
+| 6+ | 89–49 (64%) | 2–4 | 987–855 (54%) |
+| 4–6 | 208–152 (58%) | 0–2 | 1,458–1,457 (50%) |
+| 3–4 | 291–259 (53%) | | |
+| 2–3 | 581–461 (56%) | | |
+| 1–2 | 808–766 (51%) | | |
+| 0–1 | 960–957 (50%) | | |
 
-Spread bins are v5's (2026-12-08).
+Spread bins are v6's (2026-12-09), through Dec 7.
 
 **The range beside the score** (2026-12-08): each score shows its 95% range (Wilson), e.g. 55 (52–58). That's how exactly the bin's record pins down the true rate: the 2–3 point spread bin, with 1,007 games, is 51–57, and the neutral 6+ bin, with 64, is 68–88. The ranges narrow as the backtest adds games.
 
 **A finer score was tested and not used** (2026-12-08). A smooth curve (a logistic fit on the gap, plus a neutral-site slope for spreads) gives every game its own number, and it beat the bins in both directions (fit on one season, tested on the other). The gain was within noise, though: spreads +0.0011 and +0.0017 log loss, with 95% ranges crossing zero. Adding early season, line size, conference and favorite made one season much worse than the bins. So the bins stay. Recheck the curve as 2026-27 adds games.
 
 - **Why, in points:** the read's own arithmetic, so the reasons are what the model actually did.
-  - **Spread:** the projected margin is efficiency + home court + the four factors' fitted corrections + last season's prior + the conference scale. With the line counted as one more part, the parts add up to the gap.
+  - **Spread:** the projected margin is efficiency + home court + the four factors' fitted corrections + last season's prior + the conference scale + 3-point luck (v6). With the line counted as one more part, the parts add up to the gap.
   - Each part is listed for or against the lean, with its points, and each factor shows both ends of the matchup.
   - **Total:** efficiency and pace against the line, 3-point luck, the shooting trim, and last season.
   - **Notes:** how many of the eight four-factor matchups the lean side wins, and the line's move since it opened.
@@ -149,27 +149,29 @@ Spread bins are v5's (2026-12-08).
 
 | Tier | At the open (proxy) | At the close (proxy) | 2025-26 | 2026-27 | Used |
 |---|---|---|---|---|---|
-| Neutral site, spread 6+ off | 46–18 (72%) | 36–28 (56%) | 27–13 | 19–5 | yes |
-| Spread 6+ off (not neutral) | 69–54 (56%) | 62–61 (50%) | 35–25 | 34–29 | no |
-| Spread 4–6 off | 209–189 (53%) | | | | no |
+| Neutral site, spread 6+ off | 44–20 (69%) | 34–30 (53%) | 25–14 | 19–6 | yes |
+| Spread 6+ off (not neutral) | 81–57 (59%) | 74–64 (54%) | 37–26 | 44–31 | yes, from v6 |
+| Spread 4–6 off | 249–205 (55%) | 241–213 (53%) | 157–141 | 92–64 | no |
 | Total 6+ off | 153–105 (59%) | 141–117 (55%) | 112–68 | 41–37 | yes |
 | Total 4–6 off | 377–329 (53%) | | | | no |
 
 **What it says**
-- **Two first-half tiers:** neutral-site spreads 6+ off, and totals 6+ off (`H1_PLAY_TIERS` in `src/lib/cbb/h1.ts`).
-- **First-half spreads away from neutral sites are about a coin flip** (50–57%, with no order to it by distance), so they get no tier and their confidence bins are pooled.
+- **Three first-half tiers:** spreads 6+ off at neutral sites and elsewhere, and totals 6+ off (`H1_PLAY_TIERS` in `src/lib/cbb/h1.ts`).
+- **v6's 3-point luck carries into the first half,** since the first-half number is the full game × the share. First-half spreads 4+ off the open went 374–282 (57.0%), against v5's 327–262 (55.5%) on the same games. The non-neutral 6+ band now holds in both seasons (58.7% each), so it became a tier. The neutral 6+ tier gave back two games (46–18 → 44–20).
+- **First-half spreads away from neutral sites under 6 points are still about a coin flip** (2–6: 1,042–910, with no order to it by distance), so those bins are pooled.
 - **The first-half total held up better at the close than the full-game total** (55% vs 49%), but it was much stronger last season (62%) than this one so far (53%).
 
 **First-half confidence** (`H1_CONFIDENCE`): the first-half score's cover rate against the proxy from the open, by the full-game gap.
 
 | Gap (spread) | Cover rate | Gap (total) | Cover rate |
 |---|---|---|---|
-| 6+, neutral site | 46–18 (72%) | 6+ | 153–105 (59%) |
-| 4–6, neutral site | 48–35 (58%) | 4–6 | 377–329 (53%) |
-| 2+, other | 1,043–939 (53%) | 2–4 | 977–862 (53%) |
-| 0–2 | 1,809–1,787 (50%) | 0–2 | 1,448–1,461 (50%) |
+| 6+, neutral site | 44–20 (69%) | 6+ | 153–105 (59%) |
+| 4–6, neutral site | 54–40 (57%) | 4–6 | 378–333 (53%) |
+| 6+, other | 81–57 (59%) | 2–4 | 978–864 (53%) |
+| 2–6, other | 1,042–910 (53%) | 0–2 | 1,451–1,464 (50%) |
+| 0–2 | 1,751–1,740 (50%) | | |
 
-First-half spread rows are v5's (2026-12-08). On v5 the non-neutral 6+ first-half spread went 56%, but its neighbors are coin flips (4–6: 161–154), so it stays out: a tier is added only when its distance band holds up as a whole.
+First-half rows are v6's (2026-12-09), through Dec 7. On v5 the non-neutral 6+ first-half spread went 56% with coin-flip neighbors (4–6: 161–154), so it stayed out. On v6 it went 58.7% in each season and its 4–6 neighbor 54%, so it is a tier now.
 
 **On the Best plays tab**
 - **Best 1st-half plays** (`CbbH1Plays.tsx`), under the full-game plays: the pick at the proxy line, ours, the gap, and the tiers' records.
