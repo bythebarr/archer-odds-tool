@@ -113,7 +113,7 @@ ARCHR's side in every game, at DraftKings' opening price. The full bucket matrix
 
 **Moneylines:**
 - No odds bucket from −1000 to +1000 has an interval above zero.
-- The best are +130 to +159 (+8.5% raw run, −2% to +20%) and −109 to +109 (+1.3%). Both are within noise and neither survives the correction.
+- The best are +130 to +159 (+7.9%, −3% to +20%) and +110 to +129 (+2.5%). Both are within noise and neither survives the correction.
 - Favorites lose 3.6%; underdogs lose 7.9%.
 - Beyond ±1000, ARCHR's side loses 19%.
 
