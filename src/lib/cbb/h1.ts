@@ -215,3 +215,15 @@ export function gradeH1Plays(inputs: H1FrozenInput[], lean: (g: PlayGame) => { s
   }
   return [...out.values()];
 }
+
+export type H1Lean = NonNullable<ReturnType<typeof h1Lean>>;
+
+/**
+ * A game's first-half spread and total leans against the proxy line, the
+ * same reads the Best plays tab ranks (cbbH1Plays): the side, the proxy and
+ * our number for it, the gap, confidence and the tier if one applies.
+ */
+export function h1Edges(g: PlayGame, lean: (g: PlayGame) => { spread: GameLean | null; total: GameLean | null }): { spread: H1Lean | null; total: H1Lean | null } {
+  const l = lean(g);
+  return { spread: h1Lean(l.spread, g), total: h1Lean(l.total, g) };
+}

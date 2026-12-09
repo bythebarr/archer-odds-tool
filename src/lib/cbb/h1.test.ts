@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TeamRating } from "./ratings";
 import { fourFactorsRead, type League } from "./fourFactors";
 import { spreadLean, totalLean } from "./leans";
-import { cbbH1Plays, gradeH1Plays, h1ConfidenceFor, h1Lean, h1TierFor, H1_CONFIDENCE } from "./h1";
+import { cbbH1Plays, gradeH1Plays, h1ConfidenceFor, h1Edges, h1Lean, h1TierFor, H1_CONFIDENCE } from "./h1";
 import type { PlayGame } from "./plays";
 
 const team = (team: string, o: Partial<TeamRating> = {}): TeamRating => ({
@@ -76,5 +76,21 @@ describe("first-half leans (proxy)", () => {
     expect(rec(60, 125)).toMatchObject({ posted: { w: 1, l: 0 }, close: { w: 1, l: 0 } }); // 60 > 56.2 and > 58.5
     expect(rec(57, 125)).toMatchObject({ posted: { w: 1, l: 0 }, close: { w: 0, l: 1 } });
     expect(rec(50, null)).toMatchObject({ posted: { w: 0, l: 1 }, close: { w: 0, l: 0 } });
+  });
+
+  it("gives the 1st-half board the same leans and plays as Best plays", () => {
+    const g = game({ total: 120 });
+    const e = h1Edges(g, lean);
+    const plays = cbbH1Plays([g], lean);
+    for (const h of [e.spread!, e.total!]) {
+      const p = plays.find((x) => x.tier.kind === h.kind)!;
+      expect(h.h1Tier?.key).toBe(p.tier.key);
+      expect({ side: h.side, line: h.line, model: h.model, gap: h.gap }).toEqual({ side: p.side, line: p.line, model: p.model, gap: p.gap });
+    }
+    // Our number beats the proxy on the lean side: more points taken, or a total past the proxy.
+    expect(e.total!.side).toBe("over");
+    expect(e.total!.model).toBeGreaterThan(e.total!.line);
+    // No line on offer: no lean.
+    expect(h1Edges({ ...g, line: { awaySpread: null, total: null } }, lean)).toEqual({ spread: null, total: null });
   });
 });
