@@ -22,6 +22,7 @@ import { FOUR_FACTORS_VERSION, fourFactorsRead, leagueOf, type FourFactorsRead }
 import { computeRatings, MIN_GAMES, SPREAD_TEAM_PRIOR, type TeamRating } from "./ratings";
 import { linesFromRows } from "./lines";
 import { FIRST_HALF_MARGIN_SHARE, FIRST_HALF_TOTAL_SHARE } from "./audit";
+import { recordDecisions, type DecisionGameInput } from "./decisionTrack";
 
 export const CBB_4F_MODEL_KEY = "cbb:fourfactors";
 
@@ -199,7 +200,7 @@ export async function freezeFourFactors(
   asOf: string,
   now = new Date(),
   opts: { requireLine?: boolean; when?: "evening" | "morning" } = {}
-): Promise<{ games: number; frozen: number; surfaced: number; skipped: string[] }> {
+): Promise<{ games: number; frozen: number; surfaced: number; skipped: string[]; decisions?: Awaited<ReturnType<typeof recordDecisions>> | { error: string } }> {
   const table = await loadRatings(asOf);
   if (!table) return { games: 0, frozen: 0, surfaced: 0, skipped: ["no box scores stored for this season yet"] };
   const byId = new Map(table.teams.map((t) => [t.id, t]));
@@ -212,6 +213,11 @@ export async function freezeFourFactors(
   const lineRows = await prisma.sportEventLine.findMany({ where: { eventId: { in: games.map((g) => g.eventId) } } });
   const skipped: string[] = [];
   const preds: PredictionInput[] = [];
+  const decided: DecisionGameInput[] = [];
+  const season = (() => {
+    const y = cbbSeason(asOf);
+    return `${y - 1}-${String(y).slice(2)}`;
+  })();
   let surfaced = 0;
   for (const g of games) {
     if (done.has(g.eventId)) continue;
@@ -239,6 +245,7 @@ export async function freezeFourFactors(
       continue;
     }
     const read = fourFactorsRead(g, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total }, withSpread(fourFactorsContext(cbbSeason(asOf), a.id, h.id, g.conference), spread, a.id, h.id));
+    decided.push({ game: g, read, season });
     for (const { feature, marketKey } of fourFactorsPredictions(g.eventId, g.startsAt, read)) {
       if (feature.surfaced) surfaced++;
       preds.push({
@@ -266,5 +273,12 @@ export async function freezeFourFactors(
       runMetadata: { asOf, when: opts.when ?? "morning", ratingsThrough: table.through, ratedGames: table.games, games: new Set(preds.map((p) => p.eventRef)).size },
       predictions: preds,
     });
-  return { games: games.length, frozen: new Set(preds.map((p) => p.eventRef)).size, surfaced, skipped };
+  // The decision ledger (decisionTrack.ts, paper only): the same games, the same moment, with the quote on offer.
+  // Its own run under its own model key; a failure here never undoes or blocks the freeze above.
+  let decisions: Awaited<ReturnType<typeof recordDecisions>> | { error: string } | undefined;
+  if (decided.length)
+    decisions = await recordDecisions(decided, { asOf, when: opts.when ?? "morning", modelVersion: `${FOUR_FACTORS_VERSION}@${process.env.GITHUB_SHA?.slice(0, 7) ?? "local"}`, now }).catch((err: unknown) => ({
+      error: err instanceof Error ? err.message : String(err),
+    }));
+  return { games: games.length, frozen: new Set(preds.map((p) => p.eventRef)).size, surfaced, skipped, ...(decisions ? { decisions } : {}) };
 }
