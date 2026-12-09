@@ -57,6 +57,11 @@ rows = [r for r in json.load(open(path)) if r["season"] in SEASONS and "m" in r]
 for r in rows:
     r["open"] = opening(r["id"])
 rows = [r for r in rows if r["open"][0] is not None]
+for r in rows:  # JSON carries a missing metric (NaN) as null.
+    for side in r["m"].values():
+        for end in side.values():
+            for k, v in end.items():
+                end[k] = np.nan if v is None else v
 KEYS = list(rows[0]["m"]["away"]["off"].keys())
 lg = {k: np.nanmean([r["m"][s][e][k] for r in rows for s in ("away", "home") for e in ("off",)]) for k in KEYS}
 lgd = {k: np.nanmean([r["m"][s][e][k] for r in rows for s in ("away", "home") for e in ("def",)]) for k in KEYS}

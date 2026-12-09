@@ -1,0 +1,66 @@
+# College basketball: schedule strength and a metrics scan against the open (2026-12-09)
+
+**Questions**
+1. Is the schedule-strength adjustment as accurate as it can be?
+2. Beyond the four factors, does any box-score metric or style matchup find an edge against DraftKings' opening line, which is where the best plays win?
+3. Do teams' own first-half tendencies (fast and slow starters) beat the flat first-half share?
+
+**Data.** The ESPN cache (`scripts/cbb-4f-backfill.ts`), nothing downloaded. 2024-25 serves as last season; 2025-26 (4,738 games) and 2026-27 to Dec 7 (1,001 games) are scored. Every number uses games before each day only.
+
+**Scripts**
+- `scripts/cbb-sos-study.ts` replays the seasons (v5 as shipped, or with `CBB_STUDY` changing the ratings; `CBB_METRICS=1` adds each team's metric profile).
+- `scripts/cbb-sos-study.py` compares the variants; `scripts/cbb-metrics-scan.py` runs the scan.
+- `computeRatings`'s `study` options are off by default: the model is unchanged.
+
+## 1. Schedule strength: today's method is the best of those tried
+
+The ratings already adjust the way KenPom does: each game's efficiency × league average ÷ the opponent's adjusted rating, solved to a fixed point, home court taken out first, every game weighted the same and full margins counted.
+
+| Variant | Spread miss vs final, 2025-26 / 2026-27 (change) | Plays 4+ at the open |
+|---|---|---|
+| **v5 as shipped** | 8.967 / 9.591 | neutral6 51-13, spread6 77-48, spread4 231-169 |
+| Recent games count more (half-life 30 days) | +0.205 / +0.428 | 68.5%, 57.6%, 55.5% |
+| Recent games count more (half-life 90 days) | +0.022 / +0.072 | 83.1%, 58.5%, 58.1% |
+| Blowouts capped at 30 pts per 100 possessions | +0.127 / +0.156 | 74.4%, 62.5%, 53.5% |
+| Blowouts capped at 50 | +0.008 / +0.005 | 84.2%, 57.9%, 59.2% |
+| Additive opponent adjustment | −0.002 / +0.010 (noise) | 79.4%, 63.3%, 58.5% |
+
+- **Every game counts, at full margin.** Discounting older games or blowouts made the line worse in both seasons, and the plays didn't improve. The market prices blowouts as real information too.
+- **Additive and multiplicative adjustment are the same within noise.** Kept as is.
+
+## 2. Metrics scan against the open
+
+Fourteen metrics per team from ESPN's box scores, offense and allowed, adjusted for opponents: 3-point attempt rate, 3P%, 2P%, FT%, FT rate, assist rate, steal rate, block rate, foul rate, share of points in the paint, fast-break points, points off turnovers, first-half share of points, and minutes held by the top five players. Each became a matchup edge, a style clash (an offense's strength meeting the defense's weakness) and a total. Named style matchups were added: 3-point-heavy offense against a defense that allows threes, turnover-prone offense against a ball-hawking defense, offensive rebounding against weak defensive rebounding, and tempo clash.
+
+**Test:** does the feature explain what the opening line missed, with the same sign and past two standard errors in both seasons? With about 45 features, about 0.05 would pass by chance.
+
+- **Almost nothing passes.** Steals, blocks, assists, fouls, paint points, fast breaks, depth and the style clashes all priced in by the open.
+- **Two pass:**
+  - **3-point shooting luck (spread):** r −0.045 / −0.069 with the open's miss. A team that has been shooting hot from three, or whose defense has seen opponents shoot cold, is over-rated by the open and by v5. Fading it wins. KenPom found the same: 3P% runs regress.
+  - **2P% (total):** r −0.040 / −0.081, but the fitted correction made totals worse out of sample (+0.020 to +0.028). Dropped.
+
+**The 3-point luck correction, fit on one season and scored on the other:** v5 margin − 0.07 × (each side's 3P% edge, offense plus what the opponent allows). Its typical size is 0.5 points, at most about 2.
+
+| Scored on | Final miss | v5 plays 4+ at the open | With the correction | Shuffled feature beats it |
+|---|---|---|---|---|
+| 2026-27 (fit on 2025-26) | 9.591 → 9.565 (−0.027 ± 0.018) | 148-89 (62.4%) | 164-89 (64.8%), +14.5 units | 0.5% of 200 shuffles |
+| 2025-26 (fit on 2026-27) | 8.967 → 8.962 (−0.005 ± 0.007) | 211-141 (59.9%) | 249-154 (61.8%), +21.5 units | 4.0% |
+
+- **It holds in both directions:** more plays, at a higher rate. A shuffled version of the same feature almost never does as well.
+- **As a line, the gain is small and within noise.** It's a play-finder more than a better line.
+- **Not yet shipped.** It needs own 3P% (offense and allowed) in the ratings, the tiers and confidence bins re-run, and a new version for frozen plays.
+
+## 3. First half: fast and slow starters
+
+Each side's first-half share of its points (and what its opponent allows), applied to v5's projection, against the flat 53.5% / 46.8%:
+
+| Season | Margin r | Miss flat → with splits | Total r | Miss flat → with splits |
+|---|---|---|---|---|
+| 2025-26 | +0.047 | 7.422 → 7.469 | +0.059 | 8.053 → 8.083 |
+| 2026-27 | +0.005 | 7.618 → 7.800 | +0.010 | 8.149 → 8.384 |
+
+**Team first-half tendencies are noise.** Using them makes the first-half number worse. The flat share stays.
+
+## Not testable from free box scores
+
+Shot location beyond paint points (rim, mid-range, corner threes), lineups and on/off, injuries before tip, experience and height as they stood on game days, referee crews, and travel. These would need other data.

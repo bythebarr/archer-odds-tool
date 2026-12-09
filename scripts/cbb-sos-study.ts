@@ -88,7 +88,7 @@ function load(from: string, to: string): Game[] {
 /** A team's metrics from one game: [offense, allowed]. */
 const METRIC_KEYS = ["tpaRate", "tpPct", "twoPct", "ftPct", "ftRate", "astRate", "stlRate", "blkRate", "foulRate", "paintShare", "fastBreak", "ptsOffTo", "h1Share", "top5"] as const;
 type Metrics = Record<(typeof METRIC_KEYS)[number], number>;
-function metricsOf(me: Stats, them: Stats, poss: number, h1: number | null, top5: number | undefined): Metrics | null {
+function metricsOf(me: Stats, them: Stats, pts: number, poss: number, h1: number | null, top5: number | undefined): Metrics | null {
   const twoA = me.fieldGoalsAttempted! - me.threePointFieldGoalsAttempted!;
   const twoM = me.fieldGoalsMade! - me.threePointFieldGoalsMade!;
   const oppTwoA = them.fieldGoalsAttempted! - them.threePointFieldGoalsAttempted!;
@@ -103,11 +103,11 @@ function metricsOf(me: Stats, them: Stats, poss: number, h1: number | null, top5
     stlRate: (100 * me.steals!) / poss,
     blkRate: oppTwoA > 0 ? (100 * me.blocks!) / oppTwoA : NaN,
     foulRate: (100 * me.fouls!) / poss,
-    paintShare: me.points! > 0 ? (100 * me.pointsInPaint!) / me.points! : NaN,
+    paintShare: pts > 0 ? (100 * me.pointsInPaint!) / pts : NaN,
     fastBreak: (100 * me.fastBreakPoints!) / poss,
     ptsOffTo: (100 * me.turnoverPoints!) / poss,
     // First-half share of the team's points: fast and slow starters.
-    h1Share: h1 !== null && me.points! > 0 ? (100 * h1) / me.points! : NaN,
+    h1Share: h1 !== null && pts > 0 ? (100 * h1) / pts : NaN,
     top5: top5 === undefined ? NaN : 100 * top5,
   };
   return m;
@@ -215,8 +215,10 @@ for (let i = 0; i + 1 < spans.length; i += 2) {
           const ms = x.stats.get(me.id);
           const ts = x.stats.get(them.id);
           if (!ms || !ts) continue;
-          const mo = metricsOf(ms, ts, poss, me.h1 ?? null, x.top5.get(me.id));
-          const md = metricsOf(ts, ms, poss, them.h1 ?? null, x.top5.get(them.id));
+          // First-half points from the scoreboard (box scores stored before the split was kept have none).
+          const h1Of = (id: string) => (id === b.home.id ? x.g.h1Home : x.g.h1Away);
+          const mo = metricsOf(ms, ts, me.pts, poss, h1Of(me.id), x.top5.get(me.id));
+          const md = metricsOf(ts, ms, them.pts, poss, h1Of(them.id), x.top5.get(them.id));
           if (!mo || !md) continue;
           const p = profiles.get(me.id) ?? profiles.set(me.id, { off: {}, def: {}, opps: [] }).get(me.id)!;
           p.opps.push(them.id);
