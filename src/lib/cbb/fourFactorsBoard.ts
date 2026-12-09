@@ -31,7 +31,7 @@ export interface Cbb4fView {
 }
 
 /** The day's ratings, built once an hour at most rather than per page view. */
-const cachedRatings = unstable_cache(async (day: string) => loadRatings(day), ["cbb-4f-ratings-v2"], { revalidate: 3600 });
+const cachedRatings = unstable_cache(async (day: string) => loadRatings(day), ["cbb-4f-ratings-v3"], { revalidate: 3600 });
 
 export const getCbbFourFactors = unstable_cache(
   async (eventId: string, away: string, home: string, startsAtIso: string): Promise<Cbb4fView | null> => {
@@ -61,7 +61,7 @@ export const getCbbFourFactors = unstable_cache(
     const ctx = withSpread(fourFactorsContext(cbbSeason(day), a.id, h.id, slate?.conference ?? null), spreadTable(table), a.id, h.id);
     return { read: fourFactorsRead({ away, home, neutral }, a, h, leagueOf(table.teams), { awaySpread: lines.awaySpread, total: lines.total }, ctx), frozen: false, asOf: table.through };
   },
-  ["cbb-4f-event-v6"],
+  ["cbb-4f-event-v7"],
   { revalidate: 300 }
 );
 
@@ -129,7 +129,7 @@ export const getCbbFourFactorsDay = unstable_cache(
     }
     return out;
   },
-  ["cbb-4f-day-v4"],
+  ["cbb-4f-day-v5"],
   { revalidate: 900 }
 );
 
@@ -176,7 +176,7 @@ export const getCbbPlayGames = unstable_cache(
       })
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   },
-  ["cbb-play-games-v3"],
+  ["cbb-play-games-v4"],
   { revalidate: 900 }
 );
 
@@ -217,6 +217,6 @@ export const getCbbPlaysRecord = unstable_cache(
     }
     return { records: gradePlays(inputs), h1: gradeH1Plays(h1Inputs, (g) => ({ spread: spreadLean(g), total: totalLean(g) })), games: inputs.length };
   },
-  ["cbb-plays-record-v2"],
+  ["cbb-plays-record-v3"],
   { revalidate: 3600 }
 );

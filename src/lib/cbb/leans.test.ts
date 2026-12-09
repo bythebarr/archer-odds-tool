@@ -45,6 +45,20 @@ describe("game leans", () => {
     expect(l.notes.join(" ")).toMatch(/Opened −8.5, now −9.5: moved 1.0 our way/);
   });
 
+  it("v6: lists 3-point luck, and the parts still add up to the gap", () => {
+    const g = game();
+    const spread = { away: team("A", { adjOe: 104, adjDe: 107, rank: 180, tp3: 39, tp3D: 34 }), home: team("H", { adjOe: 117, adjDe: 95, rank: 8, tp3: 33, tp3D: 35 }), lg: LG };
+    const read = fourFactorsRead({ away: "Away U", home: "Home U", neutral: false }, team("A"), team("H"), LG, { awaySpread: 9.5, total: 140 }, { conference: false, spread });
+    const l = spreadLean({ ...g, read })!;
+    expect(read.adjustments.threeLuck!.edge).toBeCloseTo(39 + 35 - (33 + 34));
+    expect(sum(l)).toBeCloseTo(l.gap, 1);
+    const luck = [...l.for, ...l.against].find((r) => r.text.startsWith("3-point luck:"))!;
+    expect(luck.text).toMatch(/better for Away U than for Home U.*toward Home U/);
+    // It moves the line toward Home U, the side v6 takes here.
+    expect(l.side).toBe("home");
+    expect(luck.points).toBeGreaterThan(0);
+  });
+
   it("v5: builds the spread's parts from the spread ratings and still adds up to the gap", () => {
     const g = game();
     const spread = { away: team("A", { adjOe: 104, adjDe: 107, tov: 20, orb: 27, rank: 180 }), home: team("H", { adjOe: 117, adjDe: 95, efg: 55, orb: 35, ftr: 38, rank: 8 }), lg: LG };
@@ -77,13 +91,13 @@ describe("game leans", () => {
   });
 
   it("scores confidence from the backtest bin at that distance, neutral sites apart from 4 points up", () => {
-    expect(confidenceFor("spread", 7, true)).toMatchObject({ score: 80, label: "Strong", w: 51, l: 13, range: [68, 88] });
+    expect(confidenceFor("spread", 7, true)).toMatchObject({ score: 78, label: "Strong", w: 50, l: 14, range: [67, 86] });
     // A big bin pins the rate down tighter than a small one.
     const wide = (c: ReturnType<typeof confidenceFor>) => c!.range[1] - c!.range[0];
     expect(wide(confidenceFor("spread", 2.5, false))).toBeLessThan(wide(confidenceFor("spread", 7, true)));
-    expect(confidenceFor("spread", 2.5, false)!.range).toEqual([51, 57]);
-    expect(confidenceFor("spread", 7, false)).toMatchObject({ score: 62, label: "Solid" });
-    expect(confidenceFor("spread", 2.5, true)).toMatchObject({ score: 54, label: "Lean" });
+    expect(confidenceFor("spread", 2.5, false)!.range).toEqual([53, 59]);
+    expect(confidenceFor("spread", 7, false)).toMatchObject({ score: 64, label: "Solid" });
+    expect(confidenceFor("spread", 2.5, true)).toMatchObject({ score: 56, label: "Lean" });
     expect(confidenceFor("spread", 0.4, false)!.label).toBe("Coin flip");
     expect(confidenceFor("total", 7, false)).toMatchObject({ score: 57, label: "Solid" });
     expect(confidenceFor("total", 1, false)!.label).toBe("Coin flip");

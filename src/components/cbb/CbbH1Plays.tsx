@@ -23,8 +23,8 @@ export function CbbH1Plays({ plays, live }: { plays: H1Play[]; live: H1LiveRecor
       <p className="mt-1 text-[11px] text-muted-foreground">
         No free feed posts first-half lines for college basketball, so these are judged against a{" "}
         <strong className="text-foreground">proxy</strong>: the full-game line × the share Division I teams score in the first half (53.5% of the
-        margin, 46.8% of the total). Our first-half number is the Four Factors line × the same share. Two groups held in both seasons; first-half
-        spreads away from neutral sites were a coin flip at every distance, so they get no plays. Books set real first-half lines on their own, so
+        margin, 46.8% of the total). Our first-half number is the Four Factors line × the same share. Three groups held in both seasons: spreads
+        6+ off at neutral sites and elsewhere (the second since v6&apos;s 3-point luck), and totals 6+ off. Books set real first-half lines on their own, so
         check the actual number before betting: these rates can run lower against it.
       </p>
 
@@ -87,7 +87,7 @@ export function CbbH1Plays({ plays, live }: { plays: H1Play[]; live: H1LiveRecor
         </table>
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Re-run over 2025-26 and 2026-27 through Dec 6 with v4, graded on the first-half score (scripts/cbb-plays-backtest.py). The first-half total
+        Re-run over 2025-26 and 2026-27 through Dec 7 with v6 (totals unchanged since v4), graded on the first-half score (scripts/cbb-plays-backtest.py). The first-half total
         tier was stronger last season (62%) than this one so far (53%). Live: each frozen read&apos;s first-half play, graded on the first-half score
         against the proxy from the frozen line and from the close. Experimental: not betting advice.
       </p>

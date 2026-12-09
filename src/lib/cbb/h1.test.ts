@@ -46,27 +46,29 @@ describe("first-half leans (proxy)", () => {
   });
 
   it("scores confidence from the first-half bins, keyed on the full-game distance", () => {
-    expect(h1ConfidenceFor("spread", 7, true)).toMatchObject({ w: 46, l: 18, label: "Strong", range: [60, 81] });
-    expect(h1ConfidenceFor("spread", 7, false)).toMatchObject({ w: 1043, l: 939, label: "Lean" });
+    expect(h1ConfidenceFor("spread", 7, true)).toMatchObject({ w: 44, l: 20, label: "Strong", range: [57, 79] });
+    expect(h1ConfidenceFor("spread", 7, false)).toMatchObject({ w: 81, l: 57, label: "Solid" });
+    expect(h1ConfidenceFor("spread", 3, false)).toMatchObject({ w: 1042, l: 910, label: "Lean" });
     expect(h1ConfidenceFor("total", 6.5, false)).toMatchObject({ w: 153, l: 105, label: "Solid" });
     expect(h1ConfidenceFor("total", 1, false)!.label).toBe("Coin flip");
     for (const kind of ["spread", "total"] as const)
       for (const neutral of [true, false]) for (const gap of [0, 1.5, 3, 5, 9]) expect(H1_CONFIDENCE.some((b) => b.kind === kind && gap >= b.min && gap < b.max && (b.neutral === null || b.neutral === neutral))).toBe(true);
   });
 
-  it("gives first-half tiers only to neutral-site spreads and totals 6+ off", () => {
+  it("gives first-half tiers to spreads and totals 6+ off, neutral sites first", () => {
     expect(h1TierFor("spread", 6, true)?.key).toBe("h1neutral6");
-    expect(h1TierFor("spread", 10, false)).toBeNull();
+    expect(h1TierFor("spread", 10, false)?.key).toBe("h1spread6");
+    expect(h1TierFor("spread", 5.9, false)).toBeNull();
     expect(h1TierFor("spread", 5.9, true)).toBeNull();
     expect(h1TierFor("total", 6, false)?.key).toBe("h1total6");
     expect(h1TierFor("total", 5, false)).toBeNull();
   });
 
   it("lists the slate's first-half plays and grades them on the first-half score", () => {
-    const g = game({ total: 120 }); // the total sits well off v4; the spread isn't at a neutral site
+    const g = game({ total: 120 }); // the total sits well off v4, and so does the spread (not at a neutral site)
     const plays = cbbH1Plays([g], lean);
-    expect(plays.map((p) => p.tier.key)).toEqual(["h1total6"]);
-    const p = plays[0];
+    expect(plays.map((p) => p.tier.key)).toEqual(["h1spread6", "h1total6"]);
+    const p = plays.find((x) => x.tier.key === "h1total6")!;
     expect(p.side).toBe("over");
     expect(p.line).toBeCloseTo(56.2, 5);
     const rec = (h1Total: number, close: number | null) =>

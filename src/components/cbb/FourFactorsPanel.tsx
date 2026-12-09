@@ -29,7 +29,7 @@ function BattleRow({ b, offense, defense }: { b: Battle; offense: string; defens
   );
 }
 
-/** Efficiency alone, then each fitted correction (docs/cbb-factor-study.md), then v4's prior and scale (docs/cbb-edge-study.md), in points. */
+/** Efficiency alone, then each fitted correction (docs/cbb-factor-study.md), then v4's prior and scale (docs/cbb-edge-study.md), then v6's 3-point luck on the spread (docs/cbb-sos-metrics-study.md), in points. */
 function Adjustments({ read, A, H }: { read: FourFactorsRead; A: string; H: string }) {
   const a = read.adjustments;
   const side = (x: number) => (x > 0 ? A : H);
@@ -68,6 +68,15 @@ function Adjustments({ read, A, H }: { read: FourFactorsRead; A: string; H: stri
         <p>
           <span className="font-semibold text-foreground">{read.conference ? "Conference game" : "Non-conference game"}:</span> margin ×{scale.toFixed(2)}
           {read.conference ? " (conference margins run smaller than the ratings say)" : " (non-conference margins run bigger: mismatched schedules)"}.
+        </p>
+      )}
+      {a.threeLuck && (
+        <p>
+          <span className="font-semibold text-foreground">3-point luck (spread):</span>{" "}
+          {Math.abs(a.threeLuck.awayMargin) < 0.05
+            ? "both matchups' threes have gone about even"
+            : `threes have gone ${f1(Math.abs(a.threeLuck.edge))} points of 3P% better for ${side(a.threeLuck.edge)} (its 3P% and what the other defense allows), which mostly doesn't last: ${signed(Math.abs(a.threeLuck.awayMargin))} toward ${side(a.threeLuck.awayMargin)}`}
+          .
         </p>
       )}
     </div>

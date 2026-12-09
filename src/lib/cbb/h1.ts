@@ -21,7 +21,7 @@ import { confidenceRange, type Confidence, type ConfidenceBin, type GameLean } f
 import type { PlayGame, PlayRecord } from "./plays";
 
 export interface H1Tier {
-  key: "h1neutral6" | "h1total6";
+  key: "h1neutral6" | "h1spread6" | "h1total6";
   label: string;
   kind: "spread" | "total";
   /** Full-game points between the model and the line. */
@@ -34,9 +34,11 @@ export interface H1Tier {
 }
 
 /**
- * Only what held in both seasons. First-half spreads away from neutral sites
- * covered 50–57% with no order to it (v5: 6+ went 69–54, 4–6 went 161–154),
- * so they get no tier.
+ * Only what held in both seasons. On v5, first-half spreads away from neutral
+ * sites covered 50–57% with no order to it (6+ went 69–54, 4–6 went 161–154),
+ * so they got no tier. v6's 3-point luck lifted them: 6+ went 81–57, 58.7% in
+ * each season (37–26 and 44–31; 80–58 with each season's correction fit on
+ * the other), and 4–6 went 195–165. So 6+ is a tier from v6.
  */
 export const H1_PLAY_TIERS: H1Tier[] = [
   {
@@ -45,11 +47,24 @@ export const H1_PLAY_TIERS: H1Tier[] = [
     kind: "spread",
     min: 6,
     neutralOnly: true,
-    atOpen: { w: 46, l: 18 },
-    atClose: { w: 36, l: 28 },
+    atOpen: { w: 44, l: 20 },
+    atClose: { w: 34, l: 30 },
     seasons: [
-      { season: "2025-26", w: 27, l: 13 },
-      { season: "2026-27", w: 19, l: 5 },
+      { season: "2025-26", w: 25, l: 14 },
+      { season: "2026-27", w: 19, l: 6 },
+    ],
+  },
+  {
+    key: "h1spread6",
+    label: "1st half, spread 6+ off (not neutral)",
+    kind: "spread",
+    min: 6,
+    neutralOnly: false,
+    atOpen: { w: 81, l: 57 },
+    atClose: { w: 74, l: 64 },
+    seasons: [
+      { season: "2025-26", w: 37, l: 26 },
+      { season: "2026-27", w: 44, l: 31 },
     ],
   },
   {
@@ -69,20 +84,20 @@ export const H1_PLAY_TIERS: H1Tier[] = [
 
 /**
  * First-half confidence: the first-half score's cover rate against the proxy
- * from the open, by the full-game distance. Away from neutral sites the
- * spread bins from 2 points up are pooled (v5: 51–56% with no order to it:
- * 6+ went 69–54, 4–6 161–154, 3–4 297–240), which is what they are: about a
- * coin flip. Spread bins re-run on v5 2026-12-08; totals unchanged.
+ * from the open, by the full-game distance. Away from neutral sites, 6+
+ * has its own bin from v6 (81–57); 2–6 is pooled (v6: 4–6 went 195–165, 3–4
+ * 280–270, 2–3 567–475, with no order to it). Re-run on v6 2026-12-09.
  */
 export const H1_CONFIDENCE: ConfidenceBin[] = [
-  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 46, l: 18 },
-  { kind: "spread", min: 4, max: 6, neutral: true, w: 48, l: 35 },
-  { kind: "spread", min: 2, max: Infinity, neutral: null, w: 1043, l: 939 },
-  { kind: "spread", min: 0, max: 2, neutral: null, w: 1809, l: 1787 },
+  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 44, l: 20 },
+  { kind: "spread", min: 4, max: 6, neutral: true, w: 54, l: 40 },
+  { kind: "spread", min: 6, max: Infinity, neutral: null, w: 81, l: 57 },
+  { kind: "spread", min: 2, max: 6, neutral: null, w: 1042, l: 910 },
+  { kind: "spread", min: 0, max: 2, neutral: null, w: 1751, l: 1740 },
   { kind: "total", min: 6, max: Infinity, neutral: null, w: 153, l: 105 },
-  { kind: "total", min: 4, max: 6, neutral: null, w: 377, l: 329 },
-  { kind: "total", min: 2, max: 4, neutral: null, w: 977, l: 862 },
-  { kind: "total", min: 0, max: 2, neutral: null, w: 1448, l: 1461 },
+  { kind: "total", min: 4, max: 6, neutral: null, w: 378, l: 333 },
+  { kind: "total", min: 2, max: 4, neutral: null, w: 978, l: 864 },
+  { kind: "total", min: 0, max: 2, neutral: null, w: 1451, l: 1464 },
 ];
 
 const share = (kind: "spread" | "total") => (kind === "spread" ? FIRST_HALF_MARGIN_SHARE : FIRST_HALF_TOTAL_SHARE);

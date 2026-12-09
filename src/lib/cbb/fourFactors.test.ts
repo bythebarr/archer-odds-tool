@@ -171,7 +171,25 @@ describe("v4: last season's prior and the conference scale", () => {
     expect(v5.battles).toEqual(sp.battles);
     expect(v5.adjustments.base.awayMargin).toBeCloseTo(sp.adjustments.base.awayMargin);
     expect(v5.adjustments.spread?.efficiency.away.adjOe).toBe(110);
-    expect(v5.version).toBe("cbb-4f-v5");
+    expect(v5.version).toBe("cbb-4f-v6");
+    // No 3P% on the fixture: no 3-point luck.
+    expect(v5.adjustments.threeLuck).toBeNull();
+  });
+
+  it("v6: fades 3-point luck on the spread only, after the scale", async () => {
+    const { THREE_LUCK } = await import("./fourFactors");
+    const base = { away: team("A", { tp3: 34, tp3D: 34 }), home: team("H", { tp3: 34, tp3D: 34 }), lg: LG };
+    // Away has shot 4 points hot from three, and home's opponents 2 points hot: away's threes in this matchup
+    // read 6 points above even, which won't last.
+    const hot = { away: team("A", { tp3: 38, tp3D: 34 }), home: team("H", { tp3: 34, tp3D: 36 }), lg: LG };
+    const even = fourFactorsRead(g(false), base.away, base.home, LG, none, { conference: true, spread: base });
+    const r = fourFactorsRead(g(false), base.away, base.home, LG, none, { conference: true, spread: hot });
+    expect(r.adjustments.threeLuck).toEqual({ awayMargin: THREE_LUCK * 6, edge: 6 });
+    expect(r.projection.awayMargin).toBeCloseTo(even.projection.awayMargin + THREE_LUCK * 6);
+    expect(r.projection.awayMargin).toBeLessThan(even.projection.awayMargin);
+    expect(r.projection.total).toBeCloseTo(even.projection.total);
+    // Without spread ratings (the total's read), none.
+    expect(fourFactorsRead(g(false), hot.away, hot.home, LG, none).adjustments.threeLuck).toBeUndefined();
   });
 
   it("scales conference margins down and non-conference blowouts up, and leans off the scaled projection", async () => {

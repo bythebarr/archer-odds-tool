@@ -115,6 +115,19 @@ describe("ratings from box scores", () => {
     expect(r.tov).toBeCloseTo((100 * 10) / ((60 - 10 + 10 + 0.475 * 20 + 60 - 5 + 10 + 0.475 * 30) / 2));
   });
 
+  it("v6: 3P% on both ends, adjusted for the opponents' other end", () => {
+    // A makes 10 of 20 threes in both games; everyone else 6 of 20.
+    const hot = { tpm: 10, tpa: 20 };
+    const r = by(computeRatings([game("A", 80, "B", 70, { h: hot }), game("A", 80, "C", 70, { h: hot }), game("B", 70, "C", 70)]));
+    const lg = (50 + 50 + 30 * 4) / 6;
+    expect(r.get("A")!.tp3).toBeCloseTo(50 - (40 - lg)); // B and C allowed 40 on average
+    expect(r.get("B")!.tp3).toBeCloseTo(30 - ((30 + 40) / 2 - lg));
+    expect(r.get("A")!.tp3D).toBeCloseTo(30 - (30 - lg));
+    // No attempts recorded (box scores stored before 3PA was kept): no 3P% to read.
+    const old = by(computeRatings([game("A", 80, "B", 70, { h: { tpa: 0 }, a: { tpa: 0 } })]));
+    expect(old.get("A")!.tp3).toBeUndefined();
+  });
+
   it("pulls a team with few games toward the average", () => {
     const league = [game("A", 100, "B", 60), game("B", 70, "C", 70), game("C", 70, "A", 70), game("B", 70, "C", 70), game("C", 70, "B", 70)];
     const raw = by(computeRatings(league, { priorGames: 0 })).get("A")!;

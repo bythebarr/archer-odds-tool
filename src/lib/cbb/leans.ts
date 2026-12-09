@@ -4,7 +4,7 @@
  * The lean is the side of the line on offer that the four-factors line (v4)
  * takes. The reasons are the read's own arithmetic: the projected margin is
  * exactly efficiency + home court + the four factors' corrections + last
- * season's prior + the conference scale, so each part is listed with the
+ * season's prior + the conference scale + 3-point luck (v6), so each part is listed with the
  * points it pushes toward the lean (for) or away from it (against). With the
  * line counted as one more part, they add up to the gap between v4 and the line.
  *
@@ -28,25 +28,25 @@ export interface ConfidenceBin {
 }
 
 /**
- * Both seasons (2025-26, 2026-27 to Dec 6), first matching bin wins: at 4+
+ * Both seasons (2025-26, 2026-27 to Dec 7; spreads on v6), first matching bin wins: at 4+
  * points a neutral-site game takes the neutral bins and the others hold the
  * rest. Only the distance (and the site) is used: winning more of the eight
  * four-factor matchups, or the weighted factor edge, did not add consistently
  * at the same distance, so neither is in the score (docs/cbb-plays.md).
  */
 export const CONFIDENCE: ConfidenceBin[] = [
-  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 51, l: 13 },
-  { kind: "spread", min: 4, max: 6, neutral: true, w: 59, l: 24 },
-  { kind: "spread", min: 6, max: Infinity, neutral: null, w: 76, l: 47 },
-  { kind: "spread", min: 4, max: 6, neutral: null, w: 170, l: 145 },
-  { kind: "spread", min: 3, max: 4, neutral: null, w: 303, l: 234 },
-  { kind: "spread", min: 2, max: 3, neutral: null, w: 547, l: 460 },
-  { kind: "spread", min: 1, max: 2, neutral: null, w: 832, l: 784 },
-  { kind: "spread", min: 0, max: 1, neutral: null, w: 993, l: 987 },
+  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 50, l: 14 },
+  { kind: "spread", min: 4, max: 6, neutral: true, w: 66, l: 28 },
+  { kind: "spread", min: 6, max: Infinity, neutral: null, w: 89, l: 49 },
+  { kind: "spread", min: 4, max: 6, neutral: null, w: 208, l: 152 },
+  { kind: "spread", min: 3, max: 4, neutral: null, w: 291, l: 259 },
+  { kind: "spread", min: 2, max: 3, neutral: null, w: 581, l: 461 },
+  { kind: "spread", min: 1, max: 2, neutral: null, w: 808, l: 766 },
+  { kind: "spread", min: 0, max: 1, neutral: null, w: 960, l: 957 },
   { kind: "total", min: 6, max: Infinity, neutral: null, w: 147, l: 111 },
-  { kind: "total", min: 4, max: 6, neutral: null, w: 387, l: 319 },
-  { kind: "total", min: 2, max: 4, neutral: null, w: 986, l: 853 },
-  { kind: "total", min: 0, max: 2, neutral: null, w: 1455, l: 1454 },
+  { kind: "total", min: 4, max: 6, neutral: null, w: 388, l: 323 },
+  { kind: "total", min: 2, max: 4, neutral: null, w: 987, l: 855 },
+  { kind: "total", min: 0, max: 2, neutral: null, w: 1458, l: 1457 },
 ];
 
 export interface Confidence {
@@ -174,14 +174,25 @@ export function spreadLean(g: PlayGame): GameLean | null {
       text: `Last season: the same matchup from last season's final ratings had ${pr.read.awayMargin >= 0 ? g.away : g.home} by ${Math.abs(pr.read.awayMargin).toFixed(1)}; it counts ${Math.round(pr.weight * 100)}% with ${pr.games} games played.`,
     });
   const scale = read.adjustments.scale ?? 1;
+  // v6's 3-point luck is added after the scale.
+  const luck = read.adjustments.threeLuck ?? null;
+  const scaled = read.projection.awayMargin - (luck?.awayMargin ?? 0);
   if (scale !== 1) {
-    const before = read.projection.awayMargin / scale;
+    const before = scaled / scale;
     parts.push({
-      points: s * (read.projection.awayMargin - before),
+      points: s * (scaled - before),
       text:
         scale > 1
           ? `Non-conference blowout: projected margins of 10+ run ${Math.round((scale - 1) * 100)}% bigger than the raw line (favorites in buy games beat it).`
           : `Conference game: margins run ${Math.round((1 - scale) * 100)}% smaller than the raw line (teams that know each other play closer).`,
+    });
+  }
+  if (luck && Math.abs(luck.awayMargin) >= 0.05) {
+    const hot = luck.edge > 0 ? g.away : g.home;
+    const cold = luck.edge > 0 ? g.home : g.away;
+    parts.push({
+      points: s * luck.awayMargin,
+      text: `3-point luck: in this matchup, threes have gone ${Math.abs(luck.edge).toFixed(1)} points of 3P% better for ${hot} than for ${cold} (each offense's 3P% and what the other defense has allowed). Hot and cold runs from three even out, so the line moves ${Math.abs(luck.awayMargin).toFixed(1)} toward ${cold}.`,
     });
   }
   // The line itself, so the parts add up to the gap: points the line gives the lean side count for it, points it must win by count against.
