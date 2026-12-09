@@ -46,9 +46,9 @@ describe("first-half leans (proxy)", () => {
   });
 
   it("scores confidence from the first-half bins, keyed on the full-game distance", () => {
-    expect(h1ConfidenceFor("spread", 7, true)).toMatchObject({ w: 44, l: 20, label: "Strong", range: [57, 79] });
-    expect(h1ConfidenceFor("spread", 7, false)).toMatchObject({ w: 81, l: 57, label: "Solid" });
-    expect(h1ConfidenceFor("spread", 3, false)).toMatchObject({ w: 1042, l: 910, label: "Lean" });
+    expect(h1ConfidenceFor("spread", 7, true)).toMatchObject({ w: 16, l: 12, label: "Small sample" });
+    expect(h1ConfidenceFor("spread", 7, false)).toMatchObject({ w: 78, l: 55, label: "Solid" });
+    expect(h1ConfidenceFor("spread", 3, false)).toMatchObject({ w: 1040, l: 906, label: "Lean" });
     expect(h1ConfidenceFor("total", 6.5, false)).toMatchObject({ w: 153, l: 105, label: "Solid" });
     expect(h1ConfidenceFor("total", 1, false)!.label).toBe("Coin flip");
     for (const kind of ["spread", "total"] as const)

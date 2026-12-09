@@ -23,8 +23,8 @@ describe("slate odds", () => {
         pointSpread: { home: { open: { line: "-5.5" }, close: { line: "-4.5" } }, away: { open: { line: "+5.5" }, close: { line: "+4.5" } } },
         total: { over: { open: { line: "o149.5" }, close: { line: "o151" } }, under: { open: { line: "u149.5" } } },
       })
-    ).toEqual({ open: { awaySpread: 5.5, total: 149.5 }, current: { awaySpread: 4.5, total: 151 } });
-    expect(slateOdds({ pointSpread: { home: { open: { line: "PK" } } } })).toEqual({ open: { awaySpread: 0, total: null }, current: { awaySpread: 0, total: null } });
+    ).toMatchObject({ open: { awaySpread: 5.5, total: 149.5 }, current: { awaySpread: 4.5, total: 151 }, check: { open: "unchecked", current: "unchecked" } });
+    expect(slateOdds({ pointSpread: { home: { open: { line: "PK" } } } })).toMatchObject({ open: { awaySpread: 0, total: null }, current: { awaySpread: 0, total: null } });
     expect(slateOdds({})).toBeNull();
     expect(slateOdds(undefined)).toBeNull();
   });
@@ -48,7 +48,7 @@ describe("slate odds", () => {
         },
       ],
     });
-    expect(g!.odds).toEqual({ open: { awaySpread: -2.5, total: null }, current: { awaySpread: -3, total: null } });
+    expect(g!.odds).toMatchObject({ open: { awaySpread: -2.5, total: null }, current: { awaySpread: -3, total: null } });
   });
 });
 

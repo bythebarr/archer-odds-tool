@@ -6,6 +6,8 @@
  * ESPN odds) line up with the game. No key, no credits.
  */
 
+import { checkSpread, usableSpread, type LineCheck } from "./lineIntegrity";
+
 export const ESPN_CBB = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard";
 
 export interface CbbGame {
@@ -29,7 +31,27 @@ export interface CbbGame {
   h1Home: number | null;
   h1Away: number | null;
   /** DraftKings' opening and current lines from ESPN's scoreboard (free); null before any are posted. */
-  odds: { open: SlateLine; current: SlateLine } | null;
+  odds: SlateOdds | null;
+}
+
+/**
+ * The opening and current lines, each spread checked against the moneyline
+ * quoted with it (lineIntegrity.ts). A spread the check calls a feed error
+ * ("contradicted") is null in `open`/`current`, never flipped; the spread as
+ * posted stays in `posted`, with the moneylines and each moment's check.
+ */
+export interface SlateOdds {
+  open: SlateLine;
+  current: SlateLine;
+  posted: { open: number | null; current: number | null };
+  moneyline: { open: SlateMoneyline; current: SlateMoneyline };
+  check: { open: LineCheck; current: LineCheck };
+}
+
+/** Both moneylines (American) at one moment; null where not posted. */
+export interface SlateMoneyline {
+  away: number | null;
+  home: number | null;
 }
 
 /** One moment's lines: the away spread (−3.5 = away favored) and the total. */
@@ -38,8 +60,9 @@ export interface SlateLine {
   total: number | null;
 }
 
-type RawQuote = { open?: { line?: string }; close?: { line?: string } };
+type RawQuote = { open?: { line?: string; odds?: string }; close?: { line?: string; odds?: string } };
 interface RawOdds {
+  moneyline?: { home?: RawQuote; away?: RawQuote };
   pointSpread?: { home?: RawQuote; away?: RawQuote };
   total?: { over?: RawQuote; under?: RawQuote };
 }
@@ -53,19 +76,46 @@ const lineNum = (s: string | undefined): number | null => {
   return t === "" || !Number.isFinite(v) ? null : v;
 };
 
-/** Pure: the scoreboard's odds object → opening and current lines (current falls back to the open). */
-export function slateOdds(o: RawOdds | null | undefined): { open: SlateLine; current: SlateLine } | null {
+/** "-325", "+260", "EVEN" → American odds; null when missing or not a price. */
+export const priceNum = (s: string | undefined): number | null => {
+  if (s === undefined) return null;
+  const t = s.trim();
+  if (/^even$/i.test(t)) return 100;
+  const v = Number(t);
+  return t === "" || !Number.isFinite(v) || Math.abs(v) < 100 ? null : v;
+};
+
+/**
+ * Pure: the scoreboard's odds object → opening and current lines (current
+ * falls back to the open), each spread checked against its own moment's
+ * moneyline.
+ */
+export function slateOdds(o: RawOdds | null | undefined): SlateOdds | null {
   if (!o) return null;
-  const at = (when: "open" | "close"): SlateLine => {
+  const at = (when: "open" | "close") => {
     const away = lineNum(o.pointSpread?.away?.[when]?.line);
     const home = lineNum(o.pointSpread?.home?.[when]?.line);
-    return { awaySpread: away ?? (home === null ? null : home === 0 ? 0 : -home), total: lineNum(o.total?.over?.[when]?.line) ?? lineNum(o.total?.under?.[when]?.line) };
+    return {
+      awaySpread: away ?? (home === null ? null : home === 0 ? 0 : -home),
+      total: lineNum(o.total?.over?.[when]?.line) ?? lineNum(o.total?.under?.[when]?.line),
+      ml: { away: priceNum(o.moneyline?.away?.[when]?.odds), home: priceNum(o.moneyline?.home?.[when]?.odds) },
+    };
   };
   const open = at("open");
   const close = at("close");
-  const current = { awaySpread: close.awaySpread ?? open.awaySpread, total: close.total ?? open.total };
-  if (open.awaySpread === null && open.total === null && current.awaySpread === null && current.total === null) return null;
-  return { open, current };
+  // The current spread is checked against the moneyline of the same moment: the close's when the close is posted, else the open's.
+  const cur = close.awaySpread !== null ? close : open;
+  const currentMl = close.ml.away !== null && close.ml.home !== null ? close.ml : open.ml;
+  const currentTotal = close.total ?? open.total;
+  if (open.awaySpread === null && open.total === null && cur.awaySpread === null && currentTotal === null) return null;
+  const check = { open: checkSpread(open.awaySpread, open.ml.away, open.ml.home), current: checkSpread(cur.awaySpread, cur.ml.away, cur.ml.home) };
+  return {
+    open: { awaySpread: usableSpread(open.awaySpread, check.open), total: open.total },
+    current: { awaySpread: usableSpread(cur.awaySpread, check.current), total: currentTotal },
+    posted: { open: open.awaySpread, current: cur.awaySpread },
+    moneyline: { open: open.ml, current: currentMl },
+    check,
+  };
 }
 
 interface Raw {

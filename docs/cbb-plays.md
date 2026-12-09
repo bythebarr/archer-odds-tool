@@ -3,7 +3,7 @@
 **Question.** Which of the day's games fall into categories that have actually won, by the audit numbers?
 
 **Answer.** The plays that win are the ones taken **before the line moves**.
-- Four Factors is a little more accurate than DraftKings' **opening** spread: v6 misses the final by 9.065 points, against the open's 9.088 (5,739 games, 2025-26 and 2026-27 to Dec 7). The close is still ahead, at 8.968.
+- Four Factors is **not** more accurate than DraftKings' opening spread. With the 59 opening spreads that contradict their own moneyline left out (a feed error, below), v6 misses the final by 9.061 points and the open by 9.031 (5,680 games, 2025-26 and 2026-27 to Dec 7); the close is better still, at 8.968. An earlier version of this page said v6 beat the open (9.065 vs 9.088): the bad openers made that comparison.
 - Where v4 and the open disagree by a lot, the line usually moves toward v4 by the close.
 - v4's side wins against the opening number, but only about half the time against the closing number.
 
@@ -11,6 +11,7 @@ So the engine lists the games where v4 sits far from the line on offer. It shows
 
 **Data.** Cached ESPN data (scripts/cbb-4f-backfill.ts's cache); nothing was downloaded.
 - 5,725 games with DraftKings' opening and closing lines: 2025-26, and 2026-27 through Dec 6.
+- **Corrected 2026-12-09: opening spreads that contradict their own moneyline are left out** (`lineIntegrity.ts`, `docs/cbb-market-audit.md` data quality). In 59 games the opening spread favors one team while the opening moneyline, posted with it, favors the other, and flipping the spread's sign fits the moneyline's margin (11.4 × Φ⁻¹ of the no-vig chance) by 2+ points better. The moneyline agrees with the close, so the spread had the teams swapped. Those spreads are excluded, never flipped; their totals stay in, and the cached data is left as it came. 71 more disagree only near a pick'em, where a spread and a moneyline quoted moments apart can straddle zero; they are kept and flagged as possible timing mismatches. `--raw` reproduces the records shipped before.
 - ESPN's game summaries carry the open (`pickcenter[0].pointSpread.*.open`). Its free scoreboard carries the open and the current line for upcoming games, the evening before.
 - v4 is rebuilt from the games before each day only, with last season's ratings as the prior.
 
@@ -22,21 +23,17 @@ v6 since 2026-12-09: spreads re-run with 3-point luck (`THREE_LUCK`, docs/cbb-so
 
 | Tier | At the open | ROI at −110 | At the close | Line moved toward the model | 2025-26 | 2026-27 |
 |---|---|---|---|---|---|---|
-| Neutral site, spread 6+ off | 50–14 (78%) | +49% | 34–30 (53%) | 58 of 59 | 29–10 | 21–4 |
-| Spread 6+ off (not neutral) | 89–49 (64%) | +23% | 70–68 (51%) | 106 of 122 | 40–23 | 49–26 |
-| Spread 4–6 off | 274–180 (60%) | +15% | 255–199 (56%) | 252 of 347 | 179–119 | 95–61 |
+| Neutral site, spread 6+ off | 18–10 (64%) | +23% | 16–12 (57%) | 22 of 23 | 12–8 | 6–2 |
+| Spread 6+ off (not neutral) | 84–49 (63%) | +21% | 66–67 (50%) | 101 of 117 | 36–23 | 48–26 |
+| Spread 4–6 off | 268–177 (60%) | +15% | 250–195 (56%) | 243 of 338 | 176–119 | 92–58 |
 | Total 6+ off | 147–111 (57%) | +9% | 127–131 (49%) | 190 of 231 | 100–80 | 47–31 |
 
-A −110 bet needs 52.4%.
+A −110 bet needs 52.4%. Before the contradicted openers came out these read 50–14, 89–49 and 274–180.
 
 **What it says**
 - **Every tier won at the open in both seasons and gave most of it back by the close.** The edge is in the timing, not in beating the final number.
-- **The neutral-site tier is the "80%" category, but treat it with care.**
-  - It is the smallest tier (59 games).
-  - It was found by sorting the games into groups (neutral site, favorite or underdog, conference, line size, and so on). Some of its rate is luck from that sorting.
-  - It held in both seasons separately: 78% and 87%.
-  - The likely reason: books shade early-season tournament lines, and v4 has no home court to get wrong there.
-- **What the line does is the steadier 80%.** Where v4 sits 6+ off the open, the line moves toward it 82–98% of the time.
+- **The neutral-site 6+ tier is not an "80%" category.** It read 50–14 (78%) only because 36 of its 64 games had a contradicted opening spread. Without them it is 18–10 (64%; 95% range 46–79) on 28 games: too few to say it beats the ordinary 6+ tier. It was also found by sorting the games into groups (neutral site, favorite or underdog, conference, line size, and so on). The tier stays in its place (the structure is unchanged), but its record no longer supports a Strong grade.
+- **What the line does is the steadier signal.** Where v4 sits 6+ off the open, the line moves toward it 86–96% of the time.
 - **Other tiers were tested and not used:**
   - Favorite or underdog side, and away or home: these flipped between seasons.
   - Totals at neutral sites: 37% in 2025-26.
@@ -113,21 +110,22 @@ A −110 bet needs 52.4%.
   - Solid: 57%+
   - Lean: 53%+
   - Coin flip: below that; −110 needs 52.4%
+  - **Small sample** (2026-12-09): a bin with under 50 graded games gets no grade, whatever its rate (`MIN_CONFIDENCE_SAMPLE`). Strong also needs the 95% range's low end at 57 or more, else it shows as Solid. Today that takes the grade off the neutral 6+ bins only (full game 18–10, first half 16–12).
 
 | Gap (spread) | Cover rate at the open | Gap (total) | Cover rate at the open |
 |---|---|---|---|
-| 6+, neutral site | 50–14 (78%) | 6+ | 147–111 (57%) |
-| 4–6, neutral site | 66–28 (70%) | 4–6 | 388–323 (55%) |
-| 6+ | 89–49 (64%) | 2–4 | 987–855 (54%) |
+| 6+, neutral site | 18–10 (64%), small sample | 6+ | 147–111 (57%) |
+| 4–6, neutral site | 60–25 (71%) | 4–6 | 388–323 (55%) |
+| 6+ | 84–49 (63%) | 2–4 | 987–855 (54%) |
 | 4–6 | 208–152 (58%) | 0–2 | 1,458–1,457 (50%) |
-| 3–4 | 291–259 (53%) | | |
-| 2–3 | 581–461 (56%) | | |
+| 3–4 | 291–257 (53%) | | |
+| 2–3 | 579–459 (56%) | | |
 | 1–2 | 808–766 (51%) | | |
-| 0–1 | 960–957 (50%) | | |
+| 0–1 | 958–956 (50%) | | |
 
-Spread bins are v6's (2026-12-09), through Dec 7.
+Spread bins are v6's (2026-12-09), through Dec 7, without the contradicted opening spreads. Before: neutral 6+ 50–14, neutral 4–6 66–28, 6+ 89–49, 3–4 291–259, 2–3 581–461, 0–1 960–957. Neutral 4–6 held its rate on the audit's split (69% on 2025-26, 71% on 2026-27), so it keeps Strong.
 
-**The range beside the score** (2026-12-08): each score shows its 95% range (Wilson), e.g. 55 (52–58). That's how exactly the bin's record pins down the true rate: the 2–3 point spread bin, with 1,007 games, is 51–57, and the neutral 6+ bin, with 64, is 68–88. The ranges narrow as the backtest adds games.
+**The range beside the score** (2026-12-08): each score shows its 95% range (Wilson), e.g. 55 (52–58). That's how exactly the bin's record pins down the true rate: the 2–3 point spread bin, with 1,038 games, is 53–59, and the neutral 6+ bin, with 28, is 46–79. The ranges narrow as the backtest adds games.
 
 **A finer score was tested and not used** (2026-12-08). A smooth curve (a logistic fit on the gap, plus a neutral-site slope for spreads) gives every game its own number, and it beat the bins in both directions (fit on one season, tested on the other). The gain was within noise, though: spreads +0.0011 and +0.0017 log loss, with 95% ranges crossing zero. Adding early season, line size, conference and favorite made one season much worse than the bins. So the bins stay. Recheck the curve as 2026-27 adds games.
 
@@ -151,27 +149,27 @@ Spread bins are v6's (2026-12-09), through Dec 7.
 
 | Tier | At the open (proxy) | At the close (proxy) | 2025-26 | 2026-27 | Used |
 |---|---|---|---|---|---|
-| Neutral site, spread 6+ off | 44–20 (69%) | 34–30 (53%) | 25–14 | 19–6 | yes |
-| Spread 6+ off (not neutral) | 81–57 (59%) | 74–64 (54%) | 37–26 | 44–31 | yes, from v6 |
-| Spread 4–6 off | 249–205 (55%) | 241–213 (53%) | 157–141 | 92–64 | no |
+| Neutral site, spread 6+ off | 16–12 (57%) | 14–14 (50%) | 11–9 | 5–3 | yes (small sample) |
+| Spread 6+ off (not neutral) | 78–55 (59%) | 71–62 (53%) | 35–24 | 43–31 | yes, from v6 |
+| Spread 4–6 off | 242–203 (54%) | 234–211 (53%) | 154–141 | 88–62 | no |
 | Total 6+ off | 153–105 (59%) | 141–117 (55%) | 112–68 | 41–37 | yes |
 | Total 4–6 off | 377–329 (53%) | | | | no |
 
 **What it says**
-- **Three first-half tiers:** spreads 6+ off at neutral sites and elsewhere, and totals 6+ off (`H1_PLAY_TIERS` in `src/lib/cbb/h1.ts`).
+- **Three first-half tiers:** spreads 6+ off at neutral sites and elsewhere, and totals 6+ off (`H1_PLAY_TIERS` in `src/lib/cbb/h1.ts`). Without the contradicted openers (2026-12-09) the neutral 6+ tier fell from 44–20 to 16–12: 28 games, no better than the ordinary 6+ tier. It keeps its place; its record says how little it shows.
 - **v6's 3-point luck carries into the first half,** since the first-half number is the full game × the share. First-half spreads 4+ off the open went 374–282 (57.0%), against v5's 327–262 (55.5%) on the same games. The non-neutral 6+ band now holds in both seasons (58.7% each), so it became a tier. The neutral 6+ tier gave back two games (46–18 → 44–20).
-- **First-half spreads away from neutral sites under 6 points are still about a coin flip** (2–6: 1,042–910, with no order to it by distance), so those bins are pooled.
+- **First-half spreads away from neutral sites under 6 points are still about a coin flip** (2–6: 1,040–906, with no order to it by distance), so those bins are pooled.
 - **The first-half total held up better at the close than the full-game total** (55% vs 49%), but it was much stronger last season (62%) than this one so far (53%).
 
 **First-half confidence** (`H1_CONFIDENCE`): the first-half score's cover rate against the proxy from the open, by the full-game gap.
 
 | Gap (spread) | Cover rate | Gap (total) | Cover rate |
 |---|---|---|---|
-| 6+, neutral site | 44–20 (69%) | 6+ | 153–105 (59%) |
-| 4–6, neutral site | 54–40 (57%) | 4–6 | 378–333 (53%) |
-| 6+, other | 81–57 (59%) | 2–4 | 978–864 (53%) |
-| 2–6, other | 1,042–910 (53%) | 0–2 | 1,451–1,464 (50%) |
-| 0–2 | 1,751–1,740 (50%) | | |
+| 6+, neutral site | 16–12 (57%), small sample | 6+ | 153–105 (59%) |
+| 4–6, neutral site | 47–38 (55%) | 4–6 | 378–333 (53%) |
+| 6+, other | 78–55 (59%) | 2–4 | 978–864 (53%) |
+| 2–6, other | 1,040–906 (53%) | 0–2 | 1,451–1,464 (50%) |
+| 0–2 | 1,749–1,739 (50%) | | |
 
 First-half rows are v6's (2026-12-09), through Dec 7. On v5 the non-neutral 6+ first-half spread went 56% with coin-flip neighbors (4–6: 161–154), so it stayed out. On v6 it went 58.7% in each season and its 4–6 neighbor 54%, so it is a tier now.
 

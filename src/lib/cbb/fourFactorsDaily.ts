@@ -225,9 +225,17 @@ export async function freezeFourFactors(
     }
     // The poll's stored lines, else the slate's current DraftKings line (the same free ESPN source).
     const stored = linesFromRows(lineRows.filter((l) => l.eventId === g.eventId));
-    const lines = { ...stored, awaySpread: stored.awaySpread ?? g.odds?.current.awaySpread ?? null, total: stored.total ?? g.odds?.current.total ?? null };
+    // Each spread is checked against its own source's moneyline (lineIntegrity.ts); a contradicted one is null, never flipped.
+    const fromPoll = stored.postedAwaySpread !== null;
+    const lines = {
+      ...stored,
+      awaySpread: fromPoll ? stored.awaySpread : (g.odds?.current.awaySpread ?? null),
+      total: stored.total ?? g.odds?.current.total ?? null,
+      spreadSource: fromPoll ? "poll" : g.odds?.posted.current != null ? "slate" : null,
+      spreadCheck: fromPoll ? stored.spreadCheck : (g.odds?.check.current ?? "unchecked"),
+    };
     if (opts.requireLine && lines.awaySpread === null) {
-      skipped.push(`${g.away} @ ${g.home}: no spread posted yet (left for the morning run)`);
+      skipped.push(`${g.away} @ ${g.home}: ${lines.spreadCheck === "contradicted" ? "spread contradicts its moneyline (feed error)" : "no spread posted yet"} (left for the morning run)`);
       continue;
     }
     const read = fourFactorsRead(g, a, h, lg, { awaySpread: lines.awaySpread, total: lines.total }, withSpread(fourFactorsContext(cbbSeason(asOf), a.id, h.id, g.conference), spread, a.id, h.id));
@@ -242,7 +250,7 @@ export async function freezeFourFactors(
         projection: { margin: read.projection.awayMargin, total: read.projection.total, edge: feature.edge },
         featureSnapshot: JSON.parse(JSON.stringify(feature)),
         // The opening line too (ESPN's scoreboard), for the plays' record (plays.ts).
-        marketSnapshot: JSON.parse(JSON.stringify({ ...lines, open: g.odds?.open ?? null })),
+        marketSnapshot: JSON.parse(JSON.stringify({ ...lines, open: g.odds?.open ?? null, openCheck: g.odds?.check.open ?? null, postedOpenAwaySpread: g.odds?.posted.open ?? null })),
       });
     }
   }

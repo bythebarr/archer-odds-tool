@@ -17,7 +17,7 @@
  * frozen line and from the close.
  */
 import { FIRST_HALF_MARGIN_SHARE, FIRST_HALF_TOTAL_SHARE } from "./audit";
-import { confidenceRange, type Confidence, type ConfidenceBin, type GameLean } from "./leans";
+import { confidenceOf, type Confidence, type ConfidenceBin, type GameLean } from "./leans";
 import type { PlayGame, PlayRecord } from "./plays";
 
 export interface H1Tier {
@@ -39,6 +39,10 @@ export interface H1Tier {
  * so they got no tier. v6's 3-point luck lifted them: 6+ went 81–57, 58.7% in
  * each season (37–26 and 44–31; 80–58 with each season's correction fit on
  * the other), and 4–6 went 195–165. So 6+ is a tier from v6.
+ *
+ * Rebuilt 2026-12-09 without the opening spreads that contradict their own
+ * moneyline (lineIntegrity.ts): neutral 6+ fell from 44–20 to 16–12 (57%,
+ * a 28-game sample), 6+ from 81–57 to 78–55. The tiers are unchanged.
  */
 export const H1_PLAY_TIERS: H1Tier[] = [
   {
@@ -47,11 +51,11 @@ export const H1_PLAY_TIERS: H1Tier[] = [
     kind: "spread",
     min: 6,
     neutralOnly: true,
-    atOpen: { w: 44, l: 20 },
-    atClose: { w: 34, l: 30 },
+    atOpen: { w: 16, l: 12 },
+    atClose: { w: 14, l: 14 },
     seasons: [
-      { season: "2025-26", w: 25, l: 14 },
-      { season: "2026-27", w: 19, l: 6 },
+      { season: "2025-26", w: 11, l: 9 },
+      { season: "2026-27", w: 5, l: 3 },
     ],
   },
   {
@@ -60,11 +64,11 @@ export const H1_PLAY_TIERS: H1Tier[] = [
     kind: "spread",
     min: 6,
     neutralOnly: false,
-    atOpen: { w: 81, l: 57 },
-    atClose: { w: 74, l: 64 },
+    atOpen: { w: 78, l: 55 },
+    atClose: { w: 71, l: 62 },
     seasons: [
-      { season: "2025-26", w: 37, l: 26 },
-      { season: "2026-27", w: 44, l: 31 },
+      { season: "2025-26", w: 35, l: 24 },
+      { season: "2026-27", w: 43, l: 31 },
     ],
   },
   {
@@ -85,15 +89,16 @@ export const H1_PLAY_TIERS: H1Tier[] = [
 /**
  * First-half confidence: the first-half score's cover rate against the proxy
  * from the open, by the full-game distance. Away from neutral sites, 6+
- * has its own bin from v6 (81–57); 2–6 is pooled (v6: 4–6 went 195–165, 3–4
- * 280–270, 2–3 567–475, with no order to it). Re-run on v6 2026-12-09.
+ * has its own bin from v6 (78–55); 2–6 is pooled (v6: 4–6 went 195–165, 3–4
+ * 279–269, 2–3 566–472, with no order to it). Re-run on v6 2026-12-09
+ * without the opening spreads that contradict their own moneyline.
  */
 export const H1_CONFIDENCE: ConfidenceBin[] = [
-  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 44, l: 20 },
-  { kind: "spread", min: 4, max: 6, neutral: true, w: 54, l: 40 },
-  { kind: "spread", min: 6, max: Infinity, neutral: null, w: 81, l: 57 },
-  { kind: "spread", min: 2, max: 6, neutral: null, w: 1042, l: 910 },
-  { kind: "spread", min: 0, max: 2, neutral: null, w: 1751, l: 1740 },
+  { kind: "spread", min: 6, max: Infinity, neutral: true, w: 16, l: 12 },
+  { kind: "spread", min: 4, max: 6, neutral: true, w: 47, l: 38 },
+  { kind: "spread", min: 6, max: Infinity, neutral: null, w: 78, l: 55 },
+  { kind: "spread", min: 2, max: 6, neutral: null, w: 1040, l: 906 },
+  { kind: "spread", min: 0, max: 2, neutral: null, w: 1749, l: 1739 },
   { kind: "total", min: 6, max: Infinity, neutral: null, w: 153, l: 105 },
   { kind: "total", min: 4, max: 6, neutral: null, w: 378, l: 333 },
   { kind: "total", min: 2, max: 4, neutral: null, w: 978, l: 864 },
@@ -104,10 +109,7 @@ const share = (kind: "spread" | "total") => (kind === "spread" ? FIRST_HALF_MARG
 
 export function h1ConfidenceFor(kind: "spread" | "total", fullGap: number, neutral: boolean): Confidence | null {
   const b = H1_CONFIDENCE.find((c) => c.kind === kind && fullGap >= c.min && fullGap < c.max && (c.neutral === null || c.neutral === neutral));
-  if (!b || b.w + b.l === 0) return null;
-  const score = Math.round((100 * b.w) / (b.w + b.l));
-  const label = score >= 65 ? "Strong" : score >= 57 ? "Solid" : score >= 53 ? "Lean" : "Coin flip";
-  return { score, label, w: b.w, l: b.l, range: confidenceRange(b.w, b.l) };
+  return b ? confidenceOf(b.w, b.l) : null;
 }
 
 export function h1TierFor(kind: "spread" | "total", fullGap: number, neutral: boolean): H1Tier | null {

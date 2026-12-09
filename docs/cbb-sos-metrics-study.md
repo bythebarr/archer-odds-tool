@@ -85,12 +85,14 @@ Each side's first-half share of its points (and what its opponent allows), appli
 | DraftKings open | 8.963 | 9.683 | 9.088 |
 | DraftKings close | 8.863 | 9.461 | 8.968 |
 
+Both tables count the contradicted openers (corrected figures below them).
+
 | Plays at the open (spread, 4+ off) | Record | ROI at −110 | At the close |
 |---|---|---|---|
 | v5 | 359–230 (61.0%) | +16.4% | 311–278 (52.8%) |
 | **v6** | **413–243 (63.0%)** | **+20.2%** | **359–297 (54.7%)** |
 
-- **v6 beats the opening spread as a line, by 0.023 points a game.** That's within noise as a line; the close is still 0.097 better.
+- ~~v6 beats the opening spread as a line, by 0.023 points a game.~~ **Corrected 2026-12-09: it doesn't.** The table above includes 59 opening spreads that contradict their own opening moneyline (a feed error with the teams swapped: `src/lib/cbb/lineIntegrity.ts`, `docs/cbb-market-audit.md` data quality). Without them (5,680 games) the open misses by **9.031** and v6 by **9.061**: the open is 0.030 better, the close (8.968) better still. Without them the v6 plays 4+ off the open are **370–236 (61.1%, +16.6% at −110)**, and 332–274 (54.8%) at the close.
 - **The edge is in the plays.** 67 more plays at a higher rate, about +36 units on 1-unit bets over the two seasons. They win at the close too now: 54.7%, above the 52.4% a −110 bet needs.
 
 ## 5. Also checked after v6
