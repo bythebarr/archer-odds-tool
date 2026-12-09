@@ -25,7 +25,7 @@ rows_path, odds_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
 SEASONS = {"2025": "2025-26", "2026": "2026-27"}
 MS, TS = 0.535, 0.468  # src/lib/cbb/audit.ts FIRST_HALF_MARGIN_SHARE / FIRST_HALF_TOTAL_SHARE
 RNG = np.random.default_rng(20261209)
-B = 2000
+B = 10000
 MIN_N = 50
 ODDS_BUCKETS = [(-1000, -501), (-500, -301), (-300, -251), (-250, -201), (-200, -176), (-175, -151), (-150, -126), (-125, -110),
                 (-109, 109), (110, 129), (130, 159), (160, 199), (200, 299), (300, 499), (500, 1000)]
@@ -141,15 +141,16 @@ def summarize(bets, priced=True, label=None, test=True):
     pu = n - w - l
     dec_ = [b for b in bets if b["res"] is not None]
     row = {"n": n, "w": w, "l": l, "p": pu, "hit": w / max(1, w + l)}
-    by_day = defaultdict(lambda: [0.0, 0.0, 0, 0])  # profit, stakes, wins, decided
+    by_day = defaultdict(lambda: [0.0, 0.0, 0, 0])  # profit and stakes (priced bets only), wins, decided (all bets)
     for b in bets:
         d = by_day[b["day"]]
+        has_price = priced and b.get("price") is not None
+        if has_price:
+            d[1] += 1  # a push is a stake returned: 0 profit, 1 stake
         if b["res"] is None:
-            d[1] += 1
             continue
-        if priced and b.get("price") is not None:
+        if has_price:
             d[0] += (dec(b["price"]) - 1) if b["res"] == 1 else -1
-        d[1] += 1
         d[2] += b["res"]
         d[3] += 1
     days = list(by_day.values())
@@ -158,15 +159,14 @@ def summarize(bets, priced=True, label=None, test=True):
     sw, sd = arr[idx, 2].sum(1), arr[idx, 3].sum(1)
     hits = sw / np.maximum(sd, 1)
     row["hit_ci"] = [float(np.quantile(hits, 0.025)), float(np.quantile(hits, 0.975))]
+    # ROI over the priced bets (W-L above counts every bet); skipped when under 90% of the cell has a quote
     if priced and sum(b.get("price") is not None for b in bets) >= 0.9 * n:
-        if not all(b.get("price") is not None for b in bets):
-            return summarize([b for b in bets if b.get("price") is not None], priced, label, test)
         prof, st = arr[:, 0].sum(), arr[:, 1].sum()
         row["roi"] = prof / st
         rois = arr[idx, 0].sum(1) / arr[idx, 1].sum(1)
         row["roi_ci"] = [float(np.quantile(rois, 0.025)), float(np.quantile(rois, 0.975))]
         row["p_roi"] = float((rois <= 0).mean())  # one-sided: ROI > 0
-        row["imp"] = float(np.mean([imp(b["price"]) for b in dec_]))
+        row["imp"] = float(np.mean([imp(b["price"]) for b in dec_ if b.get("price") is not None]))
         if test and label and n >= MIN_N:
             PVALS.append((label, row["p_roi"]))
     nv = [b for b in dec_ if b.get("nv") is not None]
@@ -186,8 +186,10 @@ def summarize(bets, priced=True, label=None, test=True):
         if sb:
             sw_ = sum(b["res"] for b in sb)
             row[name] = [sw_, len(sb) - sw_]
-            if priced and all(b.get("price") is not None for b in sb):
-                row[name + " roi"] = sum((dec(b["price"]) - 1) if b["res"] else -1 for b in sb) / len(sb)
+            sp = [b for b in bets if b["season"] == s and b.get("price") is not None]
+            if priced and len(sp) >= 0.9 * len([b for b in bets if b["season"] == s]):
+                # pushes stay in as returned stakes, as in the overall ROI
+                row[name + " roi"] = sum(0 if b["res"] is None else (dec(b["price"]) - 1) if b["res"] else -1 for b in sp) / len(sp)
     return row
 
 

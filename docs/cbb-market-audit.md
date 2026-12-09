@@ -18,7 +18,8 @@ report, with intervals: `docs/cbb-market-audit-tables.md`.
   - No game after Dec 7 was available, so **there is no truly untouched test set**. Untouched evidence starts with the games graded from now on.
 - **Safeguards:**
   - 95% intervals are bootstrap intervals that resample whole slates.
-  - Benjamini–Hochberg at q = 0.10 is applied across all 125 priced cells with 50+ bets.
+  - Benjamini–Hochberg at q = 0.10 is applied across all 125 priced cells with 50+ bets (10,000 slate resamples each).
+  - 9 cells survive, all the same signal: the full-game spread at 4+ points off the opener (gap 4–6, 6–8, the spread4 and spread6 tiers, scenarios D and E, the gap 4+ underdog side, and two 6+ splits). The spread6 tier survives only just (p = 0.007 against a cut-off of 0.007); with fewer resamples it fell either side, so treat it as borderline.
   - Cells under 50 bets are flagged insufficient.
   - Cells that split on where the close went use information unavailable at bet time. They are labelled diagnostic and are not tested.
   - Pushes are counted and excluded from hit rates.
@@ -32,9 +33,9 @@ report, with intervals: `docs/cbb-market-audit-tables.md`.
 
 **What breaks or weakens it:**
 
-1. **About a third of the edge is gone by the close.**
+1. **Much of the edge is gone by the close: about half of it at 4–6 points, all of it at 6+.**
    - The line moves toward ARCHR 71–87% of the time on these games.
-   - Against the close, the 4–6 point group still goes 57% (+8.8%, interval −1% to +19%).
+   - Against the close, the 4–6 point group still goes 57% (+8.8%, interval −1% to +18%).
    - The 6+ group is a coin flip (66–67 on the same games, −5.3%).
    - Whether the opener could actually be bet when ARCHR's read was ready is **unverified**, so the executable edge lies somewhere between the open and close numbers.
 2. **A feed error inflated the neutral-site tiers.**
@@ -103,9 +104,9 @@ ARCHR's side in every game, at DraftKings' opening price. The full bucket matrix
 
 | Market | Bets | Hit | Avg implied | ROI at quoted price (95%) | CLV | 2025-26 / 2026-27 ROI |
 |---|---|---|---|---|---|---|
-| FG moneyline | 5,375 | 48.8% | 50.3% | −5.8% (−9 to −3) | +0.007 prob. | −6% / −3% |
+| FG moneyline | 5,375 | 48.8% | 50.3% | −5.8% (−9 to −2) | +0.007 prob. | −6% / −3% |
 | FG spread | 5,572 | 52.9% | 52.5% | +0.7% (−1 to +3) | +0.37 pts | −0% / +6% |
-| FG total | 5,559 | 51.9% | 52.4% | −1.0% (−4 to +1) | +0.76 pts | −1% / +1% |
+| FG total | 5,559 | 51.9% | 52.4% | −1.0% (−4 to +2) | +0.76 pts | −1% / +1% |
 | 1H spread (proxy, outcome only) | 5,572 | 51.7% | no price | – | – | – |
 | 1H total (proxy, outcome only) | 5,559 | 51.5% | no price | – | – | – |
 | 1H moneyline (half-time leader) | 5,572 | 65.8% (market favorite: 66.0%) | no price | – | – | – |
@@ -113,7 +114,7 @@ ARCHR's side in every game, at DraftKings' opening price. The full bucket matrix
 
 **Moneylines:**
 - No odds bucket from −1000 to +1000 has an interval above zero.
-- The best are +130 to +159 (+7.9%, −3% to +20%) and +110 to +129 (+2.5%). Both are within noise and neither survives the correction.
+- The best are +130 to +159 (+7.9%, −3% to +19%) and +110 to +129 (+2.5%). Both are within noise and neither survives the correction.
 - Favorites lose 3.6%; underdogs lose 7.9%.
 - Beyond ±1000, ARCHR's side loses 19%.
 
@@ -150,8 +151,8 @@ ARCHR's side at the open, clean openers, with ROI at quoted prices.
 | 1–2 | 793–752 | −2.2% | 678–652 / 115–100 | 675–655 | −3.2% |
 | 2–3 | 568–451 | +6.1% (+1 to +12) | 479–369 / **89–82** | 558–492 | +1.3% |
 | 3–4 | 281–252 | +0.1% | 222–199 / 59–53 | 398–339 | +3.0% |
-| 4–6 | 264–174 | **+14.4% (+6 to +22)** | 174–117 / 90–57 | 381–313 | +4.5% (−4 to +13) |
-| 6–8 | 77–44 | **+21.2% (+5 to +37)** | 40–28 / 37–16 | 113–91 | +5.6% (−8 to +18) |
+| 4–6 | 264–174 | **+14.4% (+6 to +23)** | 174–117 / 90–57 | 381–313 | +4.5% (−4 to +13) |
+| 6–8 | 77–44 | **+21.2% (+6 to +37)** | 40–28 / 37–16 | 113–91 | +5.6% (−7 to +18) |
 | 8–10 | 15–10 ⚠ | +14.7% | 6–2 / 9–8 | 23–13 ⚠ | +21.1% |
 | 10+ | 10–5 ⚠ | +26.3% | 2–1 / 8–4 | 4–3 ⚠ | – |
 
@@ -183,11 +184,11 @@ Lines are read as the favorite's margin, at the open, clean openers.
 | Scenario | Best market | Record | ROI (95%) | Other markets |
 |---|---|---|---|---|
 | A: agree on a narrow favorite (line ≤ 4.5) | none | – | – | fav spread 907–972 (−7.5%); dog spread −1.6%; fav ML −6.8%; total side −0.3% |
-| B: agree on a big favorite (10+), ARCHR 4+ bigger | fav spread | 36–24 ⚠ (60 bets) | +13.9% (−13 to +40) | fav ML 50–6 at −1000ish, −3.9% |
+| B: agree on a big favorite (10+), ARCHR 4+ bigger | fav spread | 36–24 ⚠ (60 bets) | +13.9% (−13 to +39) | fav ML 50–6 at −1000ish, −3.9% |
 | C: ARCHR has the other team winning outright | dog spread | 237–200 | +2.2% (−6 to +10) | **dog ML 198–224, −0.5%**; fav spread −11.0% |
-| D: ARCHR still has the favorite winning, by 2+ less | **dog spread** | **726–540** | **+9.2% (+5 to +14)** | dog ML 258–920, −17.1% |
+| D: ARCHR still has the favorite winning, by 2+ less | **dog spread** | **726–540** | **+9.2% (+4 to +14)** | dog ML 258–920, −17.1% |
 | E: ARCHR 4+ points closer | **dog spread** | **298–185** | **+17.2% (+10 to +25)** | dog ML −12.1%; fav spread −26.4% |
-| F: ARCHR 4+ points more one-sided | fav spread | 68–48 | +11.2% (−7 to +29) | fav ML +1.0% |
+| F: ARCHR 4+ points more one-sided | fav spread | 68–48 | +11.2% (−8 to +29) | fav ML +1.0% |
 
 **What this shows:**
 - The repeatable advantage is **ARCHR projecting a closer game than the book, taken on the underdog's spread** (D and E, both seasons, both survive the correction).
@@ -231,8 +232,8 @@ Same games, same side: the full-game spread at the open against the first half a
 | Stratum | Pairs | FG cover | 1H cover | FG − 1H (95%) |
 |---|---|---|---|---|
 | all | 5,572 | 52.9% | 51.7% | +1.3 (−0.1 to +2.6) |
-| gap 4–6 | 438 | 60.3% | 54.6% | +5.7 (+0.7 to +11.1) |
-| gap 6+ | 161 | 63.4% | 58.4% | +5.0 (−4.0 to +13.8) |
+| gap 4–6 | 438 | 60.3% | 54.6% | +5.7 (+0.4 to +11.1) |
+| gap 6+ | 161 | 63.4% | 58.4% | +5.0 (−3.9 to +13.8) |
 | mismatch (line in top third) | 2,088 | 55.4% | 52.4% | +3.0 (+0.9 to +5.2) |
 | fast pace | 1,858 | 55.1% | 52.7% | +2.4 (+0.1 to +4.7) |
 | 2025-26 / 2026-27 | – | 52.4% / 55.6% | 51.2% / 53.7% | +1.1 / +1.9 |
@@ -291,8 +292,8 @@ The close almost never reaches ARCHR's number (2–3% of 4+ gaps). The market mo
 |---|---|---|---|
 | 0–1 | 891–979 | −9.1% (−13 to −4) | – |
 | 2–3 | 547–466 | +2.7% | – |
-| **4–6** | **245–184** | **+8.8% (−1 to +19)** | +8% / +12% |
-| 4+ neutral | 53–35 | +14.5% (−2 to +30) | – |
+| **4–6** | **245–184** | **+8.8% (−1 to +18)** | +8% / +12% |
+| 4+ neutral | 53–35 | +14.5% (−3 to +30) | – |
 | 6+ | 72–69 | −3.2% | – |
 
 The 4–6 band holds in both seasons but did not survive the correction (p = 0.03), so it is **promising but unvalidated**. 6+ against the close is **rejected**: a 6+ disagreement with the close is usually ARCHR missing something the market knows.
@@ -338,7 +339,7 @@ The empirical bins are honest where they have games. The neutral 6+ bin as shipp
 |---|---|---|---|---|---|---|
 | gap 4+ | 1 | 598 | 61.0% | – | 50.3% | +15.9% |
 | gap 4+ | 2 | 2,537 | 36.6% | 37.3% | 25.2% | +32.2% (+12 to +53) |
-| gap 4+ | 3 | 9,692 | 21.3% | 22.7% | 12.7% | +46.0% (+1 to +105) |
+| gap 4+ | 3 | 9,692 | 21.3% | 22.7% | 12.7% | +46.0% (+0 to +101) |
 | all games | 2 | 181,120 | 28.1% | 28.0% | 25.2% | +1.8% (−3 to +7) |
 
 **What this shows:**
@@ -387,4 +388,4 @@ The empirical bins are honest where they have games. The neutral 6+ bin as shipp
 - **Are model-favored underdogs predictive?** Against the spread, yes: D and E, both seasons, survive the correction. Outright, no: 198–224 when ARCHR has the underdog winning, −0.5%.
 - **Does the first half beat the full game after controlling for price?** No. On the same games the full game covers as often or more in every stratum, and there is no first-half price to control for.
 - **Which signals hold on untouched future games?** None can be confirmed yet: there are no untouched games. On the 2026-27 check, the spread gap of 4+ at the open holds (90–57 at 4–6, 37–16 at 6–8), as does the neutral 4–6 band (70.6%, small). The gap to the close of 4–6 holds directionally (+12%).
-- **Is there enough evidence of a repeatable advantage over sportsbook pricing?** Against DraftKings' opener on full-game spreads with a 4+ point gap: yes, statistically. Against an executable price: not yet. A third or more of the edge is gone by the close, opener availability is unverified, and the one clean way to settle it is the decision-line tracking above.
+- **Is there enough evidence of a repeatable advantage over sportsbook pricing?** Against DraftKings' opener on full-game spreads with a 4+ point gap: yes, statistically. Against an executable price: not yet. About half the 4–6 point edge and all of the 6+ edge are gone by the close, opener availability is unverified, and the one clean way to settle it is the decision-line tracking above.
