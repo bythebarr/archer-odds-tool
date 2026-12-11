@@ -102,6 +102,44 @@ Every metric in section 2 was scanned again against v6's misses:
 - **Assist rate** (a team that assists more of its baskets) is the strongest thing left against the model's miss (r +0.08 / +0.06), and it makes the line a little better (−0.025 / −0.017 points out of sample). But the open already prices it (r +0.02 / −0.02), and it cost plays in both seasons (4+: 165–91 → 146–78; 248–152 → 215–136). It moves the model toward the books rather than past them, so it isn't shipped.
 - **Totals:** free-throw rate and foul rate pass the model's miss in one season only; out of sample they made the total 6+ plays worse or no better. Nothing ships on the total.
 
+## 6. RPI, NET and record (checked 2026-12-11)
+
+**Question.** Do the NCAA's selection rankings, or a team's win-loss record, know something the model and the opening line don't?
+
+- **RPI** is public arithmetic on results, so it was rebuilt from the cached ESPN scoreboards (Division I games only, before each day): 25% weighted win percentage (road wins ×1.4, home wins ×0.6, home losses ×1.4, road losses ×0.6), 50% opponents' win percentage, 25% opponents' opponents'. A sanity check on 2025-26 through Mar 8: values run 0.33 to 0.69, with Michigan, Duke and Arizona on top.
+- **NET** can't be rebuilt. Its results half (the Team Value Index) isn't published, and past daily NET rankings aren't freely archived. Its other half is adjusted net efficiency, which is already v6's base (section 1).
+- **Tested:** RPI, SOS (RPI's schedule part) and weighted win percentage, away minus home, against what the opening line and v6 missed. 5,680 games (2025-26 and 2026-27 to Dec 7), contradicted openers left out. Script: `scripts/cbb-rpi-study.py`.
+
+| Feature | Season | vs the open's miss (r ± SE) | vs v6's miss |
+|---|---|---|---|
+| RPI | 2025-26 | −0.004 ± 0.015 | +0.039 ± 0.015 |
+| RPI | 2026-27 | −0.081 ± 0.032 | −0.004 ± 0.032 |
+| SOS | 2025-26 | +0.001 ± 0.015 | +0.044 ± 0.015 |
+| SOS | 2026-27 | −0.058 ± 0.032 | −0.013 ± 0.032 |
+| Weighted win % | 2025-26 | −0.006 ± 0.015 | +0.020 ± 0.015 |
+| Weighted win % | 2026-27 | −0.046 ± 0.032 | +0.009 ± 0.032 |
+
+**Nothing passes** (same sign, past 2 standard errors, in both seasons). The signs flip between seasons.
+
+**Fit on one season, scored on the other** (v6 + b × feature):
+
+| Feature | Fit → scored | Spread miss | Plays 4+ off the open |
+|---|---|---|---|
+| RPI | 2025-26 → 2026-27 | 9.601 → 9.618 | 146–86 → 121–79 |
+| RPI | 2026-27 → 2025-26 | 8.950 → 8.950 | 224–150 → 227–154 |
+| SOS | 2025-26 → 2026-27 | 9.601 → 9.653 | 146–86 → 133–89 |
+| SOS | 2026-27 → 2025-26 | 8.950 → 8.952 | 224–150 → 229–151 |
+| Weighted win % | 2025-26 → 2026-27 | 9.601 → 9.607 | 146–86 → 137–76 |
+| Weighted win % | 2026-27 → 2025-26 | 8.950 → 8.950 | 224–150 → 221–145 |
+
+- **Not shipped.** None of them makes the line better out of sample; RPI and SOS make it worse.
+- **Units on the plays, both directions added, against 200 shuffles of the same feature:**
+  - RPI: −18.7 units (93% of shuffles do as well).
+  - SOS: −12.4 (90%).
+  - Weighted win %: +4.5 (6%). It trims plays (146 → 137 wins; 224 → 221) at a slightly higher rate.
+- **Weighted win % misses the bar.** v6's 3-point luck shipped at 0.5% and 4% of shuffles, with more plays at a higher rate and a feature that passed the miss test in both seasons. Win % passes neither the miss test nor the line test, and 6% across three features tried is what chance gives. Recorded here to re-check at season's end, not shipped.
+- **Why that fits.** RPI and the NET's results half judge who won, built for tournament selection. Margins against opponent-adjusted efficiency already hold that information, and more: a 2-point win and a 30-point win count the same in RPI.
+
 ## Not testable from free box scores
 
 Shot location beyond paint points (rim, mid-range, corner threes), lineups and on/off, injuries before tip, experience and height as they stood on game days, referee crews, and travel. These would need other data.
